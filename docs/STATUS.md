@@ -1,0 +1,62 @@
+# AngloAmericanHistoryAtlas — 阶段状态
+
+> 项目：英美历史地图（`C:\projects\uk-us-history-atlas`）  
+> 最近更新：2026-12-21（Asia/Shanghai）
+
+## 阶段 0 · 环境盘点与目录准备 — 已完成
+
+### 变更文件
+- 创建目标目录 `C:\projects\uk-us-history-atlas`
+- 创建 `docs/STATUS.md`
+
+### 执行命令
+- 检查当前目录、目标目录、磁盘和 PATH：`node` / `npm` 不在系统 PATH 中，目标目录初始不存在。
+- 网络探测：`https://nodejs.org/dist/index.json` 与 npm registry 均返回 HTTP 200。
+- 下载并校验官方 Node `v20.20.2`（LTS Iron）Windows x64 压缩包到 `C:\projects\_tooling\node-v20.20.2-win-x64`，SHA-256 与官方 `SHASUMS256.txt` 一致；该工具目录不随应用分发。
+
+### 验收结果
+- Node：`v20.20.2`，npm：`10.8.2`（后续所有 npm 命令均用该 Node 20 运行）。
+- 目标目录可写；网络可用，可用于一次性获取 Natural Earth 底图和安装构建依赖。
+- 构建机架构：AMD64 / Windows x64。
+
+### 已知问题 / 说明
+- Node 20 为项目外部构建工具，不是运行时依赖；最终 exe 不要求用户安装 Node。
+- 当前阶段尚未创建应用代码或安装包。
+
+## 阶段 1 · 工程骨架、安全 Electron 壳与构建配置 — 已完成
+
+### 变更文件
+- 工程配置：`package.json`、`package-lock.json`、`tsconfig.json`、`tsconfig.electron.json`、`vite.config.ts`、`eslint.config.mjs`、`electron-builder.yml`、`index.html`、`.gitignore`
+- 主进程/预加载：`electron/main.ts`、`electron/preload.ts`、`electron/logger.ts`、`electron/dataStore.ts`、`electron/externalLinks.ts`
+- 渲染进程占位：`src/main.tsx`、`src/App.tsx`、`src/styles.css`、`src/types/historyAtlas.ts`、`src/types/global.d.ts`
+- 开发脚本：`scripts/dev.mjs`
+
+### 执行命令与结果
+- `npm install`（首次因 GitHub Electron 资产下载停滞，改为从镜像下载官方 zip，并用 `node_modules/electron/checksums.json` 中的 SHA-256 `366ae2b4…fcfc2e1` 校验一致后解压；未修改官方二进制）。
+- 发现 `electron-builder@26.18.1` 的传递依赖要求 Node ≥22，改为 `electron-builder@26.0.20`（传递依赖支持 Node 20）；重新生成 `package-lock.json`，npm 不再报告 EBADENGINE。
+- `npm run typecheck`：通过（退出码 0）。
+- `npm run lint`：通过（退出码 0）。
+- `npm run build:renderer`：通过，Vite 5.4.21 产出 `dist/`。
+- `npm run build:electron`：通过，TypeScript 产出 `dist-electron/`。
+- Electron 启动冒烟（Playwright `_electron`，临时用户数据目录）：窗口标题「英美历史地图」，preload 暴露 `window.historyAtlas.readData`，渲染进程无 `require`/`process` 泄漏，`logs/main.log` 成功写入启动与窗口就绪日志。
+
+### 安全与运行基线
+- `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`、`webSecurity: true`、`webviewTag: false`；preload 仅暴露白名单 IPC，不暴露 `ipcRenderer`。
+- 单实例锁 + `second-instance` 聚焦已有窗口逻辑；`app.setPath('userData')` 默认指向 `%APPDATA%\AngloAmericanHistoryAtlas`。
+- `logs/main.log` 由主进程同步追加、5 MB 轮转；已注册 `render-process-gone` 日志与原生「重新启动 / 退出」提示。
+- 生产环境 CSP 严格限制资源为本地；主进程对 http/https/ws/wss 运行时请求做拦截（开发服务器除外），拒绝全部权限请求。
+- 外部来源链接仅允许白名单域名的 http/https 地址，交由系统浏览器打开。
+- 构建配置：Windows x64、NSIS `perMachine: false`、`allowElevation: false`、`requestedExecutionLevel: asInvoker`，同时生成 NSIS 与 portable；`data/` 作为 `extraResources` 随包分发。
+
+### 已知问题 / 后续阶段处理
+- 当前渲染页为占位页；地图、数据、交互、完整测试与安装包在后续阶段完成。
+- 单实例聚焦、崩溃弹窗与安装包尚未在本阶段做端到端验证。
+- 系统默认 `node` 不在 PATH；所有 npm 命令使用 `C:\projects\_tooling\node-v20.20.2-win-x64`（Node v20.20.2 / npm 10.8.2）。
+
+## 后续阶段
+- [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
+- [ ] 阶段 2：离线底图、地点与事件数据
+- [ ] 阶段 3：地图、时间轴及全部交互
+- [ ] 阶段 4：健壮性、错误恢复与界面走查
+- [ ] 阶段 5：测试、lint、build 与打包
+- [ ] 阶段 6：实机验收与交付

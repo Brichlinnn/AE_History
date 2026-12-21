@@ -1,0 +1,68 @@
+export type CountryCode = 'UK' | 'US' | 'BOTH' | 'OTHER';
+
+export type EventCategory =
+  | 'politics'
+  | 'war'
+  | 'treaty'
+  | 'economy'
+  | 'society'
+  | 'science'
+  | 'culture'
+  | 'disaster'
+  | 'rights'
+  | 'exploration';
+
+export type SourceStatus = 'verified' | 'seed';
+
+export interface HistoryEvent {
+  id: string;
+  date_start: string;
+  date_end: string | null;
+  place_id: string;
+  lat: number;
+  lon: number;
+  country: CountryCode;
+  title_zh: string;
+  title_en: string;
+  summary_zh: string;
+  category: EventCategory;
+  importance: 1 | 2 | 3 | 4 | 5;
+  source_url: string;
+  source_title: string;
+  source_status: SourceStatus;
+}
+
+export interface Place {
+  id: string;
+  name_zh: string;
+  name_en: string;
+  lat: number;
+  lon: number;
+  key_place: boolean;
+  aliases: string[];
+}
+
+export interface KeyPlace {
+  id: string;
+  active_from: string | null;
+  active_to: string | null;
+}
+
+export interface AppInfo {
+  version: string;
+  electron: string;
+  chrome: string;
+  node: string;
+  platform: string;
+  packaged: boolean;
+  userDataPath: string;
+  logPath: string;
+}
+
+export interface HistoryAtlasBridge {
+  readData: (fileName: string) => Promise<unknown>;
+  log: (level: 'debug' | 'info' | 'warn' | 'error', scope: string, message: string, details?: unknown) => void;
+  openExternal: (url: string) => Promise<boolean>;
+  getAppInfo: () => Promise<AppInfo>;
+  restartApp: () => void;
+}

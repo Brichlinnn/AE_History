@@ -1,0 +1,58 @@
+appId: com.angloamericanhistoryatlas.desktop
+productName: AngloAmericanHistoryAtlas
+copyright: Copyright © 2026 AngloAmericanHistoryAtlas
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+
+extraResources:
+  - from: data
+    to: data
+    filter:
+      - "**/*"
+
+asar: true
+compression: normal
+npmRebuild: false
+electronLanguages:
+  - zh-CN
+  - en-US
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  icon: build/icon.ico
+  requestedExecutionLevel: asInvoker
+  legalTrademarks: AngloAmericanHistoryAtlas
+
+nsis:
+  artifactName: AngloAmericanHistoryAtlas-Setup.exe
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 英美历史地图
+  uninstallDisplayName: 英美历史地图 ${version}
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  menuCategory: false
+
+portable:
+  artifactName: AngloAmericanHistoryAtlas-portable.exe
+  unpackDirName: AngloAmericanHistoryAtlas-portable
