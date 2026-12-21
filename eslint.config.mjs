@@ -13,6 +13,7 @@ export default tseslint.config(
       'playwright-report/**',
       'data/**',
       'build/**',
+      'scripts/_*.mjs',
     ],
   },
   js.configs.recommended,

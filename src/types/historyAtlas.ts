@@ -1,3 +1,5 @@
+import type { FeatureCollection, GeoJsonProperties, Geometry } from 'geojson';
+
 export type CountryCode = 'UK' | 'US' | 'BOTH' | 'OTHER';
 
 export type EventCategory =
@@ -57,6 +59,14 @@ export interface AppInfo {
   packaged: boolean;
   userDataPath: string;
   logPath: string;
+}
+
+export interface AtlasData {
+  events: HistoryEvent[];
+  places: Place[];
+  keyPlaces: KeyPlace[];
+  countries: FeatureCollection<Geometry, GeoJsonProperties>;
+  territories: FeatureCollection<Geometry, GeoJsonProperties>;
 }
 
 export interface HistoryAtlasBridge {

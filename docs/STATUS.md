@@ -83,9 +83,58 @@
 - `date_start`/`date_end` 为区间语义，个别事件存在新旧历差异或史料日期分歧，种子采用常见现代日期，核验时需对照来源条目。
 - 地点坐标采用城市中心或遗址/地区代表点（非精确边界），战场与地区类坐标仅供地图定位。
 
+## 阶段 3 · 地图、时间轴及全部交互 — 已完成
+
+### 变更文件
+- 类型与业务逻辑：`src/types/historyAtlas.ts`、`src/lib/time.ts`、`src/lib/filtering.ts`、`src/lib/format.ts`、`src/lib/telemetry.ts`、`src/lib/data.ts`、`src/hooks/useTimeline.ts`
+- 界面组件：`src/App.tsx`、`src/main.tsx`、`src/styles.css`、`src/components/` 下的 `BrandMark`、`TopBar`、`SearchBox`、`EventStream`、`Badges`、`Legend`、`AtlasMap`、`Timeline`、`DetailPanel`、`AboutDialog`
+- 说明：`docs/STATUS.md`
+
+### 已实现功能
+- **离线地图**：MapLibre GL JS 4.7.1，本地 GeoJSON 样式（Natural Earth 1:110m 国家边界 + 空历史疆域 + 本地经纬网）；美国/英国高亮；缩放、平移、放大/缩小、重置视图；全 DOM 标记，无 glyph/sprite/瓦片请求。
+- **时间轴**：1600-01-01 至 2025-12-31；默认 1700-01-01，365 天窗口（1700-01-01 至 1700-12-31）；播放/暂停；0.25/1/4 年每秒；年/月/日粒度（365/30/1 天窗口）；13 个预设年份；范围滑块；播放时窗口动态更新，暂停后冻结；到达终点自动暂停。
+- **事件标记与事件流**：当前窗口与事件区间相交过滤；地图只显示相交事件；事件圆点按国别着色、按重要度 1–5 改变大小；左栏列出 UK/US/BOTH 事件并按重要度降序；点击事件流条目地图移动至地点（`easeTo`，900 ms）并打开详情。
+- **关键地点**：16 个常驻标记；当前窗口内有事件的地点高亮（金色实心 + 光晕）；低缩放只显示主要标签，悬停/聚焦/选中可显示其余标签；点击打开地点面板，默认“全部时间”并按日期升序，另有“当前窗口”切换和空状态。
+- **搜索**：支持地点中英文名/别名、事件中英文标题；分组下拉结果、键盘 ↑/↓/Enter、无结果提示、`/` 聚焦搜索；选事件会跳转并暂停时间轴；选地点会移动地图并打开地点面板。
+- **详情面板**：右侧纸质风格面板展示英文/中文标题、日期及持续时间、地点（含坐标）、类别、重要度、中文摘要、来源条目链接、来源状态标签；Esc 关闭；来源链接通过白名单 IPC 调用系统浏览器。
+- **其他**：地图图例（位于左侧栏底部、移动端/低高度可折叠）、事件流空状态与建议年份、About 对话框（数据统计、离线/来源说明、快捷键、用户数据与日志路径、许可）、键盘快捷键 `Space`、`←/→`、`Esc`、`/`。
+- 日期窗口说明：365 天窗口按首尾均含计算，因此在闰年起始（如 1776-01-01）窗口结束日为 1776-12-30；1700-01-01 窗口结束日为 1700-12-31。本语义已写入界面提示和后续测试。
+
+### 执行命令与结果
+- `npm run typecheck`、`npm run lint`、`npm run build`：阶段内均曾以退出码 0 通过（lint 曾因临时脚本 `_*.mjs` 含 `document` 报错；已将临时脚本加入 eslint ignore 并计划在交付前删除）。
+- 开发期 Playwright `_electron` 预览与交互检查：初始窗口 1700-01-01 至 1700-12-31、仅 1 个事件标记、16 个关键地点；1776 窗口 5 条事件（重要度 5,5,5,4,4）；月/日粒度窗口；`Space` 播放与暂停冻结；`←/→`；搜索事件跳转 1773-12-16；London 地点 91 条全部/当前窗口 0 条；Boston 当前窗口 2 条（1773-12-16、1774-06-01）；关键地点与事件标记真实点击；About 对话框 Esc 优先级；`/` 与无结果搜索均通过，控制台 0 报错。
+- 开发期窗口缩放检查：`BrowserWindow.setSize(1180, 760)` 后标题栏、时间轴无横向溢出，地图仍能自适应完整显示美国与英国；图例改为紧凑布局并在低高度下默认折叠。
+- 开发期发现并修复：MapLibre 标记 CSS 被 `position: relative` 覆盖导致位置错误（已移除）；详情面板打开时地图先缩小再执行相机动画，原 `flyTo`/`easeTo` 目标落在旧视口中心，现改为在聚焦 effect 中同步 `map.resize()` 再 `easeTo`；已用地图中心属性验证聚焦后中心为 Philadelphia（`-75.1652, 39.9526`）且标记位于新地图视口中心。
+
+### 已知问题 / 后续阶段
+- 本阶段验证以临时脚本完成，正式 Vitest 与 Playwright 测试套件在阶段 5 补齐并统一纳入 `npm test`。
+- 尚未生成安装包与便携版；`/docs/ACCEPTANCE.md` 尚未编写。
+- 高缩放下的 Natural Earth 1:110m 底图细节有限（仅国界与海陆），符合离线和轻量化定位。
+
+## 阶段 4 · 日志、错误保护、恢复路径与界面走查 — 已完成
+
+### 变更文件
+- 渲染进程保护：`src/lib/errorReporting.ts`、`src/components/ErrorBoundary.tsx`、`src/main.tsx`
+- 主进程日志补充：`electron/main.ts`（IPC 渲染日志 scope 允许 `.`；新增 `process.uncaughtException`、`process.unhandledRejection`、`app.child-process-gone` 日志）
+- `eslint.config.mjs`：忽略临时 `scripts/_*.mjs`；`.gitignore` 同步忽略临时脚本。
+
+### 验收结果
+- `window.onerror` 与 `window.onunhandledrejection` 安装于 React 渲染前；同步错误与未处理 Promise 拒绝均被写入 `logs/main.log`（scope `renderer:window.onerror` / `renderer:window.onunhandledrejection`），页面继续正常运行。
+- React `ErrorBoundary`：渲染错误时显示中文保护页，提供「重新加载界面」与「重新启动应用」；`componentDidCatch` 写入 `react-boundary` 日志。正式的 jsdom 单元测试在阶段 5 落地。
+- `render-process-gone`：主进程写 `[crash] render-process-gone` 日志，弹出原生「地图窗口意外退出」对话框（重新启动 / 退出，默认重新启动）；开发期通过 `forcefullyCrashRenderer()` 验证了日志、提示内容、按钮顺序以及 `app.relaunch()` / `app.exit(0)` 的调用。
+- 数据加载失败：通过临时替换 `ipcMain` 的 `read-data` handler 触发，页面显示「离线史料加载失败」、具体错误、重新加载与重新启动按钮；错误写入 `logs/main.log`（`renderer:data`）；恢复 handler 后点击「重新加载」成功回到 1700 默认视图。错误页已截图走查。
+- 单实例：启动第二份 Electron 进程（相同用户数据目录）在 15 秒内以退出码 0 退出；首实例日志记录 `Second instance launched; focusing existing window` 与 `Existing window focused`，`BrowserWindow.getAllWindows().length === 1` 且 `isFocused === true`。
+- UI 走查截图（开发临时目录 `C:\projects\_tooling\shots`）：默认 1700 视图、1776 窗口、事件条目详情（含来源区滚动）、London 地点面板（全部 91 条/当前窗口切换）、搜索下拉、About 对话框、1180×760 最小宽度默认视图与详情视图、数据加载失败页；未发现布局溢出或不可读的阻断问题。
+
+### 已知问题
+- 正式测试代码与文档验收尚未完成；阶段 5 将把上述开发期检查转化为 Playwright/Vitest 测试，并核对打包后的 exe。
+- 高 DPI 截图显示字体抗锯齿正常；字体使用 Windows 本地 Segoe UI、Microsoft YaHei、Palatino Linotype/Georgia，不含在线字体。
+
 ## 后续阶段
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据
+- [x] 阶段 3：地图、时间轴及全部交互
+- [x] 阶段 4：健壮性、错误恢复与界面走查
 - [ ] 阶段 3：地图、时间轴及全部交互
 - [ ] 阶段 4：健壮性、错误恢复与界面走查
 - [ ] 阶段 5：测试、lint、build 与打包

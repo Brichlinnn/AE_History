@@ -72,7 +72,7 @@ function validateRendererLog(payload: unknown): {
     ? (candidate.level as LogLevel)
     : 'info';
   const scope =
-    typeof candidate.scope === 'string' && /^[a-zA-Z0-9:_-]{1,80}$/.test(candidate.scope)
+    typeof candidate.scope === 'string' && /^[a-zA-Z0-9:_.-]{1,80}$/.test(candidate.scope)
       ? candidate.scope
       : 'renderer';
   const message =
@@ -352,6 +352,22 @@ function bootstrap(): void {
   } catch (error) {
     console.error('Unable to initialize application logging', error);
   }
+
+  process.on('uncaughtException', (error) => {
+    appendLog('error', 'process', 'uncaughtException', {
+      name: error.name,
+      message: error.message,
+      stack: error.stack,
+    });
+  });
+  process.on('unhandledRejection', (reason) => {
+    appendLog('error', 'process', 'unhandledRejection', {
+      reason: reason instanceof Error ? { name: reason.name, message: reason.message, stack: reason.stack } : String(reason),
+    });
+  });
+  app.on('child-process-gone', (_event, details) => {
+    appendLog('error', 'process', 'child-process-gone', details);
+  });
 
   dataDirectory = getDataDirectory({
     isPackaged: app.isPackaged,
