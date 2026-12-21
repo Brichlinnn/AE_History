@@ -1,0 +1,90 @@
+# 数据来源、生成方法与局限
+
+> 生成日期：2026-12-21（Asia/Shanghai）  
+> 生成器：`scripts/build-data.mjs`  
+> 种子源：`scripts/sources/places.mjs`、`events-uk.mjs`、`events-us-early.mjs`、`events-us-modern.mjs`、`events-shared.mjs`
+
+## 1. 统计快照
+
+| 项目 | 数值 |
+| --- | ---: |
+| 事件总数 | 343 |
+| 纯 UK 事件 | 144 |
+| 纯 US 事件 | 183 |
+| BOTH 事件 | 16 |
+| OTHER 事件 | 0 |
+| 地点总数 | 129 |
+| 关键地点数 | 16 |
+| 来源为 seed 的事件 | 343 |
+| 来源标为 verified 的事件 | 0 |
+| 资料时间范围 | 1600-12-31 至 2025-11-04 |
+| 类别数 | 10 / 10 均有事件 |
+
+国别计数中的 `UK` 与 `US` 为纯国别事件数；`BOTH` 是同时具有英美意义的事件，不混入上述两个纯国别数。
+US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美国境外的美国外交/军事事件；UK 事件同样包含少量发生在欧洲大陆、亚洲或南大西洋的英国行动。
+
+关键地点事件数（全部 ≥3）：
+
+| 地点 id | 中文名 | 事件数 |
+| --- | --- | ---: |
+| london | 伦敦 | 91 |
+| edinburgh | 爱丁堡 | 4 |
+| manchester | 曼彻斯特 | 5 |
+| liverpool | 利物浦 | 3 |
+| bristol | 布里斯托 | 3 |
+| boston | 波士顿 | 13 |
+| new-york | 纽约 | 18 |
+| philadelphia | 费城 | 7 |
+| washington-dc | 华盛顿哥伦比亚特区 | 43 |
+| chicago | 芝加哥 | 5 |
+| los-angeles | 洛杉矶 | 7 |
+| san-francisco | 旧金山 | 6 |
+| oxford | 牛津 | 3 |
+| cambridge | 剑桥 | 3 |
+| jamestown | 詹姆斯敦 | 4 |
+| gettysburg | 葛底斯堡 | 3 |
+
+类别计数：politics 89、rights 60、war 47、science 33、culture 27、society 26、economy 23、disaster 19、treaty 12、exploration 7。
+
+## 2. Natural Earth 底图
+
+- 文件：`data/countries.geojson`（`countries.geojson` 原始字节未改写）。
+- 数据集：Natural Earth `ne_110m_admin_0_countries.geojson`，`v5.1.2` 标签。
+- 上游：<https://github.com/nvkelso/natural-earth-vector>；本次从 jsDelivr 的同一标签路径获取。
+- 字节数：838,726；SHA-256：`6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f`。
+- 授权：Natural Earth 数据属于公有领域（Public Domain），详见
+  <https://www.naturalearthdata.com/about/terms-of-use/>。
+- 限制：1:110m 现代国家边界仅用于地理参照，不代表 1600–2025 年间任何具体年份的历史疆界；
+  `territories.geojson` 保持空 FeatureCollection。应用不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
+
+## 3. 事件与地点
+
+- 地点经纬度为 WGS84 十进制度；城市使用市中心近似坐标，战场、庄园、沉船遗址和地区使用其惯用代表点。
+  事件坐标在生成时直接复制对应地点坐标，保证标记与地点一致。
+- 每个事件记录包含 schema 要求的全部字段。`source_url` 统一为
+  `https://en.wikipedia.org/wiki/<条目标题>`，`source_title` 保存英文条目标题。
+- 事件标题保留英文原名（`title_en`），并提供中文标题和中文摘要；日期使用 `YYYY-MM-DD`。
+  对战争、危机、围城、博览会等持续过程，用 `date_start` 与 `date_end` 表示区间；其余事件取
+  当天或法定生效日。个别历史事件存在新旧历或史料日期差异（如 5 月花公约、华盛顿生日、牛顿逝世等），
+  种子采用常见现代日期，需待人工核验。
+- 所有 343 条事件初始 `source_status` 为 `seed`：构建机的网络无法连接 `en.wikipedia.org`（连接超时/失败），
+  无法逐条打开 Wikipedia 页面核对。我们使用通用网络搜索对部分高风险日期做了交叉抽查，例如：
+  《1965 年投票权法》签署日 1965-08-06、1868-06-02 首届 TUC 大会、1963-04-30 布里斯托公交抵制、
+  1846-06-26 谷物法正式成为法律、1952-12-05 伦敦烟雾事件、2025-04-27 利物浦提前夺得英超冠军、
+  2025-11-04 马姆达尼当选纽约市长。由于来源链接页面本身仍未被直接抓取核对，这些事件仍不标为
+  `verified`，界面统一显示「含演示数据，来源待核」。
+- **不要在学术、出版或法律场景中把这些种子当作已核验史实。** 后续人工核验流程应为：
+  打开 `source_url` → 对照日期、地点、事件描述 → 修订种子并仅对确有依据的条目改为 `verified`
+  → 重新运行 `npm run data:build`、`npm run verify:data`。
+
+## 4. 复现
+
+```powershell
+npm run data:build
+npm run verify:data
+```
+
+`data:build` 会从 `scripts/sources/` 重新写出 `data/events.json`、`data/places.json`、
+`data/key_places.json` 与 `data/territories.geojson`；不会改写 `data/countries.geojson`。
+`verify:data` 校验字段类型、日期合法性、坐标一致性、数量底线、关键地点 ≥3 条、类别覆盖、
+来源 URL 主机与底图要素存在性。

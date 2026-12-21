@@ -53,9 +53,39 @@
 - 单实例聚焦、崩溃弹窗与安装包尚未在本阶段做端到端验证。
 - 系统默认 `node` 不在 PATH；所有 npm 命令使用 `C:\projects\_tooling\node-v20.20.2-win-x64`（Node v20.20.2 / npm 10.8.2）。
 
+## 阶段 2 · 离线底图与 200+ 条可追溯事件数据 — 已完成
+
+### 变更文件
+- 离线数据：`data/countries.geojson`、`data/territories.geojson`、`data/events.json`、`data/places.json`、`data/key_places.json`、`data/README.md`
+- 种子与生成器：`scripts/sources/places.mjs`、`scripts/sources/events-uk.mjs`、`scripts/sources/events-us-early.mjs`、`scripts/sources/events-us-modern.mjs`、`scripts/sources/events-shared.mjs`、`scripts/build-data.mjs`
+- 校验：`scripts/verify-data.mjs`、`scripts/lib/validateData.mjs`
+- 文档：`docs/DATA_PROVENANCE.md`、`docs/STATUS.md`
+- `package.json` 增加 `data:build` 脚本（`verify:data` 已在阶段 1 预留）
+
+### 执行命令与结果
+- 从 jsDelivr 获取 Natural Earth `v5.1.2` 的 `ne_110m_admin_0_countries.geojson`（原始 GitHub 资产链路在本机停滞）；大小 838,726 字节，SHA-256 `6866c877…d39c977f`。
+- `npm run data:build`：成功，写出 343 条事件、129 个地点、16 个关键地点及空疆域 FeatureCollection。
+- `npm run verify:data`：通过（退出码 0），结构、日期、坐标一致性与数量底线全部满足。
+- `npm run lint`：通过（退出码 0，包含新增 `.mjs` 脚本）。
+- 使用通用网络搜索抽查部分日期与条目标题；因 `en.wikipedia.org` 从构建网络超时/不可达，未将任何条目升级为 `verified`。
+
+### 数据验收
+- 事件总数 343（≥200）；纯 UK 144（≥80）、纯 US 183（≥80）、BOTH 16、OTHER 0。
+- 来源时间范围 1600-12-31 至 2025-11-04；1600s–2000s 每个世纪均有事件；10 个类别全部有事件。
+- 16 个关键地点：任务指定的 12 个（London、Edinburgh、Manchester、Liverpool、Bristol、Boston、New York、Philadelphia、Washington D.C.、Chicago、Los Angeles、San Francisco）加 Oxford、Cambridge、Jamestown、Gettysburg；每个地点 ≥3 条事件（最少 3 条）。
+- 每条事件均有 `https://en.wikipedia.org/wiki/...` 来源链接与 `source_title`；343 条 `source_status = seed`，`verified = 0`；界面必须显示「含演示数据，来源待核」。
+- `territories.geojson` 为空 FeatureCollection；`countries.geojson` 保留 Natural Earth 原始 177 个要素，不改写现代边界。
+- 默认 1700 年窗口（1700-01-01 至 1700-12-31）中有 1 条事件：John Dryden 逝世（UK，伦敦）。
+
+### 已知问题 / 说明
+- 全部事件为 `seed`，未逐条人工打开来源核验；详见 `docs/DATA_PROVENANCE.md` 的核验流程与局限。
+- Natural Earth 为现代国界参照底图，不是历史疆域；历史疆域图层留空待补。
+- `date_start`/`date_end` 为区间语义，个别事件存在新旧历差异或史料日期分歧，种子采用常见现代日期，核验时需对照来源条目。
+- 地点坐标采用城市中心或遗址/地区代表点（非精确边界），战场与地区类坐标仅供地图定位。
+
 ## 后续阶段
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
-- [ ] 阶段 2：离线底图、地点与事件数据
+- [x] 阶段 2：离线底图、地点与事件数据
 - [ ] 阶段 3：地图、时间轴及全部交互
 - [ ] 阶段 4：健壮性、错误恢复与界面走查
 - [ ] 阶段 5：测试、lint、build 与打包

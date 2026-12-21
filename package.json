@@ -19,6 +19,7 @@
     "test:unit": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "test": "npm run test:unit && npm run test:e2e",
+    "data:build": "node scripts/build-data.mjs",
     "verify:data": "node scripts/verify-data.mjs",
     "dist:win": "npm run build && electron-builder --win --x64 --publish never"
   },

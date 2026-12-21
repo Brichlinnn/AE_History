@@ -1,0 +1,82 @@
+[
+  {
+    "id": "london",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "edinburgh",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "manchester",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "liverpool",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "bristol",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "boston",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "new-york",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "philadelphia",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "washington-dc",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "chicago",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "los-angeles",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "san-francisco",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "oxford",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "cambridge",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "jamestown",
+    "active_from": null,
+    "active_to": null
+  },
+  {
+    "id": "gettysburg",
+    "active_from": null,
+    "active_to": null
+  }
+]
