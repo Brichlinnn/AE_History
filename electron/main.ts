@@ -9,6 +9,7 @@ import {
   type RenderProcessGoneDetails,
   type Session,
 } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
 import { getDataDirectory, readDataFile } from './dataStore';
 import { isAllowedExternalUrl } from './externalLinks';
@@ -287,6 +288,10 @@ function attachWindowGuards(window: BrowserWindow): void {
 
 function createMainWindow(): void {
   const preloadPath = path.join(__dirname, 'preload.js');
+  const iconPath = [
+    path.join(process.resourcesPath, 'icon.png'),
+    path.join(app.getAppPath(), 'build', 'icon.png'),
+  ].find((candidate) => fs.existsSync(candidate));
   const window = new BrowserWindow({
     width: 1480,
     height: 940,
@@ -295,6 +300,7 @@ function createMainWindow(): void {
     show: false,
     backgroundColor: '#08171f',
     title: '英美历史地图',
+    ...(iconPath ? { icon: iconPath } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       preload: preloadPath,
@@ -344,15 +350,7 @@ function createMainWindow(): void {
   }
 }
 
-function bootstrap(): void {
-  const userDataDirectory = resolveUserDataDirectory();
-  app.setPath('userData', userDataDirectory);
-  try {
-    initLogging(path.join(userDataDirectory, 'logs'));
-  } catch (error) {
-    console.error('Unable to initialize application logging', error);
-  }
-
+function bootstrap(userDataDirectory: string): void {
   process.on('uncaughtException', (error) => {
     appendLog('error', 'process', 'uncaughtException', {
       name: error.name,
@@ -408,8 +406,37 @@ function bootstrap(): void {
   });
 }
 
-if (!app.requestSingleInstanceLock()) {
+// Resolve the profile directory before requesting the lock so both production
+// (%APPDATA%\AngloAmericanHistoryAtlas) and isolated automated-test profiles
+// get their own single-instance scope.
+const requestedUserDataDirectory = resolveUserDataDirectory();
+try {
+  // requestSingleInstanceLock() needs the profile directory to exist when a
+  // custom userData path is set. On a first run %APPDATA%\AngloAmericanHistoryAtlas
+  // does not exist yet, so create it before setting the path and taking the lock.
+  fs.mkdirSync(requestedUserDataDirectory, { recursive: true });
+} catch (error) {
+  console.error('Unable to create application user-data directory', error);
+}
+app.setPath('userData', requestedUserDataDirectory);
+
+try {
+  initLogging(path.join(requestedUserDataDirectory, 'logs'));
+} catch (error) {
+  console.error('Unable to initialize application logging', error);
+}
+appendLog('info', 'lifecycle', 'Requesting single-instance lock', {
+  profile: requestedUserDataDirectory,
+  packaged: app.isPackaged,
+  executable: process.execPath,
+  argv: process.argv.slice(1),
+});
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+appendLog('info', 'lifecycle', 'Single-instance lock result', { acquired: hasSingleInstanceLock });
+
+if (!hasSingleInstanceLock) {
+  appendLog('info', 'single-instance', 'Another instance already owns this profile; exiting');
   app.quit();
 } else {
-  bootstrap();
+  bootstrap(requestedUserDataDirectory);
 }

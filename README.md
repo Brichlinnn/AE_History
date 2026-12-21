@@ -1,0 +1,152 @@
+# 英美历史地图 · AngloAmericanHistoryAtlas
+
+一部离线运行的 Windows 桌面历史地图集：以 **1600—2025** 为时间轴，把英美历史事件放在同一张北大西洋视角的地图上。地图、史料、图标与界面资源全部来自安装包，不依赖在线瓦片、在线字体、在线 API 或 API Key；运行时无需 Node、Python 或数据库。
+
+![默认界面：1700 年窗口、北大西洋离线地图与关键地点](docs/screenshots/01-default-1700.png)
+
+## 交付物
+
+| 产物 | 说明 |
+| --- | --- |
+| [`release/AngloAmericanHistoryAtlas-Setup.exe`](release/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
+| [`release/AngloAmericanHistoryAtlas-portable.exe`](release/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
+
+最终大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
+
+### 界面预览
+
+| 1776 年窗口与事件圆点 | 事件档案与来源 |
+| --- | --- |
+| ![1776 年时间窗口](docs/screenshots/02-timeline-1776.png) | ![事件详情与来源区](docs/screenshots/04-event-source.png) |
+| **关键地点年表（London，91 条）** | **关于与数据来源** |
+| ![London 地点面板](docs/screenshots/05-place-london.png) | ![关于对话框](docs/screenshots/07-about.png) |
+
+更多截图：[搜索下拉](docs/screenshots/06-search.png) · [1776 事件详情](docs/screenshots/03-event-detail.png) · [数据加载失败页](docs/screenshots/08-load-failure.png)。截图由实际运行的 Electron 窗口生成（Windows，1480×940 初始尺寸，1.5× 像素密度）。
+
+## 快速使用
+
+1. 双击安装包，按向导安装到当前用户目录（无需管理员权限）；或直接双击便携版。
+2. 启动后默认停在 **1700 年**，窗口为 **1700-01-01 至 1700-12-31**（365 天）。按空格或左下角播放键开始流动，再按空格冻结窗口。
+3. 在顶部搜索地点或事件标题，点击左侧当前国家事件流、地图上的事件圆点或金色关键地点标记，查看右侧档案。
+4. 底部的 13 个预设年份可一键跳转；拖动时间轴可精确查看任意一天。
+
+### 运行数据位置
+
+- 用户数据：`%APPDATA%\AngloAmericanHistoryAtlas`
+- 主日志：`%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log`（超过 5 MB 自动轮转至 `main.log.1`）
+- 安装目录与卸载：由 NSIS 按用户管理；卸载不删除 `%APPDATA%` 下的用户数据/日志（`deleteAppDataOnUninstall: false`）。
+- 单实例：重复启动会退出第二个进程并聚焦已有窗口。
+
+> **数据状态提示**：本版本全部 343 条事件均为 `seed` 状态，界面角落始终显示「含演示数据，来源待核」。引用前请按详情页的 Wikipedia 条目链接自行核对，详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。
+
+## 功能
+
+- **离线地图**：MapLibre GL JS 4.7.1 渲染内置 Natural Earth 1:110m 国家边界 GeoJSON；美国与英国高亮；支持平移、缩放、重置视图；无远程瓦片/样式/字体/雪碧图。
+- **时间轴**：1600-01-01 至 2025-12-31；播放/暂停；0.25 / 1 / 4 年每秒；年/月/日粒度（365 / 30 / 1 天窗口）；13 个预设年份（1600、1707、1776、1801、1815、1861、1865、1914、1939、1945、1963、2001、2025）；范围滑块与键盘跳转。
+- **暂停冻结与窗口过滤**：当前窗口始终显示为「当前窗口：YYYY-MM-DD 至 YYYY-MM-DD」；暂停后时间不再推进；地图、左侧事件流和地点“当前窗口”视图都只使用与当前窗口相交的事件（`date_start..date_end` 含首尾）。
+- **事件圆点与事件流**：事件圆点按国别着色（UK 珊瑚红、US 青绿、英美共有金色、其他灰色），大小按重要度 1–5 变化；左侧按重要度降序列出当前窗口的 UK/US/BOTH 事件；点击条目地图平滑移动到地点并打开详情。
+- **关键地点**：内置 16 个常驻关键地点（任务要求的 12 个，加 Oxford、Cambridge、Jamestown、Gettysburg）；当前窗口内有事件的地点高亮；点击标记/搜索结果显示该地点事件，默认「全部时间」，按时间升序，可切到「当前窗口」；空窗口显示空状态。
+- **搜索**：按地点中英文名/别名、事件中英文标题搜索；结果分组、键盘 ↑/↓/Enter 导航、无结果提示；事件结果会跳转并暂停到事件日期。
+- **右侧详情面板**：中英文标题、日期与持续天数、地点与坐标、类别、重要度、中文摘要、来源条目、状态标签（演示数据 / 已核验）、外部来源链接（经白名单与系统浏览器打开）。
+- **空状态/异常保护**：事件流空状态及建议年份；数据加载失败页与重试；地图渲染错误覆盖层与重试；React ErrorBoundary；全局错误/未处理 Promise 拒绝写日志；`render-process-gone` 崩溃提示并可重启。
+- **其他**：图例（左栏底部，可折叠）、关于与数据来源对话框（统计、快捷键、离线说明、用户数据/日志路径、第三方许可指引）、全局错误日志与滚动轮转。
+
+### 键盘快捷键
+
+| 按键 | 作用 |
+| --- | --- |
+| `Space` | 播放 / 暂停（搜索框或“关于”对话框打开时不抢占输入） |
+| `←` / `→` | 向前 / 向后一年并暂停（地图画布已禁用 MapLibre 自带方向键平移） |
+| `Esc` | 关闭右侧面板；若“关于”对话框打开则先关闭对话框 |
+| `/` | 聚焦顶部搜索框 |
+| `↑` `↓` `Enter` | 在搜索结果中选择并打开 |
+
+## 内置数据
+
+| 项目 | 数值 |
+| --- | ---: |
+| 事件 | 343 |
+| 纯英国事件 | 144 |
+| 纯美国事件 | 183 |
+| 英美共有事件 | 16 |
+| 地点 | 129 |
+| 关键地点 | 16（每个 ≥3 条事件） |
+| 类别 | 10（全部有事件） |
+| 有日期的起始范围 | 1600-12-31 至 2025-11-04 |
+| `seed` / `verified` | 343 / 0 |
+| Natural Earth 要素 | 177 |
+
+五个数据文件由主进程按白名单读取，渲染进程只能通过 `window.historyAtlas.readData(fileName)` 访问：
+
+- `data/events.json`：事件数组，完整包含 `id`、`date_start`、`date_end`、`place_id`、`lat`、`lon`、`country`、`title_zh`、`title_en`、`summary_zh`、`category`、`importance`、`source_url`、`source_title`、`source_status`。
+- `data/places.json`、`data/key_places.json`：地名录与关键地点列表（`active_from` / `active_to` 当前均为 `null`）。
+- `data/countries.geojson`：Natural Earth v5.1.2 原始低分辨率国界（Public Domain，SHA-256 记录于数据来源文档）。
+- `data/territories.geojson`：空 FeatureCollection，预留给未来历史疆域图层。
+
+数据生成、核验与局限见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) 与 [`data/README.md`](data/README.md)。
+
+## 安全与离线设计
+
+- `BrowserWindow`：`contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`、`webSecurity: true`、`webviewTag: false`，打包版禁用 DevTools。
+- preload 只暴露冻结的 `historyAtlas` 对象（`readData`、`log`、`openExternal`、`getAppInfo`、`restartApp`），不暴露 `ipcRenderer` 或 Node 原语。
+- 生产 CSP：`default-src 'self'`、`script-src 'self'`、`connect-src 'self' data: blob:` 等，无远程脚本/样式/字体源。
+- 主进程 `session.webRequest.onBeforeRequest` 拦截运行时 http/https/ws/wss 请求并记录 `[network-guard]` 日志；权限请求全部拒绝。
+- `will-navigate` 阻止外部导航，`setWindowOpenHandler` 一律拒绝，`will-attach-webview` 阻止 webview；外部来源链接只能打开白名单域名的 http(s) 地址。
+- 单实例锁在解析用户数据目录之后获取，隔离测试 profile 不会互相抢占锁；生产默认 profile 固定为 `%APPDATA%\AngloAmericanHistoryAtlas`。
+
+## 项目结构
+
+```text
+electron/              Electron 主进程、preload、日志、数据白名单、外链白名单
+src/                   React + TypeScript 渲染进程（components / hooks / lib / types）
+data/                  随包分发的离线数据（Natural Earth 边界、事件、地点）
+scripts/               数据源与生成/校验脚本、开发启动脚本
+tests/unit/            Vitest 单元测试（时间、过滤、数据、日志、安全、ErrorBoundary）
+tests/e2e/             Playwright + Electron 端到端测试
+docs/                  状态、验收、数据来源、截图
+build/                 应用图标（Pillow 原创绘制）
+release/               最终 Windows 产物（由 npm run dist:win 生成）
+```
+
+## 开发与验证
+
+要求：**Node.js 20 LTS** 与 npm（提交 `package-lock.json`）。本仓库在 Node `v20.20.2` / npm `10.8.2` 上验收。
+
+```powershell
+npm ci
+npm run lint
+npm test          # Vitest 单元测试 → 重新 build → Playwright Electron 端到端测试
+npm run build
+npm run dist:win  # 产出 release/AngloAmericanHistoryAtlas-Setup.exe 与 -portable.exe
+npm run verify:packaged  # 用 Playwright 对 release/win-unpacked 内打包后的应用做冒烟校验
+```
+
+其他脚本：
+
+- `npm run dev`：启动 Vite 开发服务器并运行 Electron（自定义 CSP 仅在开发命令中允许本地 5173 端口）。
+- `npm run data:build` / `npm run verify:data`：从种子源重建数据 / 校验结构、数量与来源底线。
+- `npm run typecheck`：渲染进程与主进程 TypeScript 严格类型检查。
+
+> 受网络限制时，可在运行 npm/构建前设置 `ELECTRON_MIRROR` 与 `ELECTRON_BUILDER_BINARIES_MIRROR` 指向可用的 Electron / electron-builder 二进制镜像。`electron-builder` 的 `winCodeSign`、`nsis` 与 `nsis-resources` 只是构建工具，不随应用运行。
+
+### 测试概览
+
+- **Vitest**：时间窗口与日期边界、事件相交/排序/地点过滤、中英文/别名/去重音搜索、343 条数据底线与缺陷检测、preload 数据加载器、主进程数据白名单/外链白名单/日志轮转、React ErrorBoundary 恢复页。
+- **Playwright + Electron**：离线加载与 16 个关键地点、无网络请求与 CSP、播放/暂停/速度/粒度/方向键/滑块端点、事件流排序与详情、地图聚焦居中、地点范围切换、搜索与地图标记真实点击、About/图例/来源外链 IPC、数据加载失败与重试、`window.onerror`/`unhandledrejection`/`render-process-gone` 重启路径、第二实例聚焦；另验证便携版单文件 exe（见验收文档）。
+
+## 已知局限
+
+- 历史事件为 `seed` 演示数据（来源待核）；详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。界面和文档均明确标注。
+- 底图只含 Natural Earth 低分辨率现代国界与本地经纬网，不含道路、河流、地形瓦片或历史疆域；高缩放时只有矢量国界和事件/地点标记。
+- 搜索范围严格限定为地点名与事件标题（不检索摘要）；地点面板默认全部时间，当前窗口可切换。
+- 365 天窗口按首尾均含计算：闰年起始窗口（如 1776-01-01）结束于 12-30；默认 1700-01-01 结束于 12-31。窗口结束日在 2025-12-31 处截断并显示实际天数。
+- 安装包未做商业代码签名，Windows SmartScreen 可能显示“未知发布者”；这不影响按用户离线安装与运行。
+
+## 文档
+
+- [阶段状态](docs/STATUS.md)
+- [验收记录](docs/ACCEPTANCE.md)
+- [数据来源与局限](docs/DATA_PROVENANCE.md)
+- [第三方组件声明](THIRD_PARTY_NOTICES.md)
+
+应用代码为本项目原创。第三方组件与数据按各自许可证/公有领域条款使用。

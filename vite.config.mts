@@ -55,5 +55,8 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'chrome128',
     sourcemap: false,
+    // MapLibre GL JS is intentionally bundled for offline use; its single
+    // renderer chunk is expected to exceed Vite's generic 500 kB hint.
+    chunkSizeWarningLimit: 1600,
   },
 });

@@ -1,0 +1,112 @@
+import { _electron as electron } from 'playwright-core';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const executablePath = path.resolve(
+  process.argv[2] ?? path.join(root, 'release', 'win-unpacked', 'AngloAmericanHistoryAtlas.exe'),
+);
+if (!fs.existsSync(executablePath)) {
+  throw new Error(`Packaged executable not found: ${executablePath}. Run "npm run dist:win" first.`);
+}
+
+const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-packaged-smoke-'));
+const logPath = path.join(userDataDir, 'logs', 'main.log');
+const launchEnvironment = { ...process.env, ATLAS_USER_DATA_DIR: userDataDir };
+// Some developer shells (including this build machine) export this Node flag;
+// a real desktop double-click never does, and Electron must start normally.
+delete launchEnvironment.ELECTRON_RUN_AS_NODE;
+const electronApp = await electron.launch({
+  executablePath,
+  args: [],
+  cwd: path.dirname(executablePath),
+  env: launchEnvironment,
+});
+
+try {
+  const page = await electronApp.firstWindow();
+  const consoleErrors = [];
+  const pageErrors = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.waitForSelector('[data-testid="app-root"]', { timeout: 25_000 });
+  await page.waitForSelector('[data-testid="map-loading"]', { state: 'detached', timeout: 35_000 });
+  await page.waitForSelector('[data-testid^="event-marker-"]', { timeout: 15_000 });
+  await page.waitForTimeout(400);
+
+  assert.equal(await page.title(), '英美历史地图');
+  assert.equal(
+    (await page.locator('[data-testid="current-window"]').first().innerText()).trim(),
+    '当前窗口：1700-01-01 至 1700-12-31',
+  );
+  assert.equal(await page.locator('[data-testid^="key-place-"]').count(), 16);
+  assert.equal(await page.locator('[data-testid^="event-marker-"]').count(), 1);
+  assert.match(await page.locator('[data-testid="seed-notice"]').innerText(), /含演示数据，来源待核/);
+
+  const runtime = await electronApp.evaluate(({ app }) => ({
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    executable: app.getPath('exe'),
+    userData: app.getPath('userData'),
+  }));
+  assert.equal(runtime.isPackaged, true);
+  assert.match(runtime.appPath, /app\.asar$/);
+  assert.equal(path.resolve(runtime.executable), executablePath);
+
+  const info = await page.evaluate(async () => {
+    const bridge = globalThis.historyAtlas;
+    const application = await bridge.getAppInfo();
+    const events = await bridge.readData('events.json');
+    const places = await bridge.readData('places.json');
+    const keyPlaces = await bridge.readData('key_places.json');
+    const countries = await bridge.readData('countries.geojson');
+    return {
+      application,
+      events: Array.isArray(events) ? events.length : -1,
+      places: Array.isArray(places) ? places.length : -1,
+      keyPlaces: Array.isArray(keyPlaces) ? keyPlaces.length : -1,
+      countries: countries?.features?.length ?? -1,
+    };
+  });
+  assert.equal(info.application.packaged, true);
+  assert.equal(info.events, 343);
+  assert.equal(info.places, 129);
+  assert.equal(info.keyPlaces, 16);
+  assert.equal(info.countries, 177);
+  assert.deepEqual(consoleErrors, []);
+  assert.deepEqual(pageErrors, []);
+
+  const log = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+  assert.match(log, /"packaged":true/);
+  assert.match(log, /Atlas data loaded/);
+  assert.match(log, /Offline map ready/);
+  assert.doesNotMatch(log, /\[network-guard\]/);
+
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        executable: executablePath,
+        isPackaged: runtime.isPackaged,
+        appPath: runtime.appPath,
+        events: info.events,
+        places: info.places,
+        keyPlaces: info.keyPlaces,
+        countryFeatures: info.countries,
+        consoleErrors: consoleErrors.length,
+        pageErrors: pageErrors.length,
+      },
+      null,
+      2,
+    ),
+  );
+} finally {
+  await electronApp.close().catch(() => undefined);
+  fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}

@@ -13,7 +13,6 @@ export default tseslint.config(
       'playwright-report/**',
       'data/**',
       'build/**',
-      'scripts/_*.mjs',
     ],
   },
   js.configs.recommended,
@@ -36,9 +35,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ['electron/**/*.ts', 'tests/**/*.ts', 'scripts/**/*.mjs', '*.config.ts', 'eslint.config.mjs'],
+    files: ['electron/**/*.ts', 'scripts/**/*.mjs', '*.config.ts', '*.config.mts', 'eslint.config.mjs'],
     languageOptions: {
       globals: { ...globals.node },
+    },
+  },
+  {
+    files: ['tests/**/*.ts', 'tests/**/*.tsx'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
     },
   },
 );

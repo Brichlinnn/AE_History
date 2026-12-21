@@ -127,15 +127,65 @@
 - UI 走查截图（开发临时目录 `C:\projects\_tooling\shots`）：默认 1700 视图、1776 窗口、事件条目详情（含来源区滚动）、London 地点面板（全部 91 条/当前窗口切换）、搜索下拉、About 对话框、1180×760 最小宽度默认视图与详情视图、数据加载失败页；未发现布局溢出或不可读的阻断问题。
 
 ### 已知问题
-- 正式测试代码与文档验收尚未完成；阶段 5 将把上述开发期检查转化为 Playwright/Vitest 测试，并核对打包后的 exe。
+- 正式测试代码与文档验收在阶段 5、6 完成；最终结果见下文与 `docs/ACCEPTANCE.md`。
 - 高 DPI 截图显示字体抗锯齿正常；字体使用 Windows 本地 Segoe UI、Microsoft YaHei、Palatino Linotype/Georgia，不含在线字体。
 
-## 后续阶段
+## 阶段 5 · 测试套件、Lint、构建与 Windows 打包 — 已完成
+
+### 变更文件
+- 测试配置：`vitest.config.mts`、`playwright.config.ts`；`vite.config.ts` 更名为 `vite.config.mts`（ESM 配置，消除 Vite CJS 弃用提示并设置离线大包体积阈值）。
+- 单元测试（6 文件 / 34 用例）：`tests/unit/time.test.ts`、`filtering.test.ts`、`data.test.ts`、`dataLoader.test.ts`、`mainSecurity.test.ts`、`ErrorBoundary.test.tsx`。
+- E2E 测试（helper + 2 spec / 9 用例）：`tests/e2e/atlasApp.ts`、`tests/e2e/atlas.spec.ts`、`tests/e2e/resilience.spec.ts`。
+- 打包与图标：`build/icon.ico`、`build/icon.png`（Pillow 原创绘制，多尺寸 ICO 16–256px）、`electron-builder.yml`（notices/icon 作为 extraResources；依赖打包精简为纯 Vite bundle）、`package.json` / `package-lock.json`（jsdom devDependency；UI 库归入 devDependencies 由 Vite 打包；`verify:packaged` 脚本）。
+- 文档与声明：`README.md`、`THIRD_PARTY_NOTICES.md`、`docs/screenshots/`（8 张由实际 Electron 窗口生成的截图）。
+- 主进程/脚本增强：`electron/main.ts`（首次运行先创建 userData 目录；在锁之前写生命周期日志；默认 profile 与测试 profile 均能启动）、`scripts/verify-packaged.mjs`（打包后 Playwright 冒烟）、`scripts/dev.mjs` 与测试 helper 显式移除宿主继承的 `ELECTRON_RUN_AS_NODE`。
+
+### 执行命令与最终结果（最终代码冻结后）
+- `npm ci`：退出码 0（清空后重装 613 个包，约 30s；无 EBADENGINE）。
+- `npm run verify:data`：退出码 0。
+- `npm run lint`：退出码 0（0 warning）。
+- `npm test`：退出码 0——Vitest 6 文件 / 34 用例通过；重新 build 后 Playwright 9 用例通过（约 28s）。
+- `npm run build`：退出码 0；Vite 产物 `dist/assets/index-B9oZnZb_.js` 1,021.30 kB、CSS 120.91 kB、HTML 0.78 kB。
+- `npm run dist:win`：退出码 0，生成 NSIS 安装包与便携版。
+- `npm run verify:packaged`：退出码 0（unpacked 包）；`node scripts/verify-packaged.mjs <installed exe>`：退出码 0（安装后 exe）。
+- `npm audit --omit=dev`：退出码 0，`found 0 vulnerabilities`；完整 dev 工具链审计为 35 个 dev-only 传递依赖公告（不进入运行时产物）。
+
+### 构建问题与修复记录
+- 首次打包因非管理员 7-Zip 无法创建 `winCodeSign` 归档中的 macOS 符号链接而失败（最小复现与解决过程见 `docs/ACCEPTANCE.md` §1）；用已下载归档的 Windows 解出文件准备 electron-builder 缓存后，多次 `dist:win` 均退出码 0。
+- 开发期通过测试发现并修复：地图原 `keyboard:true` 会在点击画布后吞掉 `←/→` 年份快捷键（已设为 `keyboard:false`）；搜索下拉静止指针悬停误选（改为 `onMouseMove`）；地图面板打开时相机目标偏离（同步 `resize()` + `easeTo`）；首次运行 profile 目录不存在时先创建再取单实例锁；宿主 `ELECTRON_RUN_AS_NODE=1` 会使普通启动被 Node 模式接管而静默退出（测试/验证/开发脚本均移除该变量，真实双击不受影响）。
+- 初次 `npm test` 的 3 个失败均为测试断言/顺序问题（空资源时间线、不存在的 preset-1700、静止指针触发搜索 hover、未等待 reload 完成），已修复后整套通过；没有删除已通过的功能。
+
+### 已知问题
+- 343 条事件全部为 `seed`，来源待核；详见 `docs/DATA_PROVENANCE.md`。
+- exe 未做商业代码签名；Windows SmartScreen 可能提示未知发布者。
+- dev-only 依赖审计存在工具链公告，运行时 bundle 不含 node_modules 生产依赖。
+
+## 阶段 6 · 实机验收、安装包/便携版验证与交付 — 已完成
+
+### 变更文件
+- 验收文档：`docs/ACCEPTANCE.md`（环境、最终产物哈希、命令退出码、测试明细、安装/便携版实测、逐项需求核对、已知限制）
+- 状态文档：`docs/STATUS.md`（本文件）
+- 截图：`docs/screenshots/01-default-1700.png`、`02-timeline-1776.png`、`03-event-detail.png`、`04-event-source.png`、`05-place-london.png`、`06-search.png`、`07-about.png`、`08-load-failure.png`
+
+### 实机验收结果
+- **NSIS 安装包**：在非管理员、Medium 完整性 shell 中静默安装，退出码 0（最终重装约 26.3s）。安装到 `%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas`，安装内容含 `app.asar`（1,172,869 字节，仅 dist/dist-electron/package.json）、全部离线数据、图标与第三方声明；创建桌面/开始菜单中文快捷方式；注册 HKCU 卸载项；未触发 UAC。
+- **安装后程序**：`verify-packaged` 对已安装 exe 验证通过（`ok=true, isPackaged=true, events=343, places=129, keyPlaces=16, countryFeatures=177, consoleErrors=0, pageErrors=0`）。
+- **便携版 exe**：从项目外工作目录启动（移除宿主遗留的 `ELECTRON_RUN_AS_NODE`，模拟普通双击），3.2s 内写入 `%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log` 的 `Atlas data loaded` / `Offline map ready`；实际子进程窗口标题「英美历史地图」、`MainWindowHandle=4983938`、`Responding=True`；关闭主窗口后便携 stub 退出并自动清理 `%TEMP%\AngloAmericanHistoryAtlas-portable`。完整日志摘录与路径见 `docs/ACCEPTANCE.md` §5.2。
+- **最终产物**：
+  - `release/AngloAmericanHistoryAtlas-Setup.exe`：88,778,382 字节，SHA-256 `49E7C38259FD2F378370101F19593CA9A7365C71C18B9F1541A705EC657ECF73`
+  - `release/AngloAmericanHistoryAtlas-portable.exe`：88,354,538 字节，SHA-256 `E7F427A3736D41E674B83AE58F56817937D423457B7DD2A9129405E538EC7BB8`
+  - 两个 exe 的 Authenticode 状态均为 `NotSigned`（未配置代码签名证书）。
+
+### 已知问题 / 交付限制
+- 历史事件 343 条全部 `seed`；没有 `verified` 条目；底图为 Natural Earth 现代国界，不是历史疆域。
+- 便携版通过真实启动 + 默认 profile 主日志 + 进程窗口标题/响应状态验证；未以 CUA 对其窗口再逐项点击（同一打包内容已由 unpacked/已安装 exe 的 Playwright 全交互覆盖）。
+- 验收采用静默安装 + 自动化启动；未人工逐步点击 NSIS 向导或执行卸载器。
+- 其他限制（系统字体回退、Windows x64 only、active_from/active_to 为 null、dev 工具链审计）见 `docs/ACCEPTANCE.md` §8。
+
+## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据
 - [x] 阶段 3：地图、时间轴及全部交互
 - [x] 阶段 4：健壮性、错误恢复与界面走查
-- [ ] 阶段 3：地图、时间轴及全部交互
-- [ ] 阶段 4：健壮性、错误恢复与界面走查
-- [ ] 阶段 5：测试、lint、build 与打包
-- [ ] 阶段 6：实机验收与交付
+- [x] 阶段 5：测试、lint、build 与 Windows 打包
+- [x] 阶段 6：实机验收与交付

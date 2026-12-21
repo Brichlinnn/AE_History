@@ -16,6 +16,10 @@ extraResources:
     to: data
     filter:
       - "**/*"
+  - from: build/icon.png
+    to: icon.png
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
 
 asar: true
 compression: normal

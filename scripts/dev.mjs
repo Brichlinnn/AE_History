@@ -50,10 +50,12 @@ async function startElectron() {
     stop(1);
     return;
   }
+  const electronEnvironment = { ...process.env, VITE_DEV_SERVER_URL: devUrl };
+  delete electronEnvironment.ELECTRON_RUN_AS_NODE;
   electronProcess = spawn(String(electron), [root], {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env, VITE_DEV_SERVER_URL: devUrl },
+    env: electronEnvironment,
   });
   electronProcess.on('exit', (code) => stop(code ?? 0));
 }

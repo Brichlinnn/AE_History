@@ -1,0 +1,108 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { validateAtlasData } from '../../scripts/lib/validateData.mjs';
+
+const root = path.resolve(__dirname, '..', '..');
+function readJson(fileName: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(root, 'data', fileName), 'utf8'));
+}
+
+function loadBundle() {
+  return {
+    events: readJson('events.json') as Array<Record<string, unknown>>,
+    places: readJson('places.json'),
+    keyPlaces: readJson('key_places.json'),
+    countries: readJson('countries.geojson'),
+    territories: readJson('territories.geojson'),
+  };
+}
+
+describe('bundled atlas dataset', () => {
+  it('satisfies the event, country, category, key-place and source-bottom-line requirements', () => {
+    const bundle = loadBundle();
+    const result = validateAtlasData(bundle);
+    expect(result.errors).toEqual([]);
+    expect(result.ok).toBe(true);
+    expect(result.stats.totalEvents).toBe(343);
+    expect(result.stats.totalPlaces).toBe(129);
+    expect(result.stats.keyPlaces).toBe(16);
+    expect(result.stats.countryCounts.UK).toBe(144);
+    expect(result.stats.countryCounts.US).toBe(183);
+    expect(result.stats.countryCounts.BOTH).toBe(16);
+    expect(result.stats.countryCounts.UK).toBeGreaterThanOrEqual(80);
+    expect(result.stats.countryCounts.US).toBeGreaterThanOrEqual(80);
+    expect(result.stats.earliest).toBe('1600-12-31');
+    expect(result.stats.latest).toBe('2025-11-04');
+    expect(Object.keys(result.stats.categoryCounts)).toHaveLength(10);
+    for (const count of Object.values(result.stats.categoryCounts) as number[]) expect(count).toBeGreaterThan(0);
+    for (const required of [
+      'london',
+      'edinburgh',
+      'manchester',
+      'liverpool',
+      'bristol',
+      'boston',
+      'new-york',
+      'philadelphia',
+      'washington-dc',
+      'chicago',
+      'los-angeles',
+      'san-francisco',
+    ]) {
+      expect(result.stats.keyPlaceEventCounts[required]).toBeGreaterThanOrEqual(3);
+    }
+    for (const count of Object.values(result.stats.keyPlaceEventCounts) as number[]) expect(count).toBeGreaterThanOrEqual(3);
+    expect(result.stats.seedCount).toBe(343);
+    expect(result.stats.verifiedCount).toBe(0);
+    expect(result.stats.countryFeatures).toBe(177);
+  });
+
+  it('keeps every event tied to a public Wikipedia URL, a known place and matching coordinates', () => {
+    const bundle = loadBundle();
+    const events = bundle.events;
+    const places = new Map((bundle.places as Array<Record<string, unknown>>).map((place) => [place.id, place]));
+    for (const event of events) {
+      expect(String(event.source_url)).toMatch(/^https:\/\/en\.wikipedia\.org\/wiki\/.+/);
+      expect(String(event.source_url)).not.toBe('https://en.wikipedia.org/wiki/');
+      expect(typeof event.source_title).toBe('string');
+      expect(String(event.source_title).length).toBeGreaterThan(0);
+      const place = places.get(event.place_id);
+      expect(place, String(event.id)).toBeTruthy();
+      expect(event.lat).toBe(place?.lat);
+      expect(event.lon).toBe(place?.lon);
+      expect(['UK', 'US', 'BOTH', 'OTHER']).toContain(event.country);
+      expect(event.date_start as string >= '1600-01-01').toBe(true);
+      expect(event.date_start as string <= '2025-12-31').toBe(true);
+    }
+  });
+
+  it('reports structural data defects instead of silently accepting them', () => {
+    const bundle = loadBundle();
+    const broken = {
+      ...bundle,
+      events: bundle.events.map((event) => ({ ...event })),
+      keyPlaces: bundle.keyPlaces as Array<Record<string, unknown>>,
+    };
+    broken.events[0].source_url = '';
+    broken.events[0].source_status = 'trust-me';
+    broken.events[1].id = broken.events[0].id;
+    broken.events[2].lat = 999;
+    const result = validateAtlasData(broken);
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((error: string) => error.includes('source_url'))).toBe(true);
+    expect(result.errors.some((error: string) => error.includes('source_status'))).toBe(true);
+    expect(result.errors.some((error: string) => error.includes('Duplicate event id'))).toBe(true);
+    expect(result.errors.some((error: string) => error.includes('invalid lat'))).toBe(true);
+  });
+
+  it('reports a key place that has fewer than three events', () => {
+    const bundle = loadBundle();
+    const result = validateAtlasData({
+      ...bundle,
+      events: bundle.events.filter((event) => event.place_id !== 'liverpool'),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((error: string) => error.includes('liverpool') && error.includes('at least 3 events'))).toBe(true);
+  });
+});

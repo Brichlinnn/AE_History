@@ -219,7 +219,7 @@ export function SearchBox({
                         tabIndex={-1}
                         className={`search-option ${isActive ? 'is-active' : ''}`}
                         onMouseDown={(event) => event.preventDefault()}
-                        onMouseEnter={() => setActiveIndex(index)}
+                        onMouseMove={() => setActiveIndex(index)}
                         onClick={() => chooseOption({ optionId: '', kind: 'place', place })}
                       >
                         <span className="search-option-icon place">
@@ -266,7 +266,7 @@ export function SearchBox({
                         tabIndex={-1}
                         className={`search-option ${isActive ? 'is-active' : ''}`}
                         onMouseDown={(eventObject) => eventObject.preventDefault()}
-                        onMouseEnter={() => setActiveIndex(index)}
+                        onMouseMove={() => setActiveIndex(index)}
                         onClick={() => chooseOption({ optionId: '', kind: 'event', event })}
                       >
                         <span className={`search-option-icon event country-${event.country.toLowerCase()}`}>

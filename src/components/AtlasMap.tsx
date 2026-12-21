@@ -316,6 +316,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
+        // Arrow keys are reserved for the atlas year-stepping shortcut.
+        keyboard: false,
         renderWorldCopies: true,
         fadeDuration: 0,
       });
