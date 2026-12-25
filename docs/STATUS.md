@@ -1,7 +1,7 @@
 # AngloAmericanHistoryAtlas — 阶段状态
 
 > 项目：英美历史地图（`C:\projects\uk-us-history-atlas`）  
-> 最近更新：2026-12-21（Asia/Shanghai）
+> 最近更新：2026-12-26（Asia/Shanghai）
 
 ## 阶段 0 · 环境盘点与目录准备 — 已完成
 
@@ -181,6 +181,43 @@
 - 便携版通过真实启动 + 默认 profile 主日志 + 进程窗口标题/响应状态验证；未以 CUA 对其窗口再逐项点击（同一打包内容已由 unpacked/已安装 exe 的 Playwright 全交互覆盖）。
 - 验收采用静默安装 + 自动化启动；未人工逐步点击 NSIS 向导或执行卸载器。
 - 其他限制（系统字体回退、Windows x64 only、active_from/active_to 为 null、dev 工具链审计）见 `docs/ACCEPTANCE.md` §8。
+
+> 注：以上阶段 6 的 1.0.0 哈希与测试数字是 2026-12-21 的内部验收记录，已由下方 v0.1.0 正式发布验收取代；旧版本从未创建 Tag 或 Release。
+
+## 发布准备 · v0.1.0 首个公开预览版 — 2026-12-26
+
+### 发布适合性检查
+- 功能与交付完整性通过：离线数据与地图、时间轴、搜索、地点/事件面板、单实例、日志与崩溃恢复均已实现，且公开仓库 `Brichlinnn/AE_History` 的 `main` 与本地 `363ec35` 一致。
+- 发布阻断项：`package.json` / `package-lock.json`、`FileVersion` 和验收文档仍是内部验收版本 1.0.0，与目标 `v0.1.0` 不一致。发布前已统一改为 0.1.0 并重新验收，避免标签与产物版本不一致。
+- 可接受但必须在发布说明披露的限制：343 条史料全部 `seed`、现代国界、未签名 exe、`UNLICENSED`（公开源码但未授予开源许可）、仅 Windows x64。
+
+### 变更文件
+- `package.json`、`package-lock.json`：版本 1.0.0 → 0.1.0（`npm version 0.1.0 --no-git-tag-version`，仅改版本字段，不新增运行时依赖）。
+- `docs/ACCEPTANCE.md`：更新为 0.1.0 重新验收记录、新哈希/大小/测试耗时/安装与便携版实测。
+- `docs/releases/v0.1.0.md`：发布标题、简洁发布说明、当前功能、数据与限制。
+- `README.md`：添加当前版本与 GitHub Release 链接；下载链接改为 Release 资产地址。
+- `docs/STATUS.md`：本节。
+- 构建产物（未入库，作为 Release 资产）：
+  - `AngloAmericanHistoryAtlas-Setup.exe`：88,778,419 字节，SHA-256 `22be6515923454a000d29ec0224f876905ba2012657ff04346811fa2b5ccd8ed`
+  - `AngloAmericanHistoryAtlas-portable.exe`：88,354,670 字节，SHA-256 `34d4cc8836571ecca6bfeb97863c9ca9e4e054d4751946927de88f92dca1cc99`
+  - 两个 exe 的 `FileVersion=0.1.0`，`NotSigned`；`app.asar` 内 `package.json` 版本为 `0.1.0`。
+
+### 执行命令与验收结果
+- `npm ci`（Node 20.20.2 / npm 10.8.2，重装 613 个包）：退出码 0。
+- `npm run verify:data`：退出码 0（343/129/16/177）。
+- `npm run lint`：退出码 0（0 warning）。
+- `npm test`：退出码 0——Vitest 6 文件 / 34 用例通过；Playwright Electron 9 用例通过（30.5s）。
+- `npm run build`：退出码 0；Vite `built in 4.57s`。
+- `npm run dist:win`：退出码 0；产出 v0.1.0 的 NSIS 安装包、便携版与 win-unpacked。
+- `npm run verify:packaged`：退出码 0（unpacked v0.1.0）；`node scripts/verify-packaged.mjs <installed exe>`：退出码 0（安装后 v0.1.0）。
+- 卸载/安装实测：用旧安装的静默卸载器 `/currentuser /S`（退出码 0，文件/快捷方式/HKCU 项移除，留下空目录已清理），再执行 v0.1.0 Setup `/S`（退出码 0，7.2s，Medium 完整性非管理员）；已安装 exe 的 `FileVersion=0.1.0`，HKCU `DisplayName=英美历史地图 0.1.0`。
+- 便携版实测：从项目外目录启动，3.18s 内主日志出现 `version=0.1.0`、`Atlas data loaded`、`Offline map ready`；窗口标题「英美历史地图」、`MainWindowHandle=1530028`、`Responding=True`；关闭后 stub 退出并清理临时解包目录。
+- `npm audit --omit=dev`：退出码 0，`found 0 vulnerabilities`；dev-only 审计 31 条公告（随审计库波动）。
+
+### 已知问题
+- 无新增功能性缺陷；继承的限制（seed 史料、现代底图、未签名、未获开源许可、Windows x64）均写入发布说明。
+- `resources/app-update.yml` 与 `release/latest.yml` 为 electron-builder 自动生成的更新元数据；应用代码没有启用自动更新，不产生运行时网络请求（E2E 离线检查通过）。
+- 从未推送过 exe 到 Git 历史；v0.1.0 Release 资产单独上传，源压缩包由 GitHub 自动生成。
 
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例

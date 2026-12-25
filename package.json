@@ -1,7 +1,7 @@
 {
   "name": "anglo-american-history-atlas",
   "productName": "AngloAmericanHistoryAtlas",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "英美历史地图 — 离线可用的英美历史地图可视化桌面应用",
   "private": true,
   "license": "UNLICENSED",

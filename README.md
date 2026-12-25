@@ -2,16 +2,18 @@
 
 一部离线运行的 Windows 桌面历史地图集：以 **1600—2025** 为时间轴，把英美历史事件放在同一张北大西洋视角的地图上。地图、史料、图标与界面资源全部来自安装包，不依赖在线瓦片、在线字体、在线 API 或 API Key；运行时无需 Node、Python 或数据库。
 
+当前版本：**v0.1.0 · 首个公开预览版**（2026-12-26） · [发布说明](docs/releases/v0.1.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.1.0)
+
 ![默认界面：1700 年窗口、北大西洋离线地图与关键地点](docs/screenshots/01-default-1700.png)
 
 ## 交付物
 
 | 产物 | 说明 |
 | --- | --- |
-| [`release/AngloAmericanHistoryAtlas-Setup.exe`](release/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
-| [`release/AngloAmericanHistoryAtlas-portable.exe`](release/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
+| [AngloAmericanHistoryAtlas-Setup.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
+| [AngloAmericanHistoryAtlas-portable.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
 
-最终大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
+安装包与便携版由 GitHub Release 提供；最终大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
 ### 界面预览
 
