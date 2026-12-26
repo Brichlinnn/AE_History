@@ -1804,6 +1804,24 @@ kbd {
   -webkit-appearance: none;
 }
 
+/* At low zoom nearby city hit areas overlap. Priority/active/selected markers
+   must win the hit test so a merged primary marker stays clickable. */
+.key-place-marker[data-priority='true'] {
+  z-index: 7;
+}
+
+.key-place-marker.is-active {
+  z-index: 8;
+}
+
+.key-place-marker[data-priority='true'].is-active {
+  z-index: 9;
+}
+
+.key-place-marker.is-selected {
+  z-index: 10;
+}
+
 .key-place-dot {
   display: block;
   width: 13px;
@@ -2008,6 +2026,51 @@ kbd {
     0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
+.event-marker-pulse {
+  position: absolute;
+  inset: -5px;
+  border: 2px solid #ffe3a3;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 4px rgba(244, 200, 120, 0.22),
+    0 0 20px 6px rgba(255, 195, 90, 0.65);
+}
+
+.marker-count-badge {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 240, 210, 0.9);
+  border-radius: 999px;
+  background: #102b37;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: #ffe6b3;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.event-marker.event-marker-aggregate {
+  width: 26px;
+  height: 26px;
+  border-color: #fff0d4;
+  background: radial-gradient(circle at 35% 30%, #ffe2a6, #c28d46 68%);
+  box-shadow:
+    0 0 0 2px #fff3dc,
+    0 0 0 5px rgba(243, 210, 146, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
 /* Event trigger emphasis: exactly two flashes, one animation cycle per flash.
    --event-focus-flash-ms is set from the playback speed (clamped 120–350ms). */
 @keyframes event-focus-dot-flash {
@@ -2056,21 +2119,13 @@ kbd {
 @keyframes event-focus-marker-flash {
   0%,
   100% {
-    transform: scale(1);
-    filter: brightness(1);
-    box-shadow:
-      0 0 0 1.5px rgba(249, 237, 214, 0.68),
-      0 3px 7px rgba(1, 10, 15, 0.4);
+    transform: scale(0.85);
+    opacity: 0;
   }
 
   50% {
-    transform: scale(1.55);
-    filter: brightness(1.45);
-    box-shadow:
-      0 0 0 2px #fff6e3,
-      0 0 0 7px rgba(255, 222, 154, 0.82),
-      0 0 0 15px rgba(244, 197, 118, 0.24),
-      0 0 24px 9px rgba(255, 197, 100, 0.85);
+    transform: scale(1.85);
+    opacity: 1;
   }
 }
 
@@ -2084,6 +2139,11 @@ kbd {
 
 .event-marker.is-focus-flash {
   z-index: 10;
+}
+
+/* The animated ring is a child. Never animate transform on the MapLibre
+   marker root itself: its inline translate() is what positions every marker. */
+.event-marker.is-focus-flash .event-marker-pulse {
   animation: event-focus-marker-flash var(--event-focus-flash-ms, 350ms) ease-in-out 2;
 }
 

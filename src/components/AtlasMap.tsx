@@ -9,6 +9,11 @@ import type { FeatureCollection, Geometry, GeoJsonProperties, LineString } from 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AutoFocusPhase } from '../lib/eventFocus';
 import {
+  buildWindowMarkerModel,
+  toLngLat,
+  type EventMarkerTarget,
+} from '../lib/mapMarkers';
+import {
   formatYearMonthDay,
 } from '../lib/time';
 import { errorMessage, safeLog } from '../lib/telemetry';
@@ -36,7 +41,6 @@ export interface MapFocusPulse {
 interface AtlasMapProps {
   data: AtlasData;
   windowEvents: HistoryEvent[];
-  highlightedPlaceIds: Set<string>;
   selectedEventId: string | null;
   selectedPlaceId: string | null;
   focusTarget: MapFocusTarget | null;
@@ -245,7 +249,8 @@ function hashString(value: string): number {
 }
 
 function eventMarkerOffset(placeId: string, index: number, count: number): [number, number] {
-  const radius = count <= 1 ? 19 : count <= 4 ? 22 : count <= 8 ? 26 : 30;
+  if (count <= 1) return [0, 0];
+  const radius = count <= 4 ? 22 : count <= 8 ? 26 : 30;
   const rotation = ((hashString(placeId) % 30) - 15) * (Math.PI / 180);
   const angle = -Math.PI / 2 + (index / count) * Math.PI * 2 + rotation;
   return [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)];
@@ -257,6 +262,8 @@ function createEventMarkerElement(event: HistoryEvent): HTMLButtonElement {
   element.className = `event-marker country-${event.country.toLowerCase()} importance-${event.importance}`;
   element.dataset.testid = `event-marker-${event.id}`;
   element.dataset.eventId = event.id;
+  element.dataset.markerId = `event:${event.id}`;
+  element.dataset.placeId = event.place_id;
   element.setAttribute(
     'aria-label',
     `${event.title_zh}（${event.title_en}），${event.date_start}，打开事件详情`,
@@ -271,7 +278,49 @@ function createEventMarkerElement(event: HistoryEvent): HTMLButtonElement {
   label.className = 'event-marker-tooltip-title';
   label.textContent = event.title_en;
   tooltip.append(year, label);
-  element.append(tooltip);
+  const pulse = document.createElement('span');
+  pulse.className = 'event-marker-pulse';
+  pulse.setAttribute('aria-hidden', 'true');
+  element.append(pulse, tooltip);
+  return element;
+}
+
+function createEventClusterElement(
+  target: EventMarkerTarget,
+  place: Place | undefined,
+): HTMLButtonElement {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = 'event-marker event-marker-aggregate';
+  const date = target.date ?? '';
+  element.dataset.testid = `event-cluster-${target.placeId}-${date}`;
+  element.dataset.markerId = target.markerId;
+  element.dataset.placeId = target.placeId;
+  element.dataset.eventIds = target.eventIds.join(',');
+  const placeLabel = place?.name_zh ?? target.placeId;
+  element.setAttribute(
+    'aria-label',
+    `${placeLabel}，${date}，${target.eventIds.length} 个事件，查看该地点事件列表`,
+  );
+  const pulse = document.createElement('span');
+  pulse.className = 'event-marker-pulse';
+  pulse.setAttribute('aria-hidden', 'true');
+  const badge = document.createElement('span');
+  badge.className = 'marker-count-badge';
+  badge.dataset.testid = `event-cluster-count-${target.placeId}-${date}`;
+  badge.textContent = String(target.eventIds.length);
+  badge.setAttribute('aria-hidden', 'true');
+  const tooltip = document.createElement('span');
+  tooltip.className = 'event-marker-tooltip';
+  tooltip.setAttribute('aria-hidden', 'true');
+  const year = document.createElement('span');
+  year.className = 'event-marker-tooltip-year';
+  year.textContent = date;
+  const label = document.createElement('span');
+  label.className = 'event-marker-tooltip-title';
+  label.textContent = `${placeLabel} · ${target.eventIds.length} 个事件`;
+  tooltip.append(year, label);
+  element.append(pulse, badge, tooltip);
   return element;
 }
 
@@ -279,7 +328,6 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const {
     data,
     windowEvents,
-    highlightedPlaceIds,
     selectedEventId,
     selectedPlaceId,
     focusTarget,
@@ -302,7 +350,6 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const fitModeRef = useRef(true);
   const onSelectEventRef = useRef(onSelectEvent);
   const onSelectPlaceRef = useRef(onSelectPlace);
-  const selectedEventIdRef = useRef(selectedEventId);
   const [mapReady, setMapReady] = useState(false);
   const [lowZoom, setLowZoom] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -310,7 +357,6 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
 
   onSelectEventRef.current = onSelectEvent;
   onSelectPlaceRef.current = onSelectPlace;
-  selectedEventIdRef.current = selectedEventId;
 
   const keyPlaces = useMemo(() => {
     const byId = new Map(data.places.map((place) => [place.id, place]));
@@ -319,6 +365,22 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       .filter((place): place is Place => Boolean(place));
   }, [data.keyPlaces, data.places]);
   const selectedPlaceIdValue = selectedPlaceId;
+  const markerModel = useMemo(
+    () => buildWindowMarkerModel(windowEvents, data.places),
+    [windowEvents, data.places],
+  );
+  const selectedEventTarget = selectedEventId ? markerModel.eventTargets[selectedEventId] ?? null : null;
+  const selectedKeyPlaceId =
+    selectedPlaceIdValue ??
+    (selectedEventTarget?.kind === 'key-place' ? selectedEventTarget.placeId : null);
+  const selectedEventMarkerId =
+    selectedEventTarget && selectedEventTarget.kind !== 'key-place'
+      ? selectedEventTarget.markerId
+      : selectedPlaceIdValue
+        ? markerModel.eventMarkers.find((target) => target.placeId === selectedPlaceIdValue)?.markerId ?? null
+        : null;
+  const selectedEventMarkerIdRef = useRef<string | null>(selectedEventMarkerId);
+  selectedEventMarkerIdRef.current = selectedEventMarkerId;
   const windowSignature = windowEvents.map((event) => event.id).join('|');
 
   // Map lifecycle: everything in the style is local GeoJSON, never a remote tile.
@@ -482,6 +544,10 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const elements = new globalThis.Map<string, HTMLButtonElement>();
 
     for (const place of keyPlaces) {
+      const coordinates = toLngLat(place.lat, place.lon);
+      if (!coordinates) continue; // Invalid coordinates are warned by the marker-model effect.
+      const eventCount = markerModel.keyPlaceEventCounts[place.id] ?? 0;
+      const eventIds = markerModel.keyPlaceEventIds[place.id] ?? [];
       const element = document.createElement('button');
       element.type = 'button';
       element.className = 'key-place-marker';
@@ -489,12 +555,14 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       element.dataset.placeId = place.id;
       element.dataset.priority = PRIORITY_PLACE_IDS.has(place.id) ? 'true' : 'false';
       element.dataset.labelPosition = LABEL_POSITIONS[place.id] ?? 'top';
-      const hasWindowEvent = highlightedPlaceIds.has(place.id);
+      element.dataset.windowEventCount = String(eventCount);
+      element.dataset.windowEventIds = eventIds.join(',');
+      const hasWindowEvent = eventCount > 0;
       if (hasWindowEvent) element.classList.add('is-active');
-      if (selectedPlaceIdValue === place.id) element.classList.add('is-selected');
+      if (selectedKeyPlaceId === place.id) element.classList.add('is-selected');
       element.setAttribute(
         'aria-label',
-        `${place.name_zh}（${place.name_en}）${hasWindowEvent ? '，当前窗口有事件' : ''}，查看该地点全部事件`,
+        `${place.name_zh}（${place.name_en}）${hasWindowEvent ? `，当前窗口有 ${eventCount} 个事件` : ''}，查看该地点全部事件`,
       );
       const dot = document.createElement('span');
       dot.className = 'key-place-dot';
@@ -503,6 +571,14 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       label.className = 'key-place-label';
       label.textContent = place.id === 'washington-dc' ? '华盛顿' : place.name_zh;
       element.append(dot, label);
+      if (eventCount > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'marker-count-badge key-place-count';
+        badge.dataset.testid = `place-count-${place.id}`;
+        badge.textContent = String(eventCount);
+        badge.setAttribute('aria-hidden', 'true');
+        element.append(badge);
+      }
       element.addEventListener('click', (event) => {
         event.stopPropagation();
         onSelectPlaceRef.current(place);
@@ -512,7 +588,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         anchor: 'center',
         offset: [0, 0],
       })
-        .setLngLat([place.lon, place.lat])
+        .setLngLat([coordinates.lng, coordinates.lat])
         .addTo(map);
       markers.push(marker);
       elements.set(place.id, element);
@@ -530,63 +606,91 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       if (placeMarkersRef.current === markers) placeMarkersRef.current = [];
       if (placeElementsRef.current === elements) placeElementsRef.current = new globalThis.Map();
     };
-  }, [mapReady, keyPlaces, highlightedPlaceIds, selectedPlaceIdValue, attempt]);
+  }, [mapReady, keyPlaces, markerModel, selectedKeyPlaceId, attempt]);
 
-  // Diff event markers by id so continuous playback only adds/removes arrivals and departures.
+  // Diff non-key primary markers by markerId. Events associated with a key
+  // place never get an independent event dot; they live on the permanent key
+  // place marker (highlight, pulse ring and count badge).
   useEffect(() => {
     if (!mapReady) return;
     const map = mapRef.current;
     if (!map) return;
     const markers = eventMarkersRef.current;
-    const visibleIds = new Set(windowEvents.map((event) => event.id));
-    for (const [id, entry] of markers) {
-      if (visibleIds.has(id)) continue;
+    const visibleIds = new Set(markerModel.eventMarkers.map((target) => target.markerId));
+    for (const [markerId, entry] of markers) {
+      if (visibleIds.has(markerId)) continue;
       try {
         entry.marker.remove();
       } catch {
         // Ignore a marker that was already detached.
       }
-      markers.delete(id);
+      markers.delete(markerId);
     }
 
-    const groups = new globalThis.Map<string, HistoryEvent[]>();
-    for (const event of windowEvents) {
-      const group = groups.get(event.place_id);
-      if (group) group.push(event);
-      else groups.set(event.place_id, [event]);
+    const eventById = new globalThis.Map(data.events.map((event) => [event.id, event]));
+    const placeById = new globalThis.Map(data.places.map((place) => [place.id, place]));
+    const groups = new globalThis.Map<string, EventMarkerTarget[]>();
+    for (const target of markerModel.eventMarkers) {
+      const group = groups.get(target.placeId);
+      if (group) group.push(target);
+      else groups.set(target.placeId, [target]);
     }
 
     for (const [placeId, group] of groups) {
-      group.forEach((event, index) => {
-        let entry = markers.get(event.id);
+      group.forEach((target, index) => {
+        let entry = markers.get(target.markerId);
         if (!entry) {
-          const element = createEventMarkerElement(event);
-          if (event.id === selectedEventIdRef.current) element.classList.add('is-selected');
-          element.addEventListener('click', (clickEvent) => {
-            clickEvent.stopPropagation();
-            onSelectEventRef.current(event);
-          });
+          let element: HTMLButtonElement;
+          if (target.kind === 'event-cluster') {
+            const place = placeById.get(target.placeId);
+            const primaryEvent = eventById.get(target.eventIds[0]);
+            element = createEventClusterElement(target, place);
+            element.addEventListener('click', (clickEvent) => {
+              clickEvent.stopPropagation();
+              if (place) onSelectPlaceRef.current(place);
+              else if (primaryEvent) onSelectEventRef.current(primaryEvent);
+            });
+          } else {
+            const event = eventById.get(target.eventIds[0]);
+            if (!event) return;
+            element = createEventMarkerElement(event);
+            element.addEventListener('click', (clickEvent) => {
+              clickEvent.stopPropagation();
+              onSelectEventRef.current(event);
+            });
+          }
+          if (target.markerId === selectedEventMarkerIdRef.current) element.classList.add('is-selected');
           const marker = new maplibregl.Marker({ element, anchor: 'center' })
-            .setLngLat([event.lon, event.lat])
+            .setLngLat([target.lngLat.lng, target.lngLat.lat])
             .addTo(map);
           entry = { marker, element };
-          markers.set(event.id, entry);
+          markers.set(target.markerId, entry);
         }
-        entry.marker.setOffset(eventMarkerOffset(placeId, index, group.length));
-        entry.element.classList.toggle('is-selected', event.id === selectedEventIdRef.current);
+        entry.marker.setLngLat([target.lngLat.lng, target.lngLat.lat]);
+        entry.marker.setOffset(group.length > 1 ? eventMarkerOffset(placeId, index, group.length) : [0, 0]);
+        entry.element.classList.toggle('is-selected', target.markerId === selectedEventMarkerIdRef.current);
       });
     }
-  }, [mapReady, windowSignature, attempt, windowEvents]);
+  }, [mapReady, markerModel, attempt, data.events, data.places]);
 
   useEffect(() => {
-    for (const [id, entry] of eventMarkersRef.current) {
-      entry.element.classList.toggle('is-selected', id === selectedEventId);
+    for (const [markerId, entry] of eventMarkersRef.current) {
+      entry.element.classList.toggle('is-selected', markerId === selectedEventMarkerId);
     }
-  }, [selectedEventId, mapReady, windowSignature]);
+  }, [selectedEventMarkerId, mapReady, markerModel]);
 
-  // A single event flashes its permanent key-place marker (or its own marker
-  // at non-key places). A same-day group flashes every event marker in the
-  // group plus every matching key-place marker, all in the same frame.
+  useEffect(() => {
+    if (markerModel.skippedEventIds.length === 0 && markerModel.invalidKeyPlaceIds.length === 0) return;
+    safeLog('warn', 'map', 'Skipping map markers with invalid coordinates', {
+      eventIds: markerModel.skippedEventIds,
+      keyPlaceIds: markerModel.invalidKeyPlaceIds,
+    });
+  }, [markerModel]);
+
+  // Pulse targets come from the same marker model that renders the DOM: a
+  // key-place event flashes its merged permanent marker only; non-key events
+  // flash their standalone/aggregate primary marker. Duplicate targets (for
+  // example two same-day events on one key place) collapse to one pulse.
   useEffect(() => {
     if (!mapReady) return;
     const clearFlash = (element: HTMLButtonElement) => {
@@ -604,17 +708,18 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     if (!focusPulse) return;
 
     const targets = new Set<HTMLButtonElement>();
+    const targetPlaceIds = new Set<string>();
     const isGroup = focusPulse.events.length > 1;
     for (const item of focusPulse.events) {
-      const eventElement = eventMarkersRef.current.get(item.eventId)?.element;
-      const placeElement = placeElementsRef.current.get(item.placeId);
-      if (isGroup) {
-        if (eventElement) targets.add(eventElement);
+      const markerTarget = markerModel.eventTargets[item.eventId];
+      if (!markerTarget) continue;
+      targetPlaceIds.add(markerTarget.placeId);
+      if (markerTarget.kind === 'key-place') {
+        const placeElement = placeElementsRef.current.get(markerTarget.placeId);
         if (placeElement) targets.add(placeElement);
-      } else if (placeElement) {
-        targets.add(placeElement);
-      } else if (eventElement) {
-        targets.add(eventElement);
+      } else {
+        const eventElement = eventMarkersRef.current.get(markerTarget.markerId)?.element;
+        if (eventElement) targets.add(eventElement);
       }
     }
     const targetKinds = [
@@ -625,9 +730,10 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       ),
     ];
     const eventIds = [...new Set(focusPulse.events.map((item) => item.eventId))];
-    const placeIds = [...new Set(focusPulse.events.map((item) => item.placeId))];
+    const placeIds = [...targetPlaceIds];
     const primaryEventId = focusPulse.events[0]?.eventId ?? '';
-    const primaryPlaceId = focusPulse.events[0]?.placeId ?? '';
+    const primaryTarget = primaryEventId ? markerModel.eventTargets[primaryEventId] : undefined;
+    const primaryPlaceId = primaryTarget?.placeId ?? focusPulse.events[0]?.placeId ?? '';
     const shell = shellRef.current;
     if (shell) {
       shell.dataset.lastFocusEvent = primaryEventId;
@@ -652,7 +758,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       target.style.setProperty('--event-focus-flash-ms', `${focusPulse.flashCycleMs}ms`);
       target.classList.add('is-focus-flash');
     }
-  }, [focusPulse, mapReady, windowSignature, highlightedPlaceIds, selectedPlaceIdValue, attempt]);
+  }, [focusPulse, mapReady, markerModel, windowSignature]);
 
   // Auto-focus takes exclusive control of the camera only while flying and
   // flashing. Call map.stop() both when taking and releasing control: before a

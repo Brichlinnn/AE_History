@@ -41,7 +41,10 @@ test('boots offline with the 1700 window, full bundled data, 16 key places and n
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-item"]')).toContainText('Death of John Dryden');
     await expect(page.locator('[data-testid^="key-place-"]')).toHaveCount(16);
-    await expect(page.locator('[data-testid^="event-marker-"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid^="event-marker-"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="key-place-london"]')).toHaveClass(/is-active/);
+    await expect(page.locator('[data-testid="key-place-london"]')).toHaveAttribute('data-window-event-ids', 'john-dryden-death');
+    await expect(page.locator('[data-testid="place-count-london"]')).toHaveText('1');
     await expect(page.locator('[data-testid="seed-notice"]')).toContainText('含演示数据，来源待核');
     await expect(page.locator('[data-testid="legend"]')).toContainText('Natural Earth');
     await expect(page.locator('.runtime-badge')).toContainText('离线运行');
@@ -259,7 +262,11 @@ test('sorts the current stream by importance, opens event details from a row, an
       .locator('[data-testid="stream-item"]')
       .evaluateAll((elements) => elements.map((element) => Number(element.getAttribute('data-importance'))));
     expect(importances).toEqual([5, 5, 5, 4, 4]);
-    expect(await page.locator('[data-testid^="event-marker-"]').count()).toBe(5);
+    expect(await page.locator('[data-testid^="event-marker-"]').count()).toBe(1);
+    await expect(page.locator('[data-testid="event-marker-battle-trenton"]')).toBeVisible();
+    await expect(page.locator('[data-testid="event-marker-john-dryden-death"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveAttribute('data-window-event-count', '2');
+    await expect(page.locator('[data-testid="place-count-philadelphia"]')).toHaveText('2');
 
     await page.locator('[data-testid="stream-item"]').first().click();
     const panel = page.locator('[data-testid="detail-panel"]');
@@ -372,8 +379,13 @@ test('searches events and places, switches place scope, and opens details from m
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
     await resetMap();
-    await page.locator('[data-testid="event-marker-boston-tea-party"]').click();
-    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Boston Tea Party');
+    await expect(page.locator('[data-testid="event-marker-boston-tea-party"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="key-place-boston"]')).toHaveAttribute('data-window-event-ids', /boston-tea-party/);
+    await expect(page.locator('[data-testid="place-count-boston"]')).toHaveText(
+      (await page.locator('[data-testid="key-place-boston"]').getAttribute('data-window-event-count')) ?? '',
+    );
+    await page.locator('[data-testid="key-place-boston"]').click();
+    await expect(page.locator('[data-testid="place-title-en"]')).toHaveText('Boston');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
@@ -490,14 +502,24 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
   }
 });
 
-test('keeps the default event marker clickable, repairs sparse presets, and filters the event stream', async () => {
+test('keeps the default London key marker clickable, repairs sparse presets, and filters the event stream', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
-    // B-01: the only event dot on the 1700 first screen must not be hidden behind Cambridge.
-    const marker = page.locator('[data-testid="event-marker-john-dryden-death"]');
+    // Merged primary marker: London alone represents its 1700 event and exposes the place list.
+    const marker = page.locator('[data-testid="key-place-london"]');
     await expect(marker).toBeVisible();
+    await expect(marker).toHaveAttribute('data-window-event-ids', 'john-dryden-death');
+    await expect(page.locator('[data-testid="place-count-london"]')).toHaveText('1');
+    await expect(page.locator('[data-testid="event-marker-john-dryden-death"]')).toHaveCount(0);
     await marker.click({ timeout: 3_000 });
+    await expect(page.locator('[data-testid="place-detail"]')).toBeVisible();
+    await expect(page.locator('[data-testid="place-title-en"]')).toHaveText('London');
+    await expect(page.locator('[data-testid="place-event-item"]')).toHaveCount(94);
+    await page.locator('[data-testid="place-scope-current"]').click();
+    const currentItems = page.locator('[data-testid="place-event-item"]');
+    await expect(currentItems).toHaveCount(1);
+    await currentItems.first().click();
     await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
     await expect(page.locator('[data-testid="detail-title-zh"]')).toHaveText('约翰·德莱顿逝世');
@@ -843,7 +865,7 @@ test('manual play/pause and Space cancel auto-resume without duplicate resumes',
   }
 });
 
-test('a same-day pair is handled as one group, flashes both event markers and the key place, then auto-resumes', async () => {
+test('a same-day pair on one key place merges into one primary marker that flashes, badges and auto-resumes', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
@@ -859,40 +881,44 @@ test('a same-day pair is handled as one group, flashes both event markers and th
     await expect(root).toHaveAttribute('data-last-focused-event', 'gettysburg-address');
     expect(await root.getAttribute('data-handled-event-count')).toBe('2');
     expect(((await root.getAttribute('data-auto-focus-group-ids')) ?? '').split(',').sort()).toEqual(eventIds);
+    await expect(page.locator('[data-testid="event-marker-gettysburg-address"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-gettysburg-cemetery-dedicated"]')).toHaveCount(0);
     await page.waitForFunction(
-      (ids) => {
+      () => {
         const element = document.querySelector('[data-testid="app-root"]');
         return (
           element?.getAttribute('data-auto-focus-phase') === 'flashing' &&
-          ids.every((id) => document.querySelector(`[data-testid="event-marker-${id}"]`)?.classList.contains('is-focus-flash')) &&
-          document.querySelector('[data-testid="key-place-gettysburg"]')?.classList.contains('is-focus-flash')
+          document.querySelector('[data-testid="key-place-gettysburg"]')?.classList.contains('is-focus-flash') &&
+          document.querySelector('[data-testid="place-count-gettysburg"]')?.textContent === '2'
         );
       },
-      eventIds,
+      null,
       { timeout: 2_000, polling: 'raf' },
     );
-    const animations = await page.evaluate((ids) => {
-      const read = (element: Element | null) => {
-        const target = element?.classList.contains('key-place-marker') ? element.querySelector('.key-place-dot') : element;
-        if (!target) return null;
-        const style = getComputedStyle(target);
+    const animations = await page.evaluate(() => {
+      const marker = document.querySelector('[data-testid="key-place-gettysburg"]');
+      const dot = marker?.querySelector('.key-place-dot');
+      const label = marker?.querySelector('.key-place-label');
+      const read = (element: Element | null | undefined) => {
+        if (!element) return null;
+        const style = getComputedStyle(element);
         return { name: style.animationName, iterations: style.animationIterationCount, duration: style.animationDuration };
       };
       return {
-        events: ids.map((id) => read(document.querySelector(`[data-testid="event-marker-${id}"]`))),
-        place: read(document.querySelector('[data-testid="key-place-gettysburg"]')),
+        dot: read(dot),
+        label: read(label),
+        flashTargets: Array.from(document.querySelectorAll('.is-focus-flash')).map((element) => element.getAttribute('data-testid')),
       };
-    }, eventIds);
-    expect(animations.events).toEqual([
-      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
-      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
-    ]);
-    expect(animations.place).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    });
+    expect(animations.dot).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    expect(animations.label).toEqual({ name: 'event-focus-label-flash', iterations: '2', duration: '0.35s' });
+    expect(animations.flashTargets).toEqual(['key-place-gettysburg']);
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Gettysburg Address');
     await expect(stage).toHaveAttribute('data-last-focus-target', 'group');
     await expect(stage).toHaveAttribute('data-last-focus-camera-kind', 'fly');
     await expect(stage).toHaveAttribute('data-last-focus-event-ids', eventIds.join(','));
-    await expect(stage).toHaveAttribute('data-last-focus-target-count', '3');
+    await expect(stage).toHaveAttribute('data-last-focus-target-count', '1');
+    await expect(stage).toHaveAttribute('data-last-focus-targets', 'key-place');
     await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '1000');
     await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '350');
 
@@ -900,7 +926,7 @@ test('a same-day pair is handled as one group, flashes both event markers and th
     await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
     await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 3_000 }).toBe('-77.2311,39.8309');
     await expect(stage).toHaveAttribute('data-map-zoom', '8.000');
-    const viewGeometry = await page.evaluate((ids) => {
+    const viewGeometry = await page.evaluate(() => {
       const bounds = (element: Element) => {
         const rect = element.getBoundingClientRect();
         return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
@@ -908,15 +934,13 @@ test('a same-day pair is handled as one group, flashes both event markers and th
       const stageRect = bounds(document.querySelector('[data-testid="map-stage"]') as HTMLElement);
       return {
         stageRect,
-        markers: ids.map((id) => ({ id, rect: bounds(document.querySelector(`[data-testid="event-marker-${id}"]`) as HTMLElement) })),
+        marker: bounds(document.querySelector('[data-testid="key-place-gettysburg"]') as HTMLElement),
       };
-    }, eventIds);
-    for (const marker of viewGeometry.markers) {
-      expect(marker.rect.left, marker.id).toBeGreaterThanOrEqual(viewGeometry.stageRect.left);
-      expect(marker.rect.right, marker.id).toBeLessThanOrEqual(viewGeometry.stageRect.right);
-      expect(marker.rect.top, marker.id).toBeGreaterThanOrEqual(viewGeometry.stageRect.top);
-      expect(marker.rect.bottom, marker.id).toBeLessThanOrEqual(viewGeometry.stageRect.bottom);
-    }
+    });
+    expect(viewGeometry.marker.left).toBeGreaterThanOrEqual(viewGeometry.stageRect.left);
+    expect(viewGeometry.marker.right).toBeLessThanOrEqual(viewGeometry.stageRect.right);
+    expect(viewGeometry.marker.top).toBeGreaterThanOrEqual(viewGeometry.stageRect.top);
+    expect(viewGeometry.marker.bottom).toBeLessThanOrEqual(viewGeometry.stageRect.bottom);
 
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle', { timeout: 2_000 });
     await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
@@ -927,7 +951,7 @@ test('a same-day pair is handled as one group, flashes both event markers and th
   }
 });
 
-test('same-day events at different cities use fitBounds and flash every marker', async () => {
+test('same-day events at different key places use fitBounds and flash only their merged primary markers', async () => {
   const context = await launchAtlas();
   const { page, electronApp } = context;
   try {
@@ -962,49 +986,46 @@ test('same-day events at different cities use fitBounds and flash every marker',
     await expect(root).toHaveAttribute('data-last-focused-event', 'adam-smith-wealth-of-nations');
     await expect(root).toHaveAttribute('data-handled-event-count', '2');
     expect(((await root.getAttribute('data-auto-focus-group-ids')) ?? '').split(',').sort()).toEqual([...eventIds].sort());
+    await expect(page.locator('[data-testid="event-marker-adam-smith-wealth-of-nations"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-common-sense"]')).toHaveCount(0);
     await page.waitForFunction(
-      (ids) => {
+      () => {
         const element = document.querySelector('[data-testid="app-root"]');
         return (
           element?.getAttribute('data-auto-focus-phase') === 'flashing' &&
-          ids.every((id) => document.querySelector(`[data-testid="event-marker-${id}"]`)?.classList.contains('is-focus-flash')) &&
           document.querySelector('[data-testid="key-place-london"]')?.classList.contains('is-focus-flash') &&
           document.querySelector('[data-testid="key-place-philadelphia"]')?.classList.contains('is-focus-flash')
         );
       },
-      eventIds,
+      null,
       { timeout: 2_000, polling: 'raf' },
     );
-    const animation = await page.evaluate((ids) => {
-      const read = (figure: Element | null) => {
-        if (!figure) return null;
-        const target = figure.classList.contains('key-place-marker') ? figure.querySelector('.key-place-dot') : figure;
+    const animation = await page.evaluate(() => {
+      const read = (target: Element | null | undefined) => {
         if (!target) return null;
         const style = getComputedStyle(target);
         return { name: style.animationName, iterations: style.animationIterationCount, duration: style.animationDuration };
       };
       return {
-        events: ids.map((id) => read(document.querySelector(`[data-testid="event-marker-${id}"]`))),
-        london: read(document.querySelector('[data-testid="key-place-london"]')),
-        philadelphia: read(document.querySelector('[data-testid="key-place-philadelphia"]')),
+        london: read(document.querySelector('[data-testid="key-place-london"] .key-place-dot')),
+        philadelphia: read(document.querySelector('[data-testid="key-place-philadelphia"] .key-place-dot')),
+        flashTargets: Array.from(document.querySelectorAll('.is-focus-flash')).map((element) => element.getAttribute('data-testid')).sort(),
       };
-    }, eventIds);
-    expect(animation.events).toEqual([
-      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
-      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
-    ]);
+    });
     expect(animation.london).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
     expect(animation.philadelphia).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    expect(animation.flashTargets).toEqual(['key-place-london', 'key-place-philadelphia']);
     await expect(stage).toHaveAttribute('data-last-focus-target', 'group');
     await expect(stage).toHaveAttribute('data-last-focus-camera-kind', 'fit');
-    await expect(stage).toHaveAttribute('data-last-focus-target-count', '4');
+    await expect(stage).toHaveAttribute('data-last-focus-target-count', '2');
+    await expect(stage).toHaveAttribute('data-last-focus-targets', 'key-place');
     await expect(stage).toHaveAttribute('data-last-focus-event-ids', eventIds.join(','));
     await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '1000');
     await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '350');
 
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'dwelling', { timeout: 2_000 });
     await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
-    const geometry = await page.evaluate((ids) => {
+    const geometry = await page.evaluate(() => {
       const bounds = (element: Element) => {
         const rect = element.getBoundingClientRect();
         return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
@@ -1012,9 +1033,12 @@ test('same-day events at different cities use fitBounds and flash every marker',
       const stageRect = bounds(document.querySelector('[data-testid="map-stage"]') as HTMLElement);
       return {
         stageRect,
-        markers: ids.map((id) => ({ id, rect: bounds(document.querySelector(`[data-testid="event-marker-${id}"]`) as HTMLElement) })),
+        markers: ['london', 'philadelphia'].map((placeId) => ({
+          id: placeId,
+          rect: bounds(document.querySelector(`[data-testid="key-place-${placeId}"]`) as HTMLElement),
+        })),
       };
-    }, eventIds);
+    });
     for (const marker of geometry.markers) {
       expect(marker.rect.left, marker.id).toBeGreaterThanOrEqual(geometry.stageRect.left);
       expect(marker.rect.right, marker.id).toBeLessThanOrEqual(geometry.stageRect.right);
@@ -1070,6 +1094,248 @@ test('turning event focus off during emphasis releases the camera and cancels au
     await expect(page.locator('.is-focus-flash')).toHaveCount(0);
     await playToggle.click();
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('Nottingham event pulses at its true projected coordinates and never parks in the map top-left', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const search = page.locator('[data-testid="search-input"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const marker = page.locator('[data-testid="event-marker-first-english-civil-war"]');
+    await search.fill('First English Civil War');
+    await page.locator('[data-testid="search-result-event-first-english-civil-war"]').click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('First English Civil War begins');
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="event-marker-first-english-civil-war"]')?.classList.contains('is-focus-flash'),
+      null,
+      { timeout: 2_000, polling: 'raf' },
+    );
+    const early = await page.evaluate(() => {
+      const stageElement = document.querySelector('[data-testid="map-stage"]') as HTMLElement;
+      const markerElement = document.querySelector('[data-testid="event-marker-first-english-civil-war"]') as HTMLElement;
+      const stageRect = stageElement.getBoundingClientRect();
+      const markerRect = markerElement.getBoundingClientRect();
+      const centerX = markerRect.left + markerRect.width / 2;
+      const centerY = markerRect.top + markerRect.height / 2;
+      const pulse = markerElement.querySelector('.event-marker-pulse');
+      if (!pulse) throw new Error('Event marker pulse child missing');
+      const pulseStyle = getComputedStyle(pulse);
+      return {
+        pulseAnimation: pulseStyle.animationName,
+        pulseIterations: pulseStyle.animationIterationCount,
+        pulseDuration: pulseStyle.animationDuration,
+        rootAnimation: getComputedStyle(markerElement).animationName,
+        distanceFromStageTopLeft: Math.hypot(centerX - stageRect.left, centerY - stageRect.top),
+      };
+    });
+    expect(early.pulseAnimation).toBe('event-focus-marker-flash');
+    expect(early.pulseIterations).toBe('2');
+    expect(early.pulseDuration).toBe('0.35s');
+    expect(early.rootAnimation).toBe('none');
+    expect(early.distanceFromStageTopLeft).toBeGreaterThan(100);
+
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-1.1581,52.9548');
+    await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
+    await expect(marker).not.toHaveClass(/is-focus-flash/, { timeout: 2_000 });
+    const landed = await page.evaluate(() => {
+      const stageRect = (document.querySelector('[data-testid="map-stage"]') as HTMLElement).getBoundingClientRect();
+      const markerRect = (document.querySelector('[data-testid="event-marker-first-english-civil-war"]') as HTMLElement).getBoundingClientRect();
+      return {
+        dx: Math.abs(markerRect.left + markerRect.width / 2 - (stageRect.left + stageRect.width / 2)),
+        dy: Math.abs(markerRect.top + markerRect.height / 2 - (stageRect.top + stageRect.height / 2)),
+      };
+    });
+    expect(landed.dx).toBeLessThan(2.5);
+    expect(landed.dy).toBeLessThan(2.5);
+    await expect(page.locator('.is-focus-flash')).toHaveCount(0);
+
+    // The standalone non-key marker itself stays clickable at the same true location.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    await marker.click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('First English Civil War begins');
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="event-marker-first-english-civil-war"]')?.classList.contains('is-focus-flash'),
+      null,
+      { timeout: 2_000, polling: 'raf' },
+    );
+    const clicked = await page.evaluate(() => {
+      const stageRect = (document.querySelector('[data-testid="map-stage"]') as HTMLElement).getBoundingClientRect();
+      const markerElement = document.querySelector('[data-testid="event-marker-first-english-civil-war"]') as HTMLElement;
+      const markerRect = markerElement.getBoundingClientRect();
+      const centerX = markerRect.left + markerRect.width / 2;
+      const centerY = markerRect.top + markerRect.height / 2;
+      return {
+        rootAnimation: getComputedStyle(markerElement).animationName,
+        distanceFromStageTopLeft: Math.hypot(centerX - stageRect.left, centerY - stageRect.top),
+        pulse: getComputedStyle(markerElement.querySelector('.event-marker-pulse') as Element).animationName,
+      };
+    });
+    expect(clicked.rootAnimation).toBe('none');
+    expect(clicked.pulse).toBe('event-focus-marker-flash');
+    expect(clicked.distanceFromStageTopLeft).toBeGreaterThan(100);
+    await expect(marker).not.toHaveClass(/is-focus-flash/, { timeout: 2_000 });
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('a London key-place event uses one primary marker with its count badge and no adjacent event dot', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const search = page.locator('[data-testid="search-input"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const london = page.locator('[data-testid="key-place-london"]');
+    await search.fill('Five Members');
+    await page.locator('[data-testid="search-result-event-five-members"]').click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText(
+      'Charles I attempts to arrest the Five Members',
+    );
+    await expect(london).toHaveClass(/is-selected/);
+    await page.waitForFunction(
+      () => {
+        const marker = document.querySelector('[data-testid="key-place-london"]');
+        const count = document.querySelector('[data-testid="place-count-london"]');
+        return (
+          marker?.classList.contains('is-focus-flash') &&
+          !document.querySelector('[data-testid="event-marker-five-members"]') &&
+          count?.textContent === marker?.getAttribute('data-window-event-count') &&
+          (marker?.getAttribute('data-window-event-ids') ?? '').split(',').includes('five-members')
+        );
+      },
+      null,
+      { timeout: 2_000, polling: 'raf' },
+    );
+    const early = await page.evaluate(() => {
+      const marker = document.querySelector('[data-testid="key-place-london"]') as HTMLElement;
+      const stageRect = (document.querySelector('[data-testid="map-stage"]') as HTMLElement).getBoundingClientRect();
+      const markerRect = marker.getBoundingClientRect();
+      return {
+        flashTargets: Array.from(document.querySelectorAll('.is-focus-flash')).map((element) => element.getAttribute('data-testid')),
+        countText: document.querySelector('[data-testid="place-count-london"]')?.textContent,
+        countAttribute: marker.getAttribute('data-window-event-count'),
+        eventIds: marker.getAttribute('data-window-event-ids'),
+        dotAnimation: getComputedStyle(marker.querySelector('.key-place-dot') as Element).animationName,
+        dotIterations: getComputedStyle(marker.querySelector('.key-place-dot') as Element).animationIterationCount,
+        rootAnimation: getComputedStyle(marker).animationName,
+        distanceFromStageTopLeft: Math.hypot(
+          markerRect.left + markerRect.width / 2 - stageRect.left,
+          markerRect.top + markerRect.height / 2 - stageRect.top,
+        ),
+      };
+    });
+    expect(early.flashTargets).toEqual(['key-place-london']);
+    expect(early.countText).toBe(early.countAttribute);
+    expect(early.eventIds?.split(',')).toContain('five-members');
+    expect(early.dotAnimation).toBe('event-focus-dot-flash');
+    expect(early.dotIterations).toBe('2');
+    expect(early.rootAnimation).toBe('none');
+    expect(early.distanceFromStageTopLeft).toBeGreaterThan(100);
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-0.1278,51.5074');
+    await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
+    await expect(london).not.toHaveClass(/is-focus-flash/, { timeout: 2_000 });
+    await expect(page.locator('.is-focus-flash')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-five-members"]')).toHaveCount(0);
+
+    const settled = await page.evaluate(() => {
+      const stageRect = (document.querySelector('[data-testid="map-stage"]') as HTMLElement).getBoundingClientRect();
+      const londonRect = (document.querySelector('[data-testid="key-place-london"]') as HTMLElement).getBoundingClientRect();
+      const londonCenter = { x: londonRect.left + londonRect.width / 2, y: londonRect.top + londonRect.height / 2 };
+      const eventMarkers = Array.from(document.querySelectorAll('[data-testid^="event-marker-"]')) as HTMLElement[];
+      return {
+        dx: Math.abs(londonCenter.x - (stageRect.left + stageRect.width / 2)),
+        dy: Math.abs(londonCenter.y - (stageRect.top + stageRect.height / 2)),
+        samePlaceEventDots: eventMarkers.filter((element) => element.dataset.placeId === 'london').map((element) => element.dataset.testid),
+        adjacentEventDots: eventMarkers
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return Math.hypot(rect.left + rect.width / 2 - londonCenter.x, rect.top + rect.height / 2 - londonCenter.y) <= 28;
+          })
+          .map((element) => element.dataset.testid),
+        keyMarkerCount: document.querySelectorAll('[data-testid="key-place-london"]').length,
+        badgeVisible: Boolean(document.querySelector('[data-testid="place-count-london"]')),
+      };
+    });
+    expect(settled.dx).toBeLessThan(2.5);
+    expect(settled.dy).toBeLessThan(2.5);
+    expect(settled.samePlaceEventDots).toEqual([]);
+    expect(settled.adjacentEventDots).toEqual([]);
+    expect(settled.keyMarkerCount).toBe(1);
+    expect(settled.badgeVisible).toBe(true);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('rapid UK/US event switches leave exactly one current pulse and no stale top-left flash', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const search = page.locator('[data-testid="search-input"]');
+    const selections = [
+      { id: 'first-english-civil-war', query: 'First English Civil War', target: 'event-marker-first-english-civil-war' },
+      { id: 'five-members', query: 'Five Members', target: 'key-place-london' },
+      { id: 'battle-long-island', query: 'Battle of Long Island', target: 'key-place-new-york' },
+      { id: 'shakespeare-death', query: 'Death of William Shakespeare', target: 'event-marker-shakespeare-death' },
+      { id: 'declaration-independence', query: 'Declaration of Independence', target: 'key-place-philadelphia' },
+    ];
+    for (const selection of selections) {
+      await search.fill(selection.query);
+      await page.locator(`[data-testid="search-result-event-${selection.id}"]`).click();
+      await page.waitForFunction(
+        (targetId) => document.querySelector(`[data-testid="${targetId}"]`)?.classList.contains('is-focus-flash'),
+        selection.target,
+        { timeout: 2_000, polling: 'raf' },
+      );
+      const state = await page.evaluate((targetId) => {
+        const stageRect = (document.querySelector('[data-testid="map-stage"]') as HTMLElement).getBoundingClientRect();
+        const flashes = Array.from(document.querySelectorAll('.is-focus-flash')) as HTMLElement[];
+        return {
+          expectedTarget: targetId,
+          flashIds: flashes.map((element) => element.dataset.testid),
+          flashes: flashes.map((element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              distanceFromStageTopLeft: Math.hypot(
+                rect.left + rect.width / 2 - stageRect.left,
+                rect.top + rect.height / 2 - stageRect.top,
+              ),
+              rootAnimation: getComputedStyle(element).animationName,
+            };
+          }),
+          selectedEventDots: Array.from(document.querySelectorAll('[data-testid^="event-marker-"]')).filter(
+            (element) => element.getAttribute('data-testid') === `event-marker-${targetId}`,
+          ).length,
+        };
+      }, selection.target);
+      expect(state.flashIds).toEqual([selection.target]);
+      for (const flash of state.flashes) {
+        expect(flash.distanceFromStageTopLeft).toBeGreaterThan(80);
+        expect(flash.rootAnimation).toBe('none');
+      }
+      if (selection.target.startsWith('key-place-')) {
+        expect(state.selectedEventDots).toBe(0);
+        await expect(page.locator(`[data-testid="event-marker-${selection.id}"]`)).toHaveCount(0);
+      }
+    }
+    await page.waitForTimeout(1_100);
+    await expect(page.locator('.is-focus-flash')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-first-english-civil-war"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-shakespeare-death"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-battle-long-island"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="event-marker-declaration-independence"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveAttribute('data-window-event-ids', /declaration-independence/);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

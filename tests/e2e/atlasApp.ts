@@ -62,7 +62,7 @@ export async function launchAtlas(options: LaunchOptions = {}): Promise<AtlasCon
 export async function waitForAtlasReady(context: AtlasContext): Promise<void> {
   await context.page.waitForSelector('[data-testid="app-root"]', { timeout: 25_000 });
   await context.page.waitForSelector('[data-testid="map-loading"]', { state: 'detached', timeout: 35_000 });
-  await context.page.waitForSelector('[data-testid^="event-marker-"]', { timeout: 15_000 });
+  await context.page.waitForSelector('[data-testid^="key-place-"]', { timeout: 15_000 });
   await context.page.waitForTimeout(350);
 }
 

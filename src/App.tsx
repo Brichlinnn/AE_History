@@ -151,11 +151,6 @@ export default function App(): JSX.Element {
     () => selectStreamEvents(events, startDate, endDate),
     [events, startDate, endDate],
   );
-  const highlightedPlaceIds = useMemo(
-    () => new Set(windowEvents.map((event) => event.place_id)),
-    [windowEvents],
-  );
-
   const stats = useMemo(() => {
     let seedCount = 0;
     let verifiedCount = 0;
@@ -656,7 +651,6 @@ export default function App(): JSX.Element {
           <AtlasMap
             data={data as AtlasData}
             windowEvents={windowEvents}
-            highlightedPlaceIds={highlightedPlaceIds}
             selectedEventId={selectedEvent?.id ?? null}
             selectedPlaceId={selectedPlace?.id ?? null}
             focusTarget={focusTarget}

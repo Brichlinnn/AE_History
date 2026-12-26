@@ -433,6 +433,26 @@
 3. fitBounds 的 0.03°/0.08°/100px/maxZoom8.5 与大西洋总览为固定策略；跨日期变更线/全球多点未特殊处理。跨城市同日 E2E 使用仅测试内 IPC fixture，工作区数据未改；真实数据同日组仍是 Gettysburg 同坐标。
 4. 开关仍为会话级；exe 未签名、未推送/未重打 Tag/未上传 GitHub Release（远程 v0.1.0 仍是旧 343 事件）；离线烟测为进程级阻断，未禁用系统网卡；数据未改，373 条全部 seed/verified 0，历史疆域等既有遗留不变。
 
+## 标记定位与重合渲染 bug 修复 · 2026-12-26
+
+### 根因与修复
+- **根因 1**：旧 `.event-marker.is-focus-flash` 把含 `transform: scale()` 的脉冲动画直接加在 MapLibre Marker 根节点，覆盖了 MapLibre 用于定位的内联 `transform: translate(...)`，动画期间 marker 掉到地图容器原点（左上角）；动画后/关键地点子元素脉冲不受影响。**修复**：事件 marker 脉冲移到子元素 `.event-marker-pulse`，根节点不再有任何 transform animation；关键地点继续用 `.key-place-dot/.key-place-label` 子元素；所有 DOM marker 继续由 `maplibregl.Marker.setLngLat` 投影定位（move/zoom/resize/fly/fit 自动同步）。单事件 marker offset 改 `[0,0]`，仅多个非 key marker 同 place 时才用径向 offset。
+- **根因 2**：旧实现对 `windowEvents` 每个事件都无脑建独立 `.event-marker`，关键地点又建常驻 marker，London 等事件出现金点+红点双点；也没有距离吸附/同日同城聚合。**修复**：新增 `src/lib/mapMarkers.ts` 单一 marker model：`resolveEventCoordinates`（事件有效坐标→place 有效坐标→null）、`findAssociatedKeyPlace`（优先 place_id 对应关键地点，否则 15km 可配置阈值最近关键地点）、`buildWindowMarkerModel`（关键地点/15km 吸附事件只进关键地点主标记与计数角标，不建独立点；非 key 事件保留独立 event marker；同一非 key place+自然日多事件合成一个 `event-cluster` 主标记；无效坐标入 `skippedEventIds` 不渲染，`AtlasMap` 用 `safeLog('warn','map',...)` 记警告）。
+- `AtlasMap` 重新接入 model：关键地点 marker 加计数角标（`place-count-<id>`、`data-window-event-count/ids`、`is-selected` 可来自关联事件）、非 key 独立/cluster marker 以 `markerId` 做 diff/清理并每次 `setLngLat`；flash effect 通过同一个 `eventTargets` 找主 marker 并去重，所以合并后不会多闪一个点。关键地点 marker 增加 priority/active/selected z-index，修复低缩放 London 主标记被 Cambridge hit-area 拦截的问题。
+- 仅改标记/强调层与测试：事件流、筛选、搜索、详情、计数、时间轴、自动恢复 token 状态机未改。数据文件/schema 未改，仍 373 事件 /137 地点 /16 关键地点、seed=373/verified=0。`scripts/verify-packaged.mjs` 与 `tests/e2e/atlasApp.ts` 的就绪等待改等 `key-place-*` 并断言默认无独立 event dot。
+
+### 验证
+- 日志 `_tooling/markerfix-release-logs`：`npm run lint` 0；`npm test` 0——Vitest **9 文件 / 68 用例**（新增 `tests/unit/mapMarkers.test.ts` 11 例：坐标/回退/非法跳过/15km 可配置阈值/同城吸附/同日同城聚合）；Playwright Electron **20 用例**（16 atlas + 4 resilience，1.7m）全部通过。首次完整跑时旧 resilience 重试恢复用例出现一次已知 `electronApplication.evaluate` 导航上下文销毁 flake；单独 resilience 4/4 通过，随后完整 `npm test` 20/20 通过，flake 留档 `test-first-flake.log`。
+- `npm run build` 0（Vite **4.78s**；JS **1,041.58 kB** / gzip 295.41，CSS **126.06 kB** / gzip 22.19，HTML 0.78 kB）；`npm run dist:win` 0；对新 unpacked 与覆盖安装后的 exe `verify:packaged` 均 0（373/137/16/177，0 报错）。
+- 新增/更新 E2E 通过：Nottingham 真实坐标脉冲（pulse 动画 2×0.35s、root animation none、落点与 stage 中心误差<2.5px、关闭详情后点击 marker 仍打开详情）；London 单主标记/角标/零相邻事件点；快速切换 5 个 UK/US 事件每次仅一个当前 flash、最终无残留；自动聚焦循环、手动按钮/空格取消、关闭开关、Gettysburg 同日主标记聚合、跨城市 fitBounds 组仍通过。原 16 atlas 回归全部通过。
+- **最终产物**：Setup **88,792,370 字节** / SHA-256 `99c385bd4513827b8c370fccd18be74b10821ff5e5f87d477eca6eb4a18bd60a`（16:26:25）；portable **88,368,630 字节** / SHA-256 `a9324f89622e7b1954b8be7c17507ad05351d05f44873aae55d3ada4341d8e1e`（16:26:27）；已安装 exe mtime **16:26:22**、SHA-256 `5716ea3cd705e4a24681c7b786e350eee157d3a298c7686fe06eca2079b62af5`（与 win-unpacked 一致）。`release/SHA256SUMS.txt` 已同步；两 exe 仍 NotSigned、版本 0.1.0。
+- 已安装 exe 与新 portable 断网 CDP 冒烟均 0：默认 London 主标记脉冲 2×0.35s/pan1000/flash350、落点 London/zoom7；dwell 解锁自动恢复、再次命中 yale-founded（handled2）；关闭开关取消后解锁并保持暂停；关闭状态空格可恢复播放；console/page errors 0、非本地资源 0、`[network-guard]` 0；`resources\data` 哈希同工作区；子进程正常退出。
+
+### 已知限制
+1. 15km 吸附只改地图渲染：关键地点角标计数包含被吸附的附近 place_id 事件（共 7 条：harvard-founded、putney-debates、royal-observatory-greenwich、louise-brown-ivf、dolly-sheep-born、facebook-founded、curiosity-lands-mars），但原有地点面板仍按精确 place_id 列出（例如 London 仍 94 条）。这些事件仍在事件流/搜索/自身地点搜索中可打开；未改面板列表/计数语义，作为下一批可选统一项。
+2. 非关键地点同日聚合仅对相同 place_id+date_start；非 key 同 place 不同日期仍各自独立 marker（沿用径向 offset 摆位）；15km 阈值可经 helper 参数配置，未加 UI 设置。
+3. 当前数据所有坐标有效；无效数据的跳过与警告由单测/代码路径覆盖，未造无效真实数据。自动聚焦 schedule/handled 重置、开关会话级、未签名 exe、未推送发布等其他遗留同 §16.5/§17.5；未改数据内容。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

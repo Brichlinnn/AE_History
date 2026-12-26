@@ -37,7 +37,7 @@ try {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.waitForSelector('[data-testid="app-root"]', { timeout: 25_000 });
   await page.waitForSelector('[data-testid="map-loading"]', { state: 'detached', timeout: 35_000 });
-  await page.waitForSelector('[data-testid^="event-marker-"]', { timeout: 15_000 });
+  await page.waitForSelector('[data-testid^="key-place-"]', { timeout: 15_000 });
   await page.waitForTimeout(400);
 
   assert.equal(await page.title(), '英美历史地图');
@@ -46,7 +46,9 @@ try {
     '当前窗口：1700-01-01 至 1700-12-31',
   );
   assert.equal(await page.locator('[data-testid^="key-place-"]').count(), 16);
-  assert.equal(await page.locator('[data-testid^="event-marker-"]').count(), 1);
+  // 1700's London event is merged into the key-place primary: no separate event dot.
+  assert.equal(await page.locator('[data-testid^="event-marker-"]').count(), 0);
+  assert.equal((await page.locator('[data-testid="place-count-london"]').innerText()).trim(), '1');
   assert.match(await page.locator('[data-testid="seed-notice"]').innerText(), /含演示数据，来源待核/);
 
   const runtime = await electronApp.evaluate(({ app }) => ({

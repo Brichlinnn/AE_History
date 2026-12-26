@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§16**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与最终重打包；**最新 exe、安装目录状态以 §16 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§17**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与重打包，§17 为强调标记定位与重合渲染 bug 修复及最终重打包；**最新 exe、安装目录状态以 §17 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -608,3 +608,53 @@ key place coverage: 16 key places; min events=5
 - fitBounds 的近坐标阈值 0.03°、最小跨度 0.08°、padding 100px、maxZoom 8.5、大西洋总览边界为固定策略；跨日期变更线/全球多点组合未做特殊环绕，仍依赖 MapLibre 默认。测试中的跨城市同日组是 IPC fixture，仅用于验证相机路径，真实数据仍只有 Gettysburg 同坐标组。
 - 聚焦开关仍为会话级未持久化；exe 未签名、版本未升、未推送/未重打 Tag/新 Release 未上传（远程 v0.1.0 仍 343 事件资产）；已覆盖本机安装版与本地 release 为最新 v2，但未做系统级禁用网卡（仍是进程级断网）。
 - 数据内容无变更：373 条仍全部 `seed`、`verified=0`；`context_zh`/`significance_zh` 等空默认、历史疆域/地点来源字段等既有遗留保持，等待人工审核清单。
+
+## 17. 标记定位与重合渲染 bug 修复（2026-12-26）
+
+### 17.1 根因
+
+1. **强调标记跑到地图左上角**：旧 CSS `.event-marker.is-focus-flash` 把 `animation: event-focus-marker-flash ...` 直接加在事件标记的 MapLibre Marker 根元素上，keyframes 里包含 `transform: scale(...)`。MapLibre 的 Marker 根元素本来用内联 `transform: translate(...)` 定位；CSS animation 的 `transform` 覆盖了同一元素的内联定位，脉冲期间根元素就落在地图容器原点（左上角）。动画结束/关键地点（动画在子元素 `.key-place-dot`）时不复现，所以 Nottingham 单事件闪一下像“飞到左上角”、飞完后又能回位。旧的单事件径向 offset（单事件也 19px）也使独立事件点不严格落在城市坐标上。
+2. **事件点与关键地点重复**：旧 `AtlasMap` 对所有 `windowEvents` 无条件创建独立 `.event-marker`，即使该事件的 `place_id` 就是 London 等关键地点；关键地点常驻 marker 又独立绘制一个点。没有基于关键地点归属/距离的合并，London 事件因此出现相邻金点+红点；同日同城的多个事件也被当成多个并排事件点。
+3. **暴露的叠层问题**：合并后 London 主标记位于低缩放重叠 hit area 中，旧 z-index 被 Cambridge 等未活跃 marker 拦截。已给关键地点 marker 增加 `priority > active > priority active > selected` 的 z-index 层级，保证合并后的主标记可点击；不改变事件流/详情/搜索/filter 逻辑。
+
+### 17.2 修复方式
+
+- 新增纯模块 `src/lib/mapMarkers.ts`（11 个单测）：`isValidMapCoordinate`、`resolveEventCoordinates`（事件自身有效 lat/lon → place 坐标 → 两者都非法返回 null）、`haversineDistanceKm`、`findAssociatedKeyPlace`（优先事件 `place_id` 对应的关键地点，否则取 `<= DEFAULT_KEY_PLACE_MERGE_KM = 15 km` 的最近关键地点，阈值可由参数覆盖）、`buildWindowMarkerModel`。
+- `buildWindowMarkerModel` 产生唯一 marker model：每个窗口事件解析坐标并校验 finite/经纬度范围；归属关键地点的事件只计入该关键地点主标记的 `keyPlaceEventCounts/keyPlaceEventIds` 并 `eventTargets -> key-place`，不生成独立事件圆点（无论原 place_id 是否 key，≤15km 的 Putney/Greenwich/Roslin/Oldham/Cambridge MA/Pasadena 等也吸附并渲染在关键地点坐标）；非关键事件保留独立 event marker；同一非 key place + 同一自然日的多个事件合成一个 `event-cluster` 主标记（所有 eventIds 保留，`click -> place` 列表）；无效坐标事件列表 `skippedEventIds` 不绘制任何 marker；无效关键地点列 `invalidKeyPlaceIds`，不参与吸附。
+- `AtlasMap` 的所有 DOM marker 统一用 `maplibregl.Marker(...).setLngLat(validLngLat)`（由 MapLibre 在 move/zoom/resize/rotate/fly/fit 时投影，不再用窗口坐标/容器默认坐标）；坐标无效时在 marker-model effect 记录 `safeLog('warn', 'map', 'Skipping map markers with invalid coordinates', …)`。关键地点 marker 由关键地点真实坐标创建并附着计数角标 `place-count-${id}`（`data-window-event-count` / `data-window-event-ids`）；非 key 的单个 marker offset 改为 `[0,0]`，仅同 place 多个非 key marker（不同日期等）沿用径向 offset。
+- 闪烁层：
+  - 事件 marker 的动画移到子元素 `.event-marker-pulse`（`event-focus-marker-flash` 只改变子元素 `opacity/scale`）；根 MapLibre marker 不再有任何 transform animation，`getComputedStyle(root).animationName === 'none'`。关键地点继续在子元素 `.key-place-dot/.key-place-label` 上动画，根定位不受影响。脉冲子层天然与标记共用同一 Marker 投影、锚点、offset，不会独立漂移。
+  - flash effect 不再按 `event.place_id` 自行查找，而是对 `focusPulse.events` 经 `markerModel.eventTargets` 映射到实际主 marker 后去重：Gettysburg 同日两条都只映射到 `key-place-gettysburg` 一个目标；London/Philadelphia 跨城市组只有两个关键地点目标；非 key 单事件映射 `event-marker-*`；非 key 同城聚合映射单个 `event-cluster-*`。不会额外叠加第二个脉冲点。
+  - 事件 marker 以 `markerId` 做 diff：窗口/日期/搜索跳转时移除不再可见的旧 marker，`marker.setLngLat` 每次从模型更新，旧 pulse 类/nonce/定时器仍由原有 token/nonce/effect cleanup 清理；关键地点 marker 随 marker model/选中目标重建。
+- 选中高亮：`selectedEventId -> eventTargets` 若为关键地点则关键地点 marker 带 `is-selected`（London/Philadelphia/Gettysburg 等）；非 key 事件/cluster 由对应事件 marker 高亮。角标为窗口事件数（合并后的 place 归属数）。
+- 诊断/测试定位：事件 marker 增加 `data-marker-id`、`data-place-id`/`data-event-ids`；关键地点 `data-window-event-count/ids`；计数 badge `place-count-<id>`、cluster count `event-cluster-count-<place>-<date>`；cluster testid `event-cluster-<place>-<date>`；单事件仍 `event-marker-<id>`。`scripts/verify-packaged.mjs` 就绪等待改为 `key-place-*`（默认窗口已没有独立 event dot），并断言默认 `event-marker` 数量为 0、London 角标 1；`tests/e2e/atlasApp.ts` 同步改等 `key-place-*`。
+
+### 17.3 回归与验收
+
+- **单测**：新增 `tests/unit/mapMarkers.test.ts` 11 例——坐标范围/finite 校验、event→place 回退、双重非法返回 null/跳过、15km 可配置阈值与 place_id 优先、整组窗口模型（关键地点/15km 吸附/非 key 保留/同坐标同日聚合/不同日不聚合/无效 key place 忽略）。总计 Vitest **9 文件 / 68 用例全过**。
+- **Playwright Electron**：atlas 16 + resilience 4 = **20 用例**，最终完整 `npm test` 重跑 **20 passed（1.7m）**。新增/更新关键用例：
+  - `Nottingham event pulses at its true projected coordinates and never parks in the map top-left`（5.5s）：搜索并实际点击 `First English Civil War begins`（Nottingham 非 key、place_id 真坐标），闪烁期间 `.event-marker-pulse` 动画 `event-focus-marker-flash` 2×0.35s、根 `animationName=none`、标记离 stage 左上角 >100px；落地后中心 `-1.1581,52.9548` / zoom7.000，标记中心与地图 stage 中心误差 <2.5px；脉冲结束无 `.is-focus-flash`；再关闭详情后直接点击该 marker 仍打开事件详情且落点不漂移。
+  - `a London key-place event uses one primary marker with its count badge and no adjacent event dot`（4.6s）：搜索 Five Members（Charles I…）→ 仅 `key-place-london` 带 `is-focus-flash`、有 `is-selected`、角标计数与 `data-window-event-count` 一致并含 `five-members`；`event-marker-five-members` 不存在，`data-place-id=london` 的事件点 0，距 London 主标记 ≤28px 的其它事件点 0；London 中心准确落点。
+  - `rapid UK/US event switches leave exactly one current pulse and no stale top-left flash`（4.7s）：依次搜索选定 Nottingham→Five Members→Battle of Long Island→Shakespeare death→Declaration of Independence，每次只有一个当前主 marker 在闪、根节点无 transform 动画且距左上角>80px；1.1s 后无残留 `.is-focus-flash`，旧窗口全部独立 marker 被移除，关键地点事件均无额外 event dot。
+  - `auto focus … loops into next event`（9.8s）、`manual play/pause and Space cancel…`（8.4s）、`turning event focus off during emphasis…`（7.4s）全部通过，保留自动恢复/暂停/解锁/关闭开关逻辑。
+  - 同日组用例更新为：`Gettysburg Address`+cemetery 两条整组命中但只有一个 `key-place-gettysburg` 主标记（badge 2、flashTargets 仅它、`data-last-focus-target-count=1`、目标坐标一致），仍 zoom8.0 同坐标 flyTo 回退；跨城市 IPC fixture 组仍走 fitBounds，但只闪 `key-place-london`/`key-place-philadelphia` 两个主标记（targetCount2、无独立事件点），两地点均在视野内。
+  - 原有 16 atlas 用例全部通过（手动点击事件流/搜索/关键地点面板/筛选/视角切换/预设/About 等回归）；此前 `keeps the default London key marker clickable…` 也更新为合并模型：默认只有一个 London 主标记（badge1），点击打开 London 地点列表（94 条），当前窗口 1 条点入 John Dryden 详情。原有播放速度/eventFocus 逻辑未动。
+- **命令**：`npm run lint` 0；`npm test` 0（最终；首次完整跑时旧 resilience 重试用例偶发 `electronApplication.evaluate: Execution context was destroyed…`，单独重跑 resilience 4/4 通过，随后完整 `npm test` 20/20 通过；已保留 `test-first-flake.log`，与 §16 的已知 flaky 同类）；`npm run build` 0（Vite 5.4.21 **4.78s**；JS **1,041.58 kB** / gzip 295.41，CSS **126.06 kB** / gzip 22.19，HTML 0.78 kB）；`npm run dist:win` 0。
+
+### 17.4 最终产物、覆盖安装与断网冒烟
+
+| 文件 | 字节 / MiB | 最后写入（Asia/Shanghai） | SHA-256 |
+| --- | ---: | --- | --- |
+| `release/AngloAmericanHistoryAtlas-Setup.exe` | **88,792,370 / 84.68** | 2026-12-26 16:26:25 | `99c385bd4513827b8c370fccd18be74b10821ff5e5f87d477eca6eb4a18bd60a` |
+| `release/AngloAmericanHistoryAtlas-portable.exe` | **88,368,630 / 84.28** | 2026-12-26 16:26:27 | `a9324f89622e7b1954b8be7c17507ad05351d05f44873aae55d3ada4341d8e1e` |
+| `%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas\AngloAmericanHistoryAtlas.exe` | **210,221,568** | 2026-12-26 16:26:22 | `5716ea3cd705e4a24681c7b786e350eee157d3a298c7686fe06eca2079b62af5`（与 win-unpacked exe 哈希一致） |
+
+- 两 exe 仍 `NotSigned`、版本 0.1.0；`release/SHA256SUMS.txt` 已刷新为 Setup `99c3…d60a` / portable `a932…8e1e`。`Setup.exe /S` 覆盖安装退出码 0；更新后的 `npm run verify:packaged` 对新 win-unpacked 与已安装 exe 均退出码 0（`ok=true,isPackaged=true,events=373,places=137,keyPlaces=16,countryFeatures=177,consoleErrors=0,pageErrors=0`）。
+- **断网 CDP 冒烟均退出码 0**（`_tooling/packaged-focus-smoke.mjs`；已安装结果 `_tooling/installed-markerfix-smoke.json`、portable `_tooling/portable-markerfix-smoke.json`；隔离临时 profile + 失效代理/DNS 阻断）：初始 1700/16 key markers/开关默认开；自动命中 `john-dryden-death` → 暂停/锁地图 → London `.key-place-dot` 闪 2×0.35s，pan1000/flash350，最终中心 `-0.1278,51.5074`/zoom7.000；dwell 解锁并自动恢复 playing；继续命中 `yale-founded`（handled2）；第二次 flying 时关闭开关 → idle/暂停/窗口冻结/解锁；关闭状态下手动空格恢复播放；console/page errors 0、非本地资源 0、`[network-guard]` 0；各自 `resources\data` 的 373 条新 schema 哈希与工作区一致；子进程/stub 正常退出，无残留测试进程。
+
+### 17.5 已知限制与遗留
+
+- 15km 吸附只看地图标记：事件数据 `place_id`、事件流、搜索、详情、计数与既有地点面板均不改。关键地点角标包含吸附到它的附近非 key 事件；点击关键地点仍打开原有按精确 `place_id` 的地点面板，因此 Putney/Greenwich→London、Roslin→Edinburgh、Oldham→Manchester、Cambridge MA→Boston、Pasadena→Los Angeles 的少数事件在对应主标记角标中计数但不在该关键地点“全部时间”名单内（仍可从事件流/搜索/自身地点搜索打开）。列表与角标统一可列为下一批可选增强。
+- 非关键地点的同日聚合仅按相同 `place_id + date_start`；非 key 同一 place 不同日期（例如 Charleston 的 1860/1861 事件在同一窗口）仍各自是独立 marker，并按原有径向 offset 摆放；所有点位仍由 `maplibregl.Marker` 投影定位。15km 阈值可通过 `buildWindowMarkerModel` 的 `keyPlaceMergeThresholdKm` 配置，UI 未加设置入口。
+- 坐标数据本身未补；当前 373 条坐标均有效，无效坐标跳过/警告仅由单测与代码路径保证，未修改数据来造无效记录。事件强调 v2 的 schedule/参数/已知限制（中途换速、handled 重置周期等，§16.5）不变。
+- 开关仍为会话级；未改版本号；未推送/未重打 Tag/新 GitHub Release（远程 v0.1.0 仍 343 事件旧资产）；两 exe 未签名；离线验证仍为进程级断网（未禁用系统网卡）；数据内容仍全部 seed/verified 0，既有内容/历史疆域等遗留未动。
