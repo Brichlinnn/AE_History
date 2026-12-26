@@ -106,7 +106,7 @@ describe('WASD keyboard camera panning', () => {
     expect(Math.hypot(one[0], one[1])).toBeCloseTo(Math.hypot(...getWasdPanDelta(['KeyW'], 40)));
     const faster = getWasdPanDelta(['KeyW'], 50, 700);
     expect(Math.abs(faster[1])).toBeCloseTo(35);
-    expect(WASD_MAX_FRAME_DELTA_MS).toBe(100);
+    expect(WASD_MAX_FRAME_DELTA_MS).toBe(50);
     expect(clampWasdFrameDelta(16)).toBe(16);
     expect(clampWasdFrameDelta(5000)).toBe(WASD_MAX_FRAME_DELTA_MS);
     expect(clampWasdFrameDelta(-1)).toBe(0);

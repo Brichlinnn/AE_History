@@ -35,6 +35,18 @@ import {
   type WasdKeyCode,
 } from '../lib/mapKeyboardPan';
 import {
+  CAMERA_MAX_ZOOM,
+  CAMERA_MIN_ZOOM,
+  CAMERA_ZOOM_STEP,
+  CAMERA_ZOOM_SETTLE_EPSILON,
+  advanceZoomTowards,
+  clampTargetZoom,
+  isCameraControlAllowed,
+  shouldContinueCameraLoop,
+  stepTargetZoom,
+  zoomDeltaFromWheel,
+} from '../lib/mapCameraController';
+import {
   formatYearMonthDay,
 } from '../lib/time';
 import { errorMessage, safeLog } from '../lib/telemetry';
@@ -57,6 +69,12 @@ export interface MapFocusPulse {
   nonce: number;
   flashCycleMs: number;
   cycles: number;
+}
+
+interface MapCameraControllerHandle {
+  zoomBy(delta: number): void;
+  runNativeAnimation(start: () => void): void;
+  syncFromMap(): void;
 }
 
 interface AtlasMapProps {
@@ -357,6 +375,11 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const wasdPressedRef = useRef<Set<WasdKeyCode>>(new Set());
+  const cameraTargetZoomRef = useRef<number | null>(null);
+  const cameraNativeAnimatingRef = useRef(false);
+  const cameraNativeTokenRef = useRef(0);
+  const cameraDraggingRef = useRef(false);
+  const cameraControllerRef = useRef<MapCameraControllerHandle | null>(null);
   const eventMarkersRef = useRef<globalThis.Map<string, EventMarkerEntry>>(new globalThis.Map());
   const placeMarkersRef = useRef<Marker[]>([]);
   const placeElementsRef = useRef<globalThis.Map<string, HTMLButtonElement>>(new globalThis.Map());
@@ -462,6 +485,12 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       return;
     }
     mapRef.current = map;
+    // The unified camera loop owns wheel, double-click, buttons and +/- zoom.
+    // Keep only direct-manipulation gestures native; never let MapLibre start a
+    // second independent zoom easing that would fight WASD.
+    map.scrollZoom.disable();
+    map.doubleClickZoom.disable();
+    map.boxZoom.disable();
 
     const updateZoomClass = () => {
       if (!cancelled) setLowZoom(map.getZoom() < LOW_ZOOM_THRESHOLD);
@@ -521,6 +550,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       map.resize();
       if (fitModeRef.current) {
         map.fitBounds(HOME_BOUNDS, { padding: 40, duration: 0 });
+        cameraControllerRef.current?.syncFromMap();
       }
       setMapZoomValue(Number(map.getZoom().toFixed(2)));
       setMapViewEpoch((value) => value + 1);
@@ -564,75 +594,198 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     };
   }, [data, attempt]);
 
-  // WASD view panning: a Set of pressed KeyboardEvent.code values drives one
-  // requestAnimationFrame loop with delta-time integration. No key repeats are
-  // needed. Inputs/modals suppress it; automatic-focus camera lock clears and
-  // cancels the loop immediately; blur/hidden/unmount also release everything.
+  // Unified camera controller: a single rAF loop merges WASD screen-space
+  // panning with a damped targetZoom and applies exactly one jumpTo
+  // (center + zoom, preserving bearing/pitch) per frame. MapLibre's independent
+  // scrollZoom/doubleClickZoom/boxZoom handlers are disabled in the map lifecycle
+  // below; wheel, +/- buttons, keyboard +/- and double-click all feed the same
+  // targetZoom. No per-frame stop()/panBy() is ever called.
   useEffect(() => {
     const map = mapRef.current;
     const shell = shellRef.current;
     const pressed = wasdPressedRef.current;
-    if (!mapReady || !map || interactionLocked || !keyboardPanEnabled) {
+    const container = containerRef.current;
+    if (!mapReady || !map || !container || interactionLocked || !keyboardPanEnabled) {
       pressed.clear();
+      cameraNativeAnimatingRef.current = false;
+      cameraDraggingRef.current = false;
+      cameraTargetZoomRef.current = map ? map.getZoom() : null;
+      cameraNativeTokenRef.current += 1;
       if (shell) {
         shell.dataset.wasdPressed = '';
         shell.dataset.wasdLoop = 'idle';
+        shell.dataset.cameraAnimating = 'false';
+        shell.dataset.cameraTargetZoom = map ? map.getZoom().toFixed(3) : '';
       }
       return;
     }
-    let frame: number | null = null;
-    let lastTime: number | null = null;
-    if (shell) {
-      shell.dataset.wasdSpeed = String(WASD_PAN_SPEED_PX_PER_SECOND);
-      shell.dataset.wasdLoop = 'idle';
-    }
 
-    const syncShell = () => {
-      if (shell) shell.dataset.wasdPressed = pressedWasdKeysAttribute(pressed);
+    cameraNativeTokenRef.current += 1;
+    cameraNativeAnimatingRef.current = false;
+    cameraDraggingRef.current = false;
+    let frame: number | null = null;
+    let lastTimestamp: number | null = null;
+    let isCameraAnimating = false;
+    let nativeGestureActive = false;
+    cameraTargetZoomRef.current = clampTargetZoom(map.getZoom(), CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
+
+    const updateCameraDataset = () => {
+      if (!shell) return;
+      shell.dataset.wasdPressed = pressedWasdKeysAttribute(pressed);
+      shell.dataset.wasdLoop = isCameraAnimating ? 'running' : 'idle';
+      shell.dataset.cameraAnimating = isCameraAnimating ? 'true' : 'false';
+      shell.dataset.cameraTargetZoom = clampTargetZoom(
+        cameraTargetZoomRef.current ?? map.getZoom(),
+        CAMERA_MIN_ZOOM,
+        CAMERA_MAX_ZOOM,
+      ).toFixed(3);
+      shell.dataset.wasdSpeed = String(WASD_PAN_SPEED_PX_PER_SECOND);
+    };
+    const zoomIsConverged = () =>
+      Math.abs((cameraTargetZoomRef.current ?? map.getZoom()) - map.getZoom()) <= CAMERA_ZOOM_SETTLE_EPSILON;
+    const syncTargetFromMap = () => {
+      cameraTargetZoomRef.current = clampTargetZoom(map.getZoom(), CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
+      updateCameraDataset();
     };
     const stopLoop = () => {
       if (frame !== null) {
         cancelAnimationFrame(frame);
         frame = null;
       }
-      lastTime = null;
-      if (shell) shell.dataset.wasdLoop = 'idle';
+      lastTimestamp = null;
+      isCameraAnimating = false;
+      updateCameraDataset();
     };
-    const clearPressed = () => {
+    const clearKeys = () => {
+      pressed.clear();
+      updateCameraDataset();
+    };
+    const resetAllCameraMotion = () => {
       pressed.clear();
       stopLoop();
-      syncShell();
+      cameraTargetZoomRef.current = clampTargetZoom(map.getZoom(), CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
+      nativeGestureActive = false;
+      updateCameraDataset();
     };
-    const animate = (now: number) => {
-      frame = null;
-      if (pressed.size === 0 || interactionLockedRef.current || !mapRef.current) {
-        lastTime = null;
-        if (shell) shell.dataset.wasdLoop = 'idle';
-        return;
-      }
-      if (lastTime !== null) {
-        const [dx, dy] = getWasdPanDelta(pressed, now - lastTime);
-        if (dx !== 0 || dy !== 0) {
-          try {
-            map.panBy([dx, dy], { duration: 0 });
-          } catch (error) {
-            safeLog('warn', 'map', 'WASD map pan failed', { message: errorMessage(error) });
-            clearPressed();
-            return;
-          }
+    const interruptNativeAnimation = (syncZoom: boolean, stopMap = true) => {
+      if (!cameraNativeAnimatingRef.current) return false;
+      cameraNativeTokenRef.current += 1;
+      cameraNativeAnimatingRef.current = false;
+      if (stopMap) {
+        try {
+          map.stop();
+        } catch {
+          // Disposal race; the next frame checks mapRef and exits.
         }
       }
-      lastTime = now;
-      frame = requestAnimationFrame(animate);
+      if (syncZoom) syncTargetFromMap();
+      return true;
+    };
+
+    const tick = (now: number) => {
+      frame = null;
+      if (mapRef.current !== map || interactionLockedRef.current) {
+        lastTimestamp = null;
+        isCameraAnimating = false;
+        updateCameraDataset();
+        return;
+      }
+      const previous = lastTimestamp;
+      lastTimestamp = now;
+      const dtMs = previous === null ? 0 : Math.max(0, now - previous);
+      const currentZoom = map.getZoom();
+      const targetZoom = clampTargetZoom(
+        cameraTargetZoomRef.current ?? currentZoom,
+        CAMERA_MIN_ZOOM,
+        CAMERA_MAX_ZOOM,
+      );
+      cameraTargetZoomRef.current = targetZoom;
+      const zoomAdvance = advanceZoomTowards(currentZoom, targetZoom, dtMs);
+      let nextCenter: [number, number] | null = null;
+      if (dtMs > 0 && pressed.size > 0) {
+        const [dx, dy] = getWasdPanDelta(pressed, dtMs);
+        if (dx !== 0 || dy !== 0) {
+          const center = map.getCenter();
+          const point = map.project(center);
+          const next = map.unproject([point.x + dx, point.y + dy]);
+          nextCenter = [next.lng, next.lat];
+          fitModeRef.current = false;
+        }
+      }
+      const zoomChanged = Math.abs(zoomAdvance.zoom - currentZoom) > 1e-9;
+      try {
+        if (nextCenter || zoomChanged) {
+          // One merged camera write per frame; no stop(), no panBy(), no
+          // native easing. Bearing/pitch are carried through untouched.
+          map.jumpTo({
+            center: nextCenter ?? [map.getCenter().lng, map.getCenter().lat],
+            zoom: zoomAdvance.zoom,
+            bearing: map.getBearing(),
+            pitch: map.getPitch(),
+          });
+        }
+      } catch (error) {
+        safeLog('warn', 'map', 'Unified camera frame failed', { message: errorMessage(error) });
+        resetAllCameraMotion();
+        return;
+      }
+      const converged = zoomAdvance.converged;
+      if (converged) {
+        cameraTargetZoomRef.current = clampTargetZoom(map.getZoom(), CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
+      }
+      if (shouldContinueCameraLoop(pressed.size, converged)) {
+        frame = requestAnimationFrame(tick);
+        isCameraAnimating = true;
+        updateCameraDataset();
+      } else {
+        lastTimestamp = null;
+        isCameraAnimating = false;
+        updateCameraDataset();
+      }
     };
     const ensureLoop = () => {
       if (frame !== null) return;
-      lastTime = null;
-      frame = requestAnimationFrame(animate);
-      if (shell) shell.dataset.wasdLoop = 'running';
+      lastTimestamp = null;
+      isCameraAnimating = true;
+      frame = requestAnimationFrame(tick);
+      updateCameraDataset();
     };
+    const requestZoomDelta = (delta: number) => {
+      if (!Number.isFinite(delta) || delta === 0) return;
+      if (cameraDraggingRef.current) return;
+      interruptNativeAnimation(true);
+      nativeGestureActive = false;
+      fitModeRef.current = false;
+      const base = cameraTargetZoomRef.current ?? map.getZoom();
+      cameraTargetZoomRef.current = stepTargetZoom(base, delta, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
+      ensureLoop();
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !wasdKeyFromCode(event.code)) return;
+      if (event.defaultPrevented) return;
+      const zoomInKey = event.key === '+' || event.key === '=' || event.code === 'NumpadAdd';
+      const zoomOutKey = event.key === '-' || event.key === '_' || event.code === 'NumpadSubtract';
+      if (zoomInKey || zoomOutKey) {
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (
+          !isCameraControlAllowed({
+            locked: interactionLockedRef.current,
+            editable: isEditableTarget(document.activeElement),
+            enabled: true,
+            dragging: cameraDraggingRef.current,
+          })
+        ) {
+          return;
+        }
+        event.preventDefault();
+        requestZoomDelta(zoomInKey ? CAMERA_ZOOM_STEP : -CAMERA_ZOOM_STEP);
+        return;
+      }
+      if (!wasdKeyFromCode(event.code)) return;
+      if (cameraDraggingRef.current) {
+        clearKeys();
+        return;
+      }
       const wasEmpty = pressed.size === 0;
       const result = resolveWasdKeyDown(pressed, event.code, {
         locked: interactionLockedRef.current,
@@ -644,51 +797,194 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       for (const key of result.pressed) pressed.add(key);
       if (!result.handled) {
         if (pressed.size === 0) stopLoop();
-        syncShell();
+        else updateCameraDataset();
         return;
       }
       event.preventDefault();
+      nativeGestureActive = false;
+      fitModeRef.current = false;
       if (wasEmpty && pressed.size > 0) {
-        try {
-          map.stop();
-        } catch {
-          // Disposal race: the next frame checks mapRef and exits.
+        // Once per fresh gesture (never per frame): stop residual native drag
+        // inertia / programmatic easing before the custom loop takes over.
+        const interrupted = interruptNativeAnimation(true);
+        if (!interrupted) {
+          try {
+            map.stop();
+          } catch {
+            // Disposal race; the rAF checks mapRef.
+          }
         }
       }
       if (pressed.size > 0) ensureLoop();
-      syncShell();
+      else updateCameraDataset();
     };
     const handleKeyUp = (event: KeyboardEvent) => {
       if (!wasdKeyFromCode(event.code)) return;
       const next = resolveWasdKeyUp(pressed, event.code);
       pressed.clear();
       for (const key of next) pressed.add(key);
-      if (pressed.size === 0) stopLoop();
-      syncShell();
+      if (pressed.size === 0 && zoomIsConverged()) stopLoop();
+      else updateCameraDataset();
     };
-    const handleBlur = () => clearPressed();
-    const handleVisibility = () => {
-      if (document.hidden) clearPressed();
+    const handleWheel = (event: WheelEvent) => {
+      if (
+        !isCameraControlAllowed({
+          locked: interactionLockedRef.current,
+          editable: isEditableTarget(document.activeElement) || isEditableTarget(event.target),
+          enabled: true,
+          dragging: cameraDraggingRef.current,
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      const delta = zoomDeltaFromWheel(event.deltaY, event.deltaMode, window.innerHeight);
+      if (delta !== 0) requestZoomDelta(delta);
+    };
+    const handleDoubleClick = (event: MouseEvent) => {
+      if (
+        !isCameraControlAllowed({
+          locked: interactionLockedRef.current,
+          editable: isEditableTarget(document.activeElement),
+          enabled: true,
+          dragging: cameraDraggingRef.current,
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      requestZoomDelta(CAMERA_ZOOM_STEP);
+    };
+    const handleMouseDown = (event: MouseEvent) => {
+      if (event.button !== 0 || event.ctrlKey) return;
+      // MapLibre's jumpTo() resets all native gesture handlers. Stop our loop
+      // on pointerdown (before the first drag move) so dragPan can engage;
+      // the loop would otherwise reset its pending drag state every frame.
+      cameraDraggingRef.current = true;
+      nativeGestureActive = false;
+      clearKeys();
+      stopLoop();
+      interruptNativeAnimation(true, false);
+      syncTargetFromMap();
+    };
+    const handleMouseUp = () => {
+      if (!cameraDraggingRef.current) return;
+      cameraDraggingRef.current = false;
+      syncTargetFromMap();
+    };
+    const handleDragStart = () => {
+      clearKeys();
+      stopLoop();
+      interruptNativeAnimation(true, false);
+      cameraDraggingRef.current = true;
+      nativeGestureActive = false;
+      syncTargetFromMap();
+    };
+    const handleDragEnd = () => {
+      cameraDraggingRef.current = false;
+      syncTargetFromMap();
+    };
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length < 1) return;
+      nativeGestureActive = event.touches.length >= 2;
+      cameraDraggingRef.current = true;
+      clearKeys();
+      stopLoop();
+      interruptNativeAnimation(true, false);
+      syncTargetFromMap();
+    };
+    const handleTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length !== 0) return;
+      if (!cameraDraggingRef.current && !nativeGestureActive) return;
+      cameraDraggingRef.current = false;
+      syncTargetFromMap();
+    };
+    const handleZoomEnd = () => {
+      if (nativeGestureActive && !isCameraAnimating) syncTargetFromMap();
     };
     const handleFocusIn = (event: FocusEvent) => {
-      if (isEditableTarget(event.target)) clearPressed();
+      if (!isEditableTarget(event.target)) return;
+      clearKeys();
+      if (zoomIsConverged()) stopLoop();
+      else updateCameraDataset();
     };
+    const handleBlur = () => resetAllCameraMotion();
+    const handleVisibility = () => {
+      if (document.hidden) resetAllCameraMotion();
+    };
+
+    const controller: MapCameraControllerHandle = {
+      zoomBy: (delta) => {
+        if (interactionLockedRef.current) return;
+        requestZoomDelta(delta);
+      },
+      runNativeAnimation: (start) => {
+        pressed.clear();
+        stopLoop();
+        nativeGestureActive = false;
+        cameraDraggingRef.current = false;
+        cameraNativeTokenRef.current += 1;
+        const token = cameraNativeTokenRef.current;
+        cameraNativeAnimatingRef.current = true;
+        cameraTargetZoomRef.current = clampTargetZoom(map.getZoom(), CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
+        updateCameraDataset();
+        const finishNativeAnimation = () => {
+          if (cameraNativeTokenRef.current !== token) return;
+          if (!cameraNativeAnimatingRef.current) return;
+          cameraNativeAnimatingRef.current = false;
+          syncTargetFromMap();
+        };
+        start();
+        if (cameraNativeTokenRef.current !== token) return;
+        // Register after start(): fitBounds stops a previous animation first,
+        // and that synchronous moveend must not consume the new animation's
+        // completion callback. Reduced-motion/duration-0 fits finish now.
+        if (map.isMoving()) map.once('moveend', finishNativeAnimation);
+        else finishNativeAnimation();
+      },
+      syncFromMap: syncTargetFromMap,
+    };
+    cameraControllerRef.current = controller;
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleBlur);
     document.addEventListener('visibilitychange', handleVisibility);
     document.addEventListener('focusin', handleFocusIn);
-    syncShell();
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    container.addEventListener('dblclick', handleDoubleClick);
+    container.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mouseup', handleMouseUp);
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    map.on('dragstart', handleDragStart);
+    map.on('dragend', handleDragEnd);
+    map.on('zoomend', handleZoomEnd);
+    updateCameraDataset();
+
     return () => {
+      cameraNativeTokenRef.current += 1;
+      cameraNativeAnimatingRef.current = false;
+      cameraDraggingRef.current = false;
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
       document.removeEventListener('visibilitychange', handleVisibility);
       document.removeEventListener('focusin', handleFocusIn);
-      clearPressed();
+      container.removeEventListener('wheel', handleWheel);
+      container.removeEventListener('dblclick', handleDoubleClick);
+      container.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mouseup', handleMouseUp);
+      container.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+      map.off('dragstart', handleDragStart);
+      map.off('dragend', handleDragEnd);
+      map.off('zoomend', handleZoomEnd);
+      resetAllCameraMotion();
+      if (cameraControllerRef.current === controller) cameraControllerRef.current = null;
     };
   }, [attempt, interactionLocked, keyboardPanEnabled, mapReady]);
-
   // All possible historical labels are local DOM markers: no glyph PBF, font
   // file or online tile is ever requested. Visibility is driven by year, zoom
   // and a lightweight collision pass below.
@@ -1222,7 +1518,9 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     if (!mapReady) return;
     const map = mapRef.current;
     if (!map) return;
-    const handlers = [map.dragPan, map.scrollZoom, map.boxZoom, map.doubleClickZoom, map.touchZoomRotate];
+    // scrollZoom/doubleClickZoom/boxZoom are permanently delegated to the
+    // unified controller; only direct drag and touch gestures stay native.
+    const handlers = [map.dragPan, map.touchZoomRotate];
     for (const handler of handlers) {
       if (interactionLocked) handler.disable();
       else handler.enable();
@@ -1276,12 +1574,12 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const zoomIn = () => {
     if (interactionLocked) return;
     fitModeRef.current = false;
-    mapRef.current?.zoomIn({ duration: 260 });
+    cameraControllerRef.current?.zoomBy(CAMERA_ZOOM_STEP);
   };
   const zoomOut = () => {
     if (interactionLocked) return;
     fitModeRef.current = false;
-    mapRef.current?.zoomOut({ duration: 260 });
+    cameraControllerRef.current?.zoomBy(-CAMERA_ZOOM_STEP);
   };
   const resetView = () => {
     if (interactionLocked) return;
@@ -1291,11 +1589,14 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const reducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    map.fitBounds(HOME_BOUNDS, {
-      padding: 40,
-      duration: reducedMotion ? 0 : 850,
-      essential: true,
-    });
+    const start = () =>
+      map.fitBounds(HOME_BOUNDS, {
+        padding: 40,
+        duration: reducedMotion ? 0 : 850,
+        essential: true,
+      });
+    if (cameraControllerRef.current) cameraControllerRef.current.runNativeAnimation(start);
+    else start();
   };
   const focusRegionalView = (bounds: [[number, number], [number, number]]) => {
     if (interactionLocked) return;
@@ -1305,11 +1606,14 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const reducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    map.fitBounds(bounds, {
-      padding: 40,
-      duration: reducedMotion ? 0 : 650,
-      essential: true,
-    });
+    const start = () =>
+      map.fitBounds(bounds, {
+        padding: 40,
+        duration: reducedMotion ? 0 : 650,
+        essential: true,
+      });
+    if (cameraControllerRef.current) cameraControllerRef.current.runNativeAnimation(start);
+    else start();
   };
   const retryMap = () => {
     safeLog('info', 'map', 'User requested a map reload');

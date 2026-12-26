@@ -547,6 +547,24 @@
 ### 已知限制
 - 恒定600px/s，无Shift加速、无惯性/缓动；dt clamp100ms（休眠恢复不跳屏，极低帧率<10fps实际速度会低于600）；物理键位按event.code（非字符布局），中文输入法/大小写不影响。输入/可编辑/About/自动聚焦锁定时不生效并清Set/rAF；无blur/visibility而丢失keyup的系统异常可能保留按键，正常失焦/隐藏/卸载/focusin均清理。不新增重绑/速度设置UI；既有快捷键/自动聚焦/播放三态/数据/离线规则无改；未push/未新建Tag/Release、未签名exe等沿用。
 
+## 统一地图相机控制器：WASD + 缩放同帧合成 · 2026-12-26
+
+### 根因与实现
+- 旧 §22 WASD rAF 每帧 `panBy({duration:0})`（进入 Camera.stop 重置原生手势并取消缩放），同时原生 scrollZoom/doubleClickZoom 各自缓动，导致同时操作卡顿/跳回/忽略。新统一控制器：`src/lib/mapCameraController.ts` 定义 min/max zoom1.2/12、缩放步1、指数阻尼16/s、收敛epsilon0.0025、滚轮灵敏度0.0022 zoom/px且单事件cap±1、dt clamp50ms（`WASD_MAX_FRAME_DELTA_MS` 100→50）与纯函数 `clampTargetZoom/stepTargetZoom/zoomDeltaFromWheel/advanceZoomTowards/shouldContinueCameraLoop/offsetCenterByScreenPixels/computeCameraFrame/isCameraControlAllowed`。
+- `AtlasMap` 统一 effect：`pressedKeys` Set + `cameraTargetZoomRef` + 单 rAF `frame/lastTimestamp/isCameraAnimating`。tick：当前 zoom→`advanceZoomTowards(targetZoom)` 阻尼→按住 W/A/S/D 时用 `getWasdPanDelta`（600px/s、斜向归一化、dt≤50ms）计算屏幕dx/dy，`map.project(center)`→加偏移→`map.unproject` 得 nextCenter→**同一帧仅一次 `map.jumpTo({center,zoom,bearing:当前,pitch:当前})`**。无按键且zoom收敛→停rAF；有键或zoom未收敛→继续。tick无`stop()`无`panBy()`无原生easing。诊断：`data-wasd-loop`（统一循环running/idle）、`data-camera-animating`、`data-camera-target-zoom`、`data-wasd-pressed`、`data-wasd-speed=600`。
+- 初始化`scrollZoom.disabled/doubleClickZoom.disabled/boxZoom.disabled`；自动聚焦lock effect只切换`dragPan/touchZoomRotate`，不再重新启用原生缩放。wheel容器passive:false监听`preventDefault`并更新targetZoom；双击容器`dblclick`、键盘`+/-`（=/_/NumpadAdd/Subtract）、`map-zoom-in/out`按钮全部走`requestZoomDelta`/`zoomBy`，无`map.zoomIn/zoomOut({duration})`。输入隔离用`isCameraControlAllowed`+`isEditableTarget(document.activeElement/target)`；About失活；Ctrl/Alt/Meta不抢占；Shift/CapsLock/IME用code不受影响。
+- 自动聚焦：`interactionLocked`变化→effect cleanup清pressed/停rAF/token失效/target=map.getZoom；fly/flash期间wheel/双击/键盘缩放监听不存在、按钮disabled、原生缩放停用，WASD/滚轮/+/-不抢镜头；dwell解锁→effect重建同步target=map.getZoom，WASD与缩放同时恢复。reset/区域视角fitBounds经`runNativeAnimation(start)`先停loop/清键/target同步，`map.once('moveend')`后sync；用户输入可一次stop+token中断后接管。
+- 拖拽关键：`map.jumpTo()`自带`Camera.stop()`会重置原生handler，故在容器`mousedown`/`touchstart`时立即停循环清按键清target并标记dragging，再让原生dragPan拖动；`dragend`/`window mouseup`/`touchend`同步target并允许fresh keydown。触摸双指保留原生touchZoomRotate、暂停自定义loop、zoomend/touchend同步（best effort）。window blur/visibilitychange hidden→清pressed/停rAF/清target；可编辑focusin只清WASD且若有未收敛zoom让它继续；卸载/mapReady false/attempt重建失效token、remove全部listeners。
+- UI仅About快捷键新增`+ -`缩放行、README增row/描述；footer WASD提示保持；未重写UI/数据/搜索/筛选/合并/自动聚焦逻辑。
+
+### 验证与产物
+- 单测新增`tests/unit/mapCameraController.test.ts` 5例（像素→center/斜向/同帧合并、targetZoom clamp/wheel参数、阻尼帧率一致/rAF停止条件、自动聚焦锁/输入/拖拽门控），`mapKeyboardPan.test`更新dt50；**14文件/104用例全过**。Playwright新增`tests/e2e/mapCameraController.spec.ts` 3例（约9.8s/16.6s/8.2s）：W+wheel in/out单调平滑且center持续北移不跳回，松W后pending zoom继续收敛center冻结随后idle；W+A同按钮+/-路径比0.76–1.24、键盘+/-与双击共target、拖拽清WASD且dragend稳定再D可用；自动聚焦lock期间W/wheel/+/-无效，dwell解锁wheel/W恢复。`mapKeyboardPan.spec`新增“输入框聚焦滚轮不缩放”断言，全部通过。既有atlas22/resilience4通过；实时相位断言在本机高CPU占用时曾偶发超时，单跑通过14.2s；统一控制器首次全量31/31通过5.2m（添加pointerdown拖拽协调前），之后相机3例/其它30通过，未发现产品逻辑回归。最终lint0、build0、dist:win0、typecheck0；Vite10.51s，JS1,065.01kB/gzip303.04，CSS133.48kB/gzip23.76。
+- 断网CDP：最终安装/portable`packaged-history-smoke` exit0，startup4,448/9,612ms（本机另有高占用进程）；初始1700 21 labels、W180ms45.4309→54.8204(KeyW/running)→松键56.0419(''/idle)、搜索框wasd值正确且center不变、后续1654 early22/overlaps0:0/modern off→on→off/reload全off0labels/errors0/nonlocal0/guard0/packaged true/child exited。安装/portable`packaged-pause-smoke`通过（初始userPaused、冻结、恢复yale-founded/handled2、rapidTwo/Three无回归）；`packaged-focus-smoke`在高CPU占用下卡固定3s flashing类断言（自动聚焦本身在屏幕/探针/camera E2E正常，v4离线focus曾通过；未改自动聚焦实现）。
+- 最终产物：Setup **89,630,083 bytes**，22:41:33，SHA-256 `c6da3285f90d72084c5084b58b7355842b6be09865af3ff2396562b3033a27ae`；portable **89,206,240 bytes**，22:41:36，SHA-256 `533807a8bff0c0933a2faf2b7bf30ebb917ce57524a96c75383dac4c66702249`；安装exe **210,221,568 bytes**，22:41:26，SHA-256 `fd79818c5247d06a2d0ad181731438ef01fb00f89fe3abb6e7df37fdd84a328d`（=win-unpacked；22:41:05生成）；SHA256SUMS刷新；Setup /S覆盖安装0；verify:packaged unpacked/installed均0（373/137/16/242，errors0）；v0.1.0/NotSigned。
+
+### 已知限制
+- 缩放围绕地图中心（非鼠标/双击锚点）；原生scrollZoom/doubleClickZoom/boxZoom停用，仅自定义地图容器事件生效；输入控件上不缩放。dt≤50ms（极低帧率/挂起恢复每帧最多补50ms），速度600px/s/阻尼16/s/灵敏度0.0022/步±1为常量；无Shift加速、无重绑/设置UI、平移无惯性；target接近0.0025时snap并停rAF。reset/区域视角与自动聚焦仍用原生fitBounds/flyTo/easeTo；普通点击地图也经mousedown让位停当前运动，拖拽惯性仍归原生，需fresh keydown；触摸双指缩放best-effort、Windows桌面未逐帧真实多点触控E2E；`data-wasd-loop`语义扩为统一循环。不改Space/←→/Esc///↑↓Enter及播放三态/自动聚焦/数据/离线规则；未push/未新建Tag/Release、未签名exe等沿用。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

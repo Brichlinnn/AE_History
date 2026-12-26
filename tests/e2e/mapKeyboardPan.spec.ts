@@ -155,6 +155,12 @@ test('WASD pans by event.code continuously, stops on keyup, normalizes diagonals
     await page.waitForTimeout(240);
     expect(await search.inputValue()).toBe('wasd');
     expect((await readCamera(page)).center).toBe(typedBefore.center);
+    // Wheel over the focused search box must not zoom the map behind it.
+    const zoomBeforeInputWheel = (await readCamera(page)).zoom;
+    await page.mouse.wheel(0, -200);
+    await page.waitForTimeout(180);
+    expect((await readCamera(page)).zoom).toBeCloseTo(zoomBeforeInputWheel, 3);
+    expect(await search.inputValue()).toBe('wasd');
     await search.fill('');
     await search.evaluate((element) => (element as HTMLElement).blur());
     await blurToBody(page);

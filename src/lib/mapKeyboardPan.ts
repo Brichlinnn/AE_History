@@ -8,7 +8,7 @@ export type WasdKeyCode = (typeof WASD_KEY_CODES)[number];
 /** Constant screen-pixel speed; camera movement is independent of zoom. */
 export const WASD_PAN_SPEED_PX_PER_SECOND = 600;
 /** Avoid a huge jump after a paused tab/throttled frame while keeping normal rAF dt exact. */
-export const WASD_MAX_FRAME_DELTA_MS = 100;
+export const WASD_MAX_FRAME_DELTA_MS = 50;
 
 const DIRECTIONS: Record<WasdKeyCode, readonly [number, number]> = {
   KeyW: [0, -1],

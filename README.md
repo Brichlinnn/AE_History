@@ -4,7 +4,7 @@
 
 当前仓库 `main`：**v0.1.0 + 内容审计补强 + 数据治理/schema + 事件地点聚焦**（2026-12-26，尚未重新发布） · [v0.1.0 发布说明](docs/releases/v0.1.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.1.0)
 
-> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **373 条事件**，并加入事件流筛选、主题检索、三视角切换、数据治理 schema、事件地点聚焦（自动恢复循环、同日分组、地图接管、主标记合并与三态暂停所有权）以及 1600–2025 的 Natural Earth 50m 海岸线派生历史疆域/高对比动态标签/关键地点年代过滤/低缩放城市折叠等。加入键盘 WASD 平移地图视角（可兼容输入法/大小写、按住连续平移、自动聚焦时让权）。本地 `release/` 已重新打包（2026-12-26 21:24）并覆盖本机安装，新的 Release 尚未上传。
+> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **373 条事件**，并加入事件流筛选、主题检索、三视角切换、数据治理 schema、事件地点聚焦（自动恢复循环、同日分组、地图接管、主标记合并与三态暂停所有权）以及 1600–2025 的 Natural Earth 50m 海岸线派生历史疆域/高对比动态标签/关键地点年代过滤/低缩放城市折叠等。加入键盘 WASD 平移地图视角（可兼容输入法/大小写、按住连续平移、自动聚焦时让权）；已升级为统一 rAF 相机控制器：WASD 平移与滚轮、缩放按钮、键盘 `+`/`-`、双击缩放共享 `targetZoom`，同一帧合并为一次 center+zoom 更新，并在自动聚焦/拖拽/失焦时只暂停或让权、不抢相机。本地 `release/` 已重新打包（2026-12-26 22:41）并覆盖本机安装，新的 Release 尚未上传。
 
 ![默认界面：1700 年窗口、北大西洋离线地图与关键地点](docs/screenshots/01-default-1700.png)
 
@@ -15,7 +15,7 @@
 | [AngloAmericanHistoryAtlas-Setup.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
 | [AngloAmericanHistoryAtlas-portable.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
 
-安装包与便携版由 GitHub Release 提供（当前已上传的是 343 条事件的旧 v0.1.0 构建）；最新本地构建的大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) §22，v0.1.0 发布基线见 §2。
+安装包与便携版由 GitHub Release 提供（当前已上传的是 343 条事件的旧 v0.1.0 构建）；最新本地构建的大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) §23，v0.1.0 发布基线见 §2。
 
 ### 界面预览
 
@@ -73,7 +73,8 @@
 | --- | --- |
 | `Space` | 播放 / 暂停（搜索框或“关于”对话框打开时不抢占输入） |
 | `←` / `→` | 向前 / 向后一年并暂停（地图画布已禁用 MapLibre 自带方向键平移） |
-| `W` `A` `S` `D` | 平移地图视角：北 / 西 / 南 / 东（`event.code`，约 600 屏幕 px/s；按住连续平滑移动、松开即停，斜向归一化；输入框/筛选下拉/contentEditable、About 打开或自动聚焦飞行/闪烁锁定时不生效并清空按键；blur/隐藏自动释放） |
+| `W` `A` `S` `D` | 平移地图视角：北 / 西 / 南 / 东（`event.code`，约 600 屏幕 px/s；按住连续平滑移动、松开即停，斜向归一化；与滚轮/缩放按钮/`+`/`-`共享同一 rAF 相机循环，同帧合并为一次 center+zoom 更新，可同时平移缩放；输入框/筛选下拉/contentEditable、About 打开或自动聚焦飞行/闪烁锁定时不生效并清空按键；blur/隐藏/卸载自动释放） |
+| `+` / `-` | 放大地图 / 缩小地图（与缩放按钮、滚轮、双击共用平滑 targetZoom 和阻尼缩放；输入框、自动聚焦锁定期间忽略） |
 | `Esc` | 关闭右侧面板；若“关于”对话框打开则先关闭对话框 |
 | `/` | 聚焦顶部搜索框 |
 | `↑` `↓` `Enter` | 在搜索结果中选择并打开 |
@@ -151,8 +152,8 @@ npm run verify:packaged  # 用 Playwright 对 release/win-unpacked 内打包后�
 
 ### 测试概览
 
-- **Vitest（13 文件 / 99 用例）**：时间窗口与日期边界、事件相交/排序/地点过滤、事件流三维筛选、中英文/别名/去重音搜索与主题别名、373 条数据底线与缺陷检测、preload 数据加载器、主进程数据白名单/外链白名单/日志轮转、React ErrorBoundary 恢复页、事件聚焦的飞行/闪烁/停留/自动恢复 schedule、倍速 clamp、自然日分组、handledEventIds 去重循环、fitBounds 跨度/maxZoom、同坐标 flyTo 回退与大西洋总览、标记层坐标校验/回退/跳过、15km 关键地点吸附、主标记合并与同日同城聚合、播放三态（playing/autoFocusPaused/userPaused）转移、autoFocusStart/Resume 守门、锁定→手动恢复 handled 去重、历史疆域按年份过滤（**zoom 永不删除多边形**；1600–2025 连续、1845 active 与内部 UK 区域）、标签时代名称映射、标签 zoom 密度窗口（主权1.2–5.0 / 内部5.05–10.5）、founded_year 关键地点年代过滤、历史名称回退、图层偏好持久化、**Natural Earth 50m 高密度几何回归（66 features / 121,961 顶点；总顶点 >100,000，关键政权各 >200–5,000 顶点、多部件）**、WASD `event.code` 按键集合/可编辑目标忽略/锁定清空/斜向归一化/600px/s 与 dt clamp 速度映射。
-- **Playwright + Electron**：离线加载与 16 个关键地点、无网络请求与 CSP、播放/暂停/速度/粒度/方向键/滑块端点、事件流排序/筛选与详情、稀疏年份跳回年粒度、主题别名搜索、三视角切换与跨大西洋复位、About 背景阅读与来源外链 IPC、数据加载失败与重试、`window.onerror`/`unhandledrejection`/`render-process-gone` 重启路径、第二实例聚焦、事件聚焦自动恢复循环/手动取消/关闭开关/相机锁与释放/同日 flyTo/fitBounds；新增 autoFocusPaused 下空格/按钮锁定后冻结超过旧恢复期限、明确提示/暂停图标/快捷键语义、再按空格才继续并命中下一未处理事件、同一 task 连续 2/3 次 Space 稳定、playing 中 Space 直接用户暂停不触发后续聚焦，以及 Nottingham 真坐标脉冲不落左上角、London 单一主标记与角标、连续快速切换无残留闪烁；新增 1654 早期政权/早期城市与无现代标签、1776/1801/1861/1922/1991/2025 快照切换、点击疆域示意提示、图层开关 localStorage 持久化、空疆域提示；本轮更新/新增：1654 14 个可见标签与 `NEW NETHERLAND`、`british-colonies-1607`、现代边界默认关；只对可见 dot/城市药丸检查重叠且全部年份 0 重叠；1776/1861 UK/US 放大标签；English-only overview 聚落药丸与折行。本轮 v3 新增/更新：1753 默认 21 个标签（含法国/西班牙/葡萄牙/荷兰/普鲁士/哈布斯堡/北欧/奥斯曼/波兰）与 19 个主权；1845 连续覆盖，UK view/zoom5.389/zoom7.389 active ids 不变、内部 ENGLAND/SCOTLAND/WALES/IRELAND 标签与边界、London 搜索视角城市 marker 清晰、顶部无空提示；空 territories 夹具改测图例侧低干扰备注；`labelLabelOverlaps` 也断言 0。本轮 WASD 新增 `tests/e2e/mapKeyboardPan.spec.ts` 2 例：连续 W 按压平滑移动/松开停、WASD 方向映射与 Shift、W+D 屏幕像素归一化、搜索框键入 wasd 与筛选下拉不移动地图、About 不移动地图、blur 清键停 rAF；以及按住 W 触发自动聚焦后按键清空/不抢相机、dwell 解锁后仍不因系统重复漂移、新按 D 正常移动；并检查 `data-wasd-pressed/loop`、速度600与快捷键提示。最终 **28 E2E（24 atlas +4 resilience）** 全过；另验证打包后的 exe 及断网 CDP 冒烟。
+- **Vitest（14 文件 / 104 用例）**：时间窗口与日期边界、事件相交/排序/地点过滤、事件流三维筛选、中英文/别名/去重音搜索与主题别名、373 条数据底线与缺陷检测、preload 数据加载器、主进程数据白名单/外链白名单/日志轮转、React ErrorBoundary 恢复页、事件聚焦的飞行/闪烁/停留/自动恢复 schedule、倍速 clamp、自然日分组、handledEventIds 去重循环、fitBounds 跨度/maxZoom、同坐标 flyTo 回退与大西洋总览、标记层坐标校验/回退/跳过、15km 关键地点吸附、主标记合并与同日同城聚合、播放三态（playing/autoFocusPaused/userPaused）转移、autoFocusStart/Resume 守门、锁定→手动恢复 handled 去重、历史疆域按年份过滤（**zoom 永不删除多边形**；1600–2025 连续、1845 active 与内部 UK 区域）、标签时代名称映射、标签 zoom 密度窗口（主权1.2–5.0 / 内部5.05–10.5）、founded_year 关键地点年代过滤、历史名称回退、图层偏好持久化、**Natural Earth 50m 高密度几何回归（66 features / 121,961 顶点；总顶点 >100,000，关键政权各 >200–5,000 顶点、多部件）**、WASD `event.code` 按键集合/可编辑目标忽略/锁定清空/斜向归一化/600px/s 与 dt clamp 速度映射；统一相机控制器屏幕像素→center 换算/W+D 斜向/ targetZoom clamp/滚轮灵敏度/指数阻尼/帧率一致/ rAF 停止条件/自动聚焦禁用门控。
+- **Playwright + Electron**：离线加载与 16 个关键地点、无网络请求与 CSP、播放/暂停/速度/粒度/方向键/滑块端点、事件流排序/筛选与详情、稀疏年份跳回年粒度、主题别名搜索、三视角切换与跨大西洋复位、About 背景阅读与来源外链 IPC、数据加载失败与重试、`window.onerror`/`unhandledrejection`/`render-process-gone` 重启路径、第二实例聚焦、事件聚焦自动恢复循环/手动取消/关闭开关/相机锁与释放/同日 flyTo/fitBounds；新增 autoFocusPaused 下空格/按钮锁定后冻结超过旧恢复期限、明确提示/暂停图标/快捷键语义、再按空格才继续并命中下一未处理事件、同一 task 连续 2/3 次 Space 稳定、playing 中 Space 直接用户暂停不触发后续聚焦，以及 Nottingham 真坐标脉冲不落左上角、London 单一主标记与角标、连续快速切换无残留闪烁；新增 1654 早期政权/早期城市与无现代标签、1776/1801/1861/1922/1991/2025 快照切换、点击疆域示意提示、图层开关 localStorage 持久化、空疆域提示；本轮更新/新增：1654 14 个可见标签与 `NEW NETHERLAND`、`british-colonies-1607`、现代边界默认关；只对可见 dot/城市药丸检查重叠且全部年份 0 重叠；1776/1861 UK/US 放大标签；English-only overview 聚落药丸与折行。本轮 v3 新增/更新：1753 默认 21 个标签（含法国/西班牙/葡萄牙/荷兰/普鲁士/哈布斯堡/北欧/奥斯曼/波兰）与 19 个主权；1845 连续覆盖，UK view/zoom5.389/zoom7.389 active ids 不变、内部 ENGLAND/SCOTLAND/WALES/IRELAND 标签与边界、London 搜索视角城市 marker 清晰、顶部无空提示；空 territories 夹具改测图例侧低干扰备注；`labelLabelOverlaps` 也断言 0。本轮 WASD 新增 `tests/e2e/mapKeyboardPan.spec.ts` 2 例：连续 W 按压平滑移动/松开停、WASD 方向映射与 Shift、W+D 屏幕像素归一化、搜索框键入 wasd 与筛选下拉不移动地图、About 不移动地图、blur 清键停 rAF；以及按住 W 触发自动聚焦后按键清空/不抢相机、dwell 解锁后仍不因系统重复漂移、新按 D 正常移动；并检查 `data-wasd-pressed/loop`、速度600与快捷键提示。统一相机控制器新增 `mapCameraController.spec.ts` 3 例：① W 按住同时滚轮放大/缩小，目标 zoom 与实际 zoom 单调平滑、center 持续向北不跳回；松开 W 后仍有待收敛缩放时继续平滑逼近并保持 center 冻结，随后 rAF 停止（并验证 50ms dt clamp/单调采样）；② W+A 斜向在按钮放大/缩小时屏幕像素路径与 W 单键比值 0.76–1.24；键盘 +/−、鼠标双击共用 targetZoom；鼠标拖拽时清空 WASD、拖拽后稳定且新按键可用；③ 自动聚焦飞行锁定期间 W/滚轮/键盘缩放全部无效且 loop idle，dwell 解锁后 wheel 与 W 恢复正常。`mapKeyboardPan.spec.ts` 2 例继续覆盖输入框键入/筛选下拉/About/blur/自动聚焦清键。最终 **31 E2E（22 atlas +2 mapKeyboardPan +3 mapCameraController +4 resilience）** 全过；另验证打包后的 exe 及断网 CDP 冒烟。
 
 ## 已知局限
 

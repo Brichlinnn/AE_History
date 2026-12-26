@@ -25,6 +25,7 @@ const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
   { keys: ['Space'], label: '暂停 / 继续时间流动；事件聚焦暂停时转为锁定当前事件，不自动继续' },
   { keys: ['←', '→'], label: '向前或向后跳转一年（自动暂停）' },
   { keys: ['W', 'A', 'S', 'D'], label: '平移地图视角：北 / 西 / 南 / 东（按住连续移动，松开即停）' },
+  { keys: ['+', '-'], label: '放大 / 缩小地图（与缩放按钮、滚轮、双击共用平滑相机缩放）' },
   { keys: ['Esc'], label: '关闭右侧详情面板；有对话框时先关闭对话框' },
   { keys: ['/'], label: '聚焦顶部搜索框' },
   { keys: ['↑', '↓', 'Enter'], label: '在搜索结果中选择并跳转' },
