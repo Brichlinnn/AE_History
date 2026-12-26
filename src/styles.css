@@ -2105,6 +2105,25 @@ kbd {
   letter-spacing: 0.1em;
 }
 
+.map-label-fallback {
+  opacity: 0.62;
+}
+
+.map-label-fallback .map-label-en {
+  color: rgba(214, 196, 163, 0.72);
+  font-size: 9.5px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.075em;
+}
+
+.map-label-fallback .map-label-zh {
+  color: rgba(209, 191, 159, 0.66);
+  font-size: 8.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
 .map-label[data-label-role='internal'] .map-label-en {
   color: rgba(247, 234, 211, 0.94);
   font-size: 11px;

@@ -123,7 +123,7 @@ export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = tru
               ))}
             </div>
             <p className="legend-layer-note" data-testid="legend-territory-note">
-              历史疆域为简化示意（seed，来源待核），非精确边界；现代参考默认关闭。
+              历史疆域为简化示意（seed，来源待核），非精确边界；斜线纹理为未细分陆地/属地兜底（示意）；现代参考默认关闭。
             </p>
             {mapLayers.territories && !hasTerritorySnapshot && (
               <p className="legend-territory-empty" data-testid="territory-empty-note" role="status">

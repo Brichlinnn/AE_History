@@ -16,6 +16,7 @@ const polylabel = polylabelModule.default ?? polylabelModule;
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(sourceDir, name), 'utf8'));
 const definitions = readJson('territoryDefinitions.json');
+const coverageDefinitions = readJson('territoryCoverageDefinitions.json');
 const admin0 = JSON.parse(fs.readFileSync(path.join(sourceDir, '../../data/countries.geojson'), 'utf8'));
 const admin1 = readJson('geodata/ne_50m_admin_1_states_provinces.geojson');
 
@@ -118,8 +119,10 @@ const canada = country('CAN');
 const mexico = country('MEX');
 const florida = states(['US-FL']);
 const newFrance = union([canada, states(NEW_FRANCE_STATES)]);
-const newSpain = union([mexico, states(NEW_SPAIN_STATES)]);
+const mexicanNorth = states(NEW_SPAIN_STATES);
+const newSpain = union([mexico, mexicanNorth]);
 const indigenous = states(INDIGENOUS_STATES);
+const pacificNorthwest = states(['US-WA', 'US-OR', 'US-ID']);
 
 // ── Europe and surrounding powers, based on real modern coastlines.
 const france = countryIn('FRA', [-10, 41, 10, 52.5]);
@@ -149,6 +152,93 @@ const britishIndia = union(['IND', 'PAK', 'BGD'].map(country));
 const india = country('IND');
 const pakistan = country('PAK');
 
+// ── Systematic 1600–2025 coverage additions. Composite regional shapes are
+// deliberately schematic: they dissolve modern NE admin-0 units into broad
+// historical macro-polities so no land has to fall through to the fallback.
+const finland = country('FIN');
+const iceland = country('ISL');
+const greenland = country('GRL');
+const italy = country('ITA');
+const swedenNorway = union([sweden, norway]);
+const lowCountriesSouth = union([country('BEL'), country('LUX')]);
+const unitedNetherlands = union([netherlands, lowCountriesSouth]);
+const prussianMonarchyGeometry = union([country('DEU'), countryIn('RUS', [19, 54, 23, 56])]);
+const switzerland = country('CHE');
+const holyRomanEmpire = country('DEU');
+const germanConfederation = union([country('DEU'), country('AUT'), country('CZE')]);
+const balticStates = union(['EST', 'LVA', 'LTU'].map(country));
+const russiaWestUnion = union([
+  'RUS', 'BLR', 'UKR', 'LTU', 'LVA', 'EST', 'POL', 'MDA',
+  'GEO', 'ARM', 'AZE', 'KAZ', 'UZB', 'TKM', 'KGZ', 'TJK',
+].map(country));
+const russianEmpireImperial = union([russiaWestUnion, finland]);
+const sovietCore = union([
+  'RUS', 'UKR', 'BLR', 'MDA', 'GEO', 'ARM', 'AZE',
+  'KAZ', 'UZB', 'TKM', 'KGZ', 'TJK',
+].map(country));
+const sovietUnionFull = union([sovietCore, balticStates]);
+const postSovietStates = union([
+  'UKR', 'BLR', 'MDA', 'EST', 'LVA', 'LTU', 'GEO', 'ARM', 'AZE',
+  'KAZ', 'UZB', 'TKM', 'KGZ', 'TJK',
+].map(country));
+const ottomanBalkans1600 = union(['GRC', 'BGR', 'SRB', 'ROU', 'ALB', 'MKD', 'MNE'].map(country));
+const ottomanBalkans1830 = union(['BGR', 'SRB', 'ROU', 'ALB', 'MKD', 'MNE'].map(country));
+const ottomanBalkansLate = union(['ALB', 'MKD'].map(country));
+const serbiaAndMacedonia = union(['SRB', 'MKD'].map(country));
+const yugoslavia = union(['SVN', 'HRV', 'BIH', 'SRB', 'MNE', 'MKD'].map(country));
+const caribbeanColonies = union(
+  admin0.features
+    .filter((feature) => feature.properties.SUBREGION === 'Caribbean')
+    .map((feature) => asMulti(feature.geometry)),
+);
+const centralAmerica = union(
+  admin0.features
+    .filter(
+      (feature) =>
+        feature.properties.SUBREGION === 'Central America' && feature.properties.ADM0_A3 !== 'MEX',
+    )
+    .map((feature) => asMulti(feature.geometry)),
+);
+
+// Complete land fallback: every Natural Earth 50m admin-0 land polygon,
+// grouped by continent. Deliberately not simplified; the fallback uses the
+// exact same coastlines as the historical unions above.
+const SEVEN_SEAS_REGION = {
+  SGS: 'South America',
+  ATF: 'Antarctica',
+  IOT: 'Asia',
+  SHN: 'Africa',
+  SYC: 'Africa',
+  MUS: 'Africa',
+  MDV: 'Asia',
+};
+const LAND_FALLBACK_IDS = {
+  Africa: 'land-fallback-africa',
+  Asia: 'land-fallback-asia',
+  Europe: 'land-fallback-europe',
+  'North America': 'land-fallback-north-america',
+  'South America': 'land-fallback-south-america',
+  Oceania: 'land-fallback-oceania',
+  Antarctica: 'land-fallback-antarctica',
+};
+const landFallbackPolygons = new Map();
+for (const feature of admin0.features) {
+  const properties = feature.properties;
+  let continent = properties.CONTINENT;
+  if (continent === 'Seven seas (open ocean)') {
+    continent = SEVEN_SEAS_REGION[properties.ADM0_A3] ?? 'Africa';
+  }
+  if (!LAND_FALLBACK_IDS[continent]) throw new Error(`Unmapped land fallback continent: ${continent}`);
+  if (!landFallbackPolygons.has(continent)) landFallbackPolygons.set(continent, []);
+  landFallbackPolygons.get(continent).push(...asMulti(feature.geometry).coordinates);
+}
+const landFallbackGeometries = Object.fromEntries(
+  [...landFallbackPolygons].map(([continent, polygons]) => [
+    LAND_FALLBACK_IDS[continent],
+    fromPolygons(polygons),
+  ]),
+);
+
 const geometries = {
   'england-1600': englandWales,
   'england-commonwealth': englandWales,
@@ -170,7 +260,7 @@ const geometries = {
   'sweden-1600': sweden,
   'denmark-norway': union([denmark, norway]),
   'denmark-1814': denmark,
-  'prussia-1701': prussia,
+  'prussia-1701': prussianMonarchyGeometry,
   'german-empire': germanEmpire,
   'germany-1919': germany1919,
   'west-germany': westGermany,
@@ -182,7 +272,7 @@ const geometries = {
   'austria-1919': austria,
   'russian-tsardom': russia,
   'russian-empire': russia,
-  'soviet-union': russia,
+  'soviet-union': sovietCore,
   'russia-1991': russia,
   'ottoman-empire': ottoman,
   'turkey-1923': turkey,
@@ -190,6 +280,58 @@ const geometries = {
   'british-india': britishIndia,
   'india-1947': india,
   'pakistan-1947': pakistan,
+  'spanish-netherlands': lowCountriesSouth,
+  'austrian-netherlands': lowCountriesSouth,
+  'french-low-countries': lowCountriesSouth,
+  'french-netherlands': netherlands,
+  'united-netherlands': unitedNetherlands,
+  'netherlands-1831': netherlands,
+  'belgium-1831': lowCountriesSouth,
+  'belgium-1839': country('BEL'),
+  'luxembourg-1839': country('LUX'),
+  'switzerland-1600': switzerland,
+  'sweden-norway-1814': swedenNorway,
+  'sweden-1905': sweden,
+  'norway-1905': norway,
+  'finland-sweden': finland,
+  'finland-russian-1809': finland,
+  'finland-1917': finland,
+  'iceland-denmark': iceland,
+  'iceland-1944': iceland,
+  'greenland-denmark': greenland,
+  'italian-states-1600': italy,
+  'italian-republics-1797': italy,
+  'italian-states-1815': italy,
+  'kingdom-italy': italy,
+  'italian-republic': italy,
+  'holy-roman-empire': holyRomanEmpire,
+  'german-confederation': germanConfederation,
+  'russian-empire-western': russiaWestUnion,
+  'russian-empire-imperial': russianEmpireImperial,
+  'russian-sfsr': sovietCore,
+  'baltic-states-1918': balticStates,
+  'poland-1918': country('POL'),
+  'poland-occupation': country('POL'),
+  'poland-1945': country('POL'),
+  'soviet-union-1940': sovietUnionFull,
+  'post-soviet-states': postSovietStates,
+  'ottoman-balkans-1600': ottomanBalkans1600,
+  'greece-1830': country('GRC'),
+  'ottoman-balkans-1830': ottomanBalkans1830,
+  'bulgaria-1878': country('BGR'),
+  'romania-1878': country('ROU'),
+  'serbia-1878': country('SRB'),
+  'montenegro-1878': country('MNE'),
+  'ottoman-balkans-late': ottomanBalkansLate,
+  'albania-1912': country('ALB'),
+  'serbia-1912': serbiaAndMacedonia,
+  'yugoslavia-1918': yugoslavia,
+  'post-yugoslav-states': yugoslavia,
+  'mexican-north-1821': mexicanNorth,
+  'pacific-northwest-peoples': pacificNorthwest,
+  'caribbean-colonies': caribbeanColonies,
+  'central-america-1600': centralAmerica,
+  ...landFallbackGeometries,
   'new-france': newFrance,
   'new-netherland': states(DUTCH_STATES),
   'british-colonies': states(BRITISH_LATE_STATES),
@@ -259,7 +401,7 @@ const internalDefinitions = [
   },
 ];
 const INTERNAL_IDS = new Set(internalDefinitions.map((definition) => definition.id));
-const allDefinitions = definitionsWithEarly.concat(internalDefinitions);
+const allDefinitions = definitionsWithEarly.concat(coverageDefinitions, internalDefinitions);
 
 // At overview zoom these are the powers that must remain legible even when
 // the whole Atlantic spans only a few hundred pixels. Their former low values
@@ -313,6 +455,13 @@ const STYLES = {
   polish: { fill: '#946c9c', stroke: '#d6b3e0', opacity: 0.25 },
   independent: { fill: '#8d9b77', stroke: '#c6d1ac', opacity: 0.20 },
   indigenous: { fill: '#8e8262', stroke: '#c8b991', opacity: 0.03 },
+  italian: { fill: '#6f9078', stroke: '#b6d2b3', opacity: 0.24 },
+  belgian: { fill: '#b19450', stroke: '#e3cd95', opacity: 0.24 },
+  norwegian: { fill: '#6f8b91', stroke: '#b5ced2', opacity: 0.23 },
+  centralEuropean: { fill: '#87768d', stroke: '#c6b7ce', opacity: 0.19 },
+  baltic: { fill: '#788da1', stroke: '#bdcfde', opacity: 0.22 },
+  balkan: { fill: '#927b72', stroke: '#d0b8a8', opacity: 0.22 },
+  caribbean: { fill: '#ac8b68', stroke: '#e0c4a1', opacity: 0.20 },
 };
 const colorKey = (id) => {
   if (/^(england|scotland|great-britain|united-kingdom)/.test(id)) return 'british';
@@ -359,7 +508,7 @@ const pointInPolygon = (point, polygon) =>
   pointInRing(point, polygon[0]) && !polygon.slice(1).some((hole) => pointInRing(point, hole));
 
 const roundCoord = (value) => Math.round(value * 10000) / 10000;
-function cleanGeometry(multi) {
+function cleanGeometry(multi, { keepTiny = false } = {}) {
   const polygons = [];
   for (const polygon of multi.coordinates) {
     const rings = [];
@@ -379,7 +528,7 @@ function cleanGeometry(multi) {
     }
     if (rings.length > 0) {
       const polygon2 = rings;
-      if (polygonArea(polygon2) > 0.000002) polygons.push(polygon2);
+      if (keepTiny || polygonArea(polygon2) > 0.000002) polygons.push(polygon2);
     }
   }
   if (polygons.length === 0) throw new Error('Geometry disappeared after cleaning');
@@ -458,10 +607,19 @@ function labelCandidates(multi, override) {
 const features = allDefinitions.map((definition) => {
   const rawGeometry = geometries[definition.id];
   if (!rawGeometry) throw new Error(`No geometric source for ${definition.id}`);
-  const geometry = cleanGeometry(rawGeometry);
   const internal = INTERNAL_IDS.has(definition.id);
-  const style = STYLES[colorKey(definition.id)];
-  const candidates = labelCandidates(geometry, ANCHOR_OVERRIDES[definition.id]);
+  const layerRole = definition.layer_role ?? (internal ? 'internal' : 'territory');
+  const land = layerRole === 'land';
+  const geometry = cleanGeometry(rawGeometry, land ? { keepTiny: true } : undefined);
+  const style = land
+    ? { fill: definition.fill_color, stroke: definition.stroke_color, opacity: definition.fill_opacity }
+    : definition.color_key
+      ? STYLES[definition.color_key]
+      : STYLES[colorKey(definition.id)];
+  if (!style) throw new Error(`Unknown style/color key for ${definition.id}`);
+  const candidates = definition.no_label
+    ? []
+    : labelCandidates(geometry, ANCHOR_OVERRIDES[definition.id]);
   const labelPoint = candidates[0];
   return {
     type: 'Feature',
@@ -473,25 +631,37 @@ const features = allDefinitions.map((definition) => {
       active_from: definition.active_from,
       active_to: definition.active_to,
       parent_id: definition.parent_id,
-      layer_role: internal ? 'internal' : 'territory',
+      layer_role: layerRole,
       fill_color: style.fill,
-      fill_opacity: internal ? 0 : style.opacity,
+      fill_opacity: land ? definition.fill_opacity : internal ? 0 : style.opacity,
       stroke_color: style.stroke,
-      stroke_opacity: internal ? 0.34 : definition.id === 'indigenous-regions' ? 0.10 : 0.48,
-      label_importance: ['ireland-1600', 'irish-free-state', 'ireland-1937'].includes(definition.id)
-        ? 5.2
+      stroke_opacity: land
+        ? definition.stroke_opacity ?? 0
         : internal
-          ? definition.label_importance
-          : LABEL_IMPORTANCE_BOOST[definition.id] ?? definition.label_importance,
+          ? 0.34
+          : definition.id === 'indigenous-regions'
+            ? 0.10
+            : 0.48,
+      label_importance: land
+        ? definition.label_importance
+        : ['ireland-1600', 'irish-free-state', 'ireland-1937'].includes(definition.id)
+          ? 5.2
+          : internal
+            ? definition.label_importance
+            : LABEL_IMPORTANCE_BOOST[definition.id] ?? definition.label_importance,
       // min_zoom/max_zoom now govern *label density* only. Polygon rendering is
       // never discarded by zoom; see selectActiveTerritories in historicalMap.
-      min_zoom: internal ? definition.min_zoom : 1.2,
-      max_zoom: internal ? definition.max_zoom : 5.0,
+      min_zoom: internal ? definition.min_zoom : land ? definition.min_zoom ?? 1.2 : 1.2,
+      max_zoom: internal ? definition.max_zoom : land ? definition.max_zoom ?? 4.8 : 5.0,
       source_url: definition.source_url,
       source_status: definition.source_status,
-      label_lng: labelPoint[0],
-      label_lat: labelPoint[1],
-      label_candidates: candidates,
+      ...(labelPoint
+        ? {
+            label_lng: labelPoint[0],
+            label_lat: labelPoint[1],
+            label_candidates: candidates,
+          }
+        : {}),
     },
     geometry,
   };

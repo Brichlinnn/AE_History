@@ -207,23 +207,36 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         id: 'countries-fill',
         type: 'fill',
         source: 'countries',
-        // Always-on warm land base. Modern political boundaries are a separate
-        // optional dotted reference layer below, so past years never lose land.
+        // Always-on warm land base. It sits under the complete Natural Earth
+        // land fallback and all historical polities so even tiny islands or
+        // coastal slivers cannot show ocean colour.
         paint: {
-          'fill-color': '#2b3837',
+          'fill-color': '#4b4436',
           'fill-opacity': 1,
         },
       },
       {
-        id: 'countries-outline',
-        type: 'line',
-        source: 'countries',
-        layout: { visibility: 'none' },
+        // Complete land fallback (7 dissolved Natural Earth 50m continents),
+        // always active 1600–2025. Unmodeled regions are never left dark.
+        id: 'territories-land-fill',
+        type: 'fill',
+        source: 'territories',
+        filter: ['==', ['get', 'layer_role'], 'land'],
         paint: {
-          'line-color': '#d8d0bd',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.45, 6, 0.7],
-          'line-opacity': 0.055,
-          'line-dasharray': [1.1, 3.4],
+          'fill-color': ['get', 'fill_color'],
+          'fill-opacity': ['get', 'fill_opacity'],
+        },
+      },
+      {
+        // Low-contrast diagonal hatch for undivided land. A generated pattern
+        // image is registered on map load; fill-color is a subtle fallback.
+        id: 'territories-land-hatch',
+        type: 'fill',
+        source: 'territories',
+        filter: ['==', ['get', 'layer_role'], 'land'],
+        paint: {
+          'fill-color': '#d8c49b',
+          'fill-opacity': 0.07,
         },
       },
       {
@@ -261,9 +274,49 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
           'line-width': ['interpolate', ['linear'], ['zoom'], 3.8, 0.35, 5, 0.55, 8, 0.95],
         },
       },
+      {
+        // Optional modern reference: very faint, default off, and above the
+        // historical boundaries rather than competing with the land base.
+        id: 'countries-outline',
+        type: 'line',
+        source: 'countries',
+        layout: { visibility: 'none' },
+        paint: {
+          'line-color': '#d8d0bd',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.45, 6, 0.7],
+          'line-opacity': 0.055,
+          'line-dasharray': [1.1, 3.4],
+        },
+      },
     ],
   };
   return style as unknown as StyleSpecification;
+}
+
+/**
+ * Register the subtle diagonal hatch used only by land-fallback polygons.
+ * It is generated locally (no sprite/network asset) and softens the "unmodeled
+ * land" treatment without competing with historical fills or labels.
+ */
+function installLandHatchPattern(map: MapLibreMap): void {
+  if (map.hasImage('land-fallback-hatch')) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 12;
+  canvas.height = 12;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.clearRect(0, 0, 12, 12);
+  context.strokeStyle = 'rgba(236, 219, 183, 0.17)';
+  context.lineWidth = 1;
+  for (let offset = -12; offset < 24; offset += 6) {
+    context.beginPath();
+    context.moveTo(offset, 12);
+    context.lineTo(offset + 12, 0);
+    context.stroke();
+  }
+  map.addImage('land-fallback-hatch', context.getImageData(0, 0, 12, 12), { pixelRatio: 1 });
+  map.setPaintProperty('territories-land-hatch', 'fill-pattern', 'land-fallback-hatch');
+  map.setPaintProperty('territories-land-hatch', 'fill-opacity', 1);
 }
 
 function hashString(value: string): number {
@@ -536,6 +589,13 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     });
     map.on('load', () => {
       if (cancelled) return;
+      try {
+        installLandHatchPattern(map);
+      } catch (error) {
+        safeLog('warn', 'map', 'Failed to install land fallback hatch pattern', {
+          message: errorMessage(error),
+        });
+      }
       map.resize();
       map.fitBounds(HOME_BOUNDS, { padding: 40, duration: 0 });
       updateZoomClass();
@@ -1291,10 +1351,12 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     if (!mapReady) return;
     const map = mapRef.current;
     if (!map) return;
-    const mainFeatures = activeTerritories.filter((feature) => feature.properties.layer_role !== 'internal');
+    const mainFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'territory');
     const detailFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'internal');
+    const landFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'land');
     const ids = mainFeatures.map((feature) => feature.properties.id);
     const detailIds = detailFeatures.map((feature) => feature.properties.id);
+    const landIds = landFeatures.map((feature) => feature.properties.id);
     const filter = (
       ids.length > 0
         ? ['in', ['get', 'id'], ['literal', ids]]
@@ -1305,10 +1367,17 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         ? ['in', ['get', 'id'], ['literal', detailIds]]
         : ['==', ['get', 'id'], '__no_internal_detail__']
     ) as never;
+    const landFilter = (
+      landIds.length > 0
+        ? ['in', ['get', 'id'], ['literal', landIds]]
+        : ['==', ['get', 'id'], '__no_land_fallback__']
+    ) as never;
     try {
       map.setFilter('territories-fill', filter);
       map.setFilter('territories-outline', filter);
       map.setFilter('territories-internal-outline', detailFilter);
+      map.setFilter('territories-land-fill', landFilter);
+      map.setFilter('territories-land-hatch', landFilter);
     } catch (error) {
       safeLog('warn', 'map', 'Failed to apply historical territory filter', { message: errorMessage(error) });
     }
@@ -1318,6 +1387,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       shell.dataset.activeTerritoryCount = String(ids.length);
       shell.dataset.activeInternalRegionIds = detailIds.join(',');
       shell.dataset.activeInternalRegionCount = String(detailIds.length);
+      shell.dataset.activeLandFallbackIds = landIds.join(',');
+      shell.dataset.activeLandFallbackCount = String(landIds.length);
     }
   }, [mapReady, activeTerritories, mapLayers.territories, attempt]);
 

@@ -272,7 +272,7 @@ npm run build
 
 ## 12. 历史地图 v2：真实海岸线派生的示意疆域、配色与标注（2026-12-26）
 
-> **v3 校正（§13）**：本节保留 v2 的几何来源、配色与标注设计；其中特征数/字节/顶点数（v2: 61 / 10,166,401 / 120,624）以及“按 min/max zoom 过滤 polygon/高 zoom >6.5 隐藏标签”的旧缩放描述已被 §13 取代。当前为 **66 features / 10,288,534 bytes / 121,961 vertices**；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置也见 §13/ACCEPTANCE §21。
+> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；当前为 **124 features / 23,571,690 bytes / 280,390 vertices**（112 具体政权/属地 + 7 全球陆地兜底 + 5 英国内部 outline），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
 
 ### 12.1 为什么重建、来源与许可
 
@@ -358,3 +358,54 @@ npm run build
 - 内部 UK 区域仍是示意：Wales–England 用近似 Dee–Severn 裁线；England/Scotland/Wales 是现代 constituent 区域骨架；Ireland 1801–1921 全岛、Northern Ireland 1922+ 来自身份/边界示意，不声称是精确历史省界。它们 `fill_opacity:0` 仅边界/标签，不计入 `activeTerritoryIds` 主权统计；主要主权重叠检查排除 internal/indigenous。
 - 极宽 zoom1.292 只显示17个较重要标签（部分如荷兰/葡萄牙让位，但所有19主权填充仍渲染；默认zoom2.292完整显示含荷兰等21 labels）。关闭“周边标注”会隐藏全部标签（用户选择）；高zoom时主权标签让位给英国内部标签/城市，不表示历史政权消失；碰撞为矩形近似，动画中仅靠 z-index。1753默认相机更偏大西洋两岸但最西到-123°，美国西海岸边缘城市在美国视图仍全；DOM/ARIA/事件/焦点等不受影响。
 - 未改 events/places/key_places 数据、合并/自动聚焦/暂停/筛选/搜索/详情代码语义；未引入在线瓦片/字体/glyph/API，未新增运行时依赖；`polygon-clipping`/`polylabel`仍是 dev-only。未推送、未重打 Tag/Release；未签名exe等限制沿用。
+
+## 14. 历史地图 v4：全球陆地兜底与系统性政权/属地覆盖（2026-12-26）
+
+### 14.1 数据模型与数量
+
+- **`data/territories.geojson`**：**124 features / 23,571,690 bytes（约22.48 MiB）/ 280,390 vertices**。其中 **112** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
+- **新源文件 `scripts/sources/territoryCoverageDefinitions.json`（58 条）**：与既有 `territoryDefinitions.json` 一起由 `scripts/sources/territories.mjs` 合并生成；`build-data` 仍是一条命令，生成时一次性计算并写回 `data/territories.geojson`（不手工改生成文件）。新增 `color_key`（italian/belgian/norwegian/centralEuropean/baltic/balkan/caribbean）及 land fallback 的显式 `fill_color/fill_opacity/stroke_opacity/no_label` 字段。
+- **land fallback 构建**：读取同一 `data/countries.geojson`（Natural Earth 1:50m admin-0，242 国）；按 `CONTINENT` 分组（Seven seas open-ocean 岛按邻近大洲归类）；每个洲保留 **全部国家原始多边形（不简化、不抽稀、不丢弃小岛）** 合并为 MultiPolygon，因此与历史几何共用完全相同的 NE50m 海岸线数据。`cleanGeometry` 对 land 分支使用 `keepTiny:true`，避免旧最小面积门槛删掉小岛。feature 属性：`polity_type:"undivided"`、`active_from:"1600-01-01"`、`active_to:null`、`fill_opacity:0.92`、`fill_color` 为暖灰褐/橄榄（如 #5a4e3b；`stroke_opacity:0`）；Europe/North America 因具体覆盖已很密，不生成误导性 fallback label（`no_label:true`），Africa/Asia/South America/Oceania/Antarctica 生成低对比度 fallback 标签（`label_importance:1.25`、`min_zoom:1.2`、`max_zoom:4.7`、kind `fallback`）。
+- **已有数据时间线修订**（避免交接缺年）：`sweden-1600` 止于1813；`netherlands-1813` 止于1814（保留1813–1814 主权公国）；`russian-empire` 止于1794（1721–1794 段）；`soviet-union` 止于1939（1922–1939 段，不含波罗的海）；`austria-hungary` 止于1917；`austria-1919` 从1918开始。新 feature IDs与交接在 §14.2。
+- **共享几何/后续复用**：`geometries` 映射新增 ID 到同一中间 geometry 对象（如 `swedenNorway`、`lowCountriesSouth`、`unitedNetherlands`、`sovietCore`、`sovietUnionFull`、`russianEmpireWestern/Imperial`、`yugoslavia`、`swedenNorway` 等），`cleanGeometry` 负责统一量化到4位小数（保留原精度）；land fallback 原样保留小岛。所有多边形仍由真实海岸线（union/clip）而来，不是凸包/手绘块。
+
+### 14.2 交接表（全部 seed / 示意；括号内为 feature id）
+
+| 区域 | 连续交接 |
+| --- | --- |
+| 低地/瑞士 | Spanish Netherlands(1600–1713) → Austrian Netherlands(1714–1794) → French Low Countries(1795–1814) → United Netherlands(1815–1830) → Belgium(1831–1838 BEL+LUX) → Belgium(1839+ BEL)/Luxembourg(1839+ LUX)/Netherlands(1831+ NLD)；荷兰本体 Dutch Republic(1600–1794)→Batavian(1795–1805)→Kingdom Holland(1806–1810)→French Netherlands(1811–1812)→Netherlands-1813(1813–1814)→United Netherlands(1815–1830)→Netherlands-1831(1831+)。Switzerland(1600–2025)。 |
+| 北欧 | Denmark–Norway(1600–1813)→Denmark(1814+); Sweden-1600(1600–1813)→Sweden–Norway(1814–1904)→Sweden(1905+)/Norway(1905+); Finland Sweden(1600–1808)→Russian Grand Duchy(1809–1916)→Finland(1918+); Iceland Denmark(1600–1943)→Iceland(1944+); Greenland–Denmark(1600–2025)。 |
+| 德意志/意大利 | Holy Roman Empire(1600–1700) → Prussia(1701–1870，含 RUS Kaliningrad 飞地/莱茵兰现代 DEU 全境) → 既有 German Empire/Germany/West+East/Germany-1991；German Confederation(1815–1866，低透明复合，与 Prussia/Austria 叠置); Italian States(1600–1796)→French Italy & Republics(1797–1814)→Italian States(1815–1860)→Kingdom of Italy(1861–1945)→Italian Republic(1946–2025)。 |
+| 俄罗斯/波兰/波罗的海 | Russian Tsardom(1600–1720)→Russian Empire(1721–1794 RUS)→Russian Empire Western(1795–1808 含 POL/BLR/UKR/MDA/Baltics/Caucasus/Central Asia)→Russian Empire Imperial(1809–1917 加 FIN)→Soviet Russia(1918–1921)→Soviet Union(1922–1939 不含 Baltic)→Baltic States(1918–1939)/Poland(1918–1938)→Poland Occupied(1939–1944)/Soviet Union 1940(1940–1990，含 Baltic)→Poland(1945+)/Post-Soviet States(1991+，不含 RUS)；RUSSIA(1991+)。Finland(1918+)。 |
+| 巴尔干/奥斯曼 | Ottoman Balkans(1600–1829)→Greece(1830+)+Ottoman Balkans(1830–1877)→Bulgaria(1878+)/Romania(1878+)/Serbia(1878–1911)/Montenegro(1878–1917)/Ottoman Balkans late(1878–1911 ALB+MKD)→Albania(1912+)/Serbia & Macedonia(1912–1917)→Yugoslavia(1918–1991)→Western Balkans(1992+)。Ottoman Empire(1600–1922)→Turkey(1923+)。Austria-Hungary→Austria(1918+)。 |
+| 北美 | 既有 New France→British North America→Canada/Dominion→Canada；New Spain→Mexico；Florida 三段；US 各阶段；新增 Mexican Northern Frontier(1821–1847，前 New Spain 北疆)、Pacific Northwest Peoples(1600–1847)、Caribbean Colonies & Islands(1600–2025)、Central America(1600–2025)；Greenland(1600–2025) 归丹麦。 |
+
+### 14.3 渲染层顺序与视觉提示
+
+- `buildOfflineStyle` 图层顺序（自下而上）：`ocean`(background #091826) → `graticule` → `countries-fill`（改为暖和深灰褐 #4b4436，始终不透明 land base）→ **`territories-land-fill`**（role land；get fill_color/fill_opacity）→ **`territories-land-hatch`**（role land；Canvas 本地生成 12×12 RGBA 斜线 pattern，map.addImage 于 load 时；透明底，暖白线 alpha 0.17；无网络图片）→ `territories-fill`(role territory) → `territories-outline`(role territory) → `territories-internal-outline`(role internal, minzoom3.8) → `countries-outline`(现代参考，极淡、默认 off、已移到历史边界之上) → DOM event/key markers → pulse → labels。
+- `AtlasMap` 的组件数据派生修改：activity filter 显式区分 `layer_role:"territory"`（进入 `data-active-territory-ids/count`；不再把 land 当主权）与 `layer_role:"land"`（`data-active-land-fallback-ids/count`，实测正常年份7/7）；`territories-land-fill`/`hatch` 用 active land ids 过滤，始终可见（不随“历史疆域”开关隐藏；关闭开关仅隐藏具体政权填充/边界，暖色 land base/hatch 仍在）。
+- `historicalMap` types：`layer_role` 增加 `'land'`；`MapLabelKind` 增加 `'fallback'`；`polity_type==='undivided'` 的 label kind 为 fallback。CSS `.map-label-fallback` 使用暖灰色低对比度（opacity .62、英文9.5px/中文8.5px），排序最低（importance1.25）只填空白，不挤占法兰西/俄罗斯/奥斯曼等主权标签；标签碰撞仍由原矩形避让处理。
+- Legend 文案更新：`历史疆域为简化示意（seed，来源待核），非精确边界；斜线纹理为未细分陆地/属地兜底（示意）；现代参考默认关闭。`（`legend-territory-note` 保留）；不增加顶部浮层，`territory-empty-notice` 仍不存在。
+- 纯样式/数据改动，不改统一相机/WASD/缩放/自动聚焦/事件 marker 逻辑；所有 state 仍一次加载，无每帧 GeoJSON parse，无新运行时网络/字体依赖。
+
+### 14.4 强制校验与测试
+
+- **新增 `tooling/validate-territories.mjs`**（`npm run verify:territories`；并纳入 `npm run verify:data = verify-data.mjs && validate-territories.mjs`）：
+  1. 从 NE50m `countries.geojson` 生成 **4,971 个全球陆地网格采样点**（2° offset grid，lat −84.8..84.8），先对 7 个 land fallback feature 单独做 point-in-polygon：fallbackMisses=0。
+  2. 按 **59 个年份**（1600–2025 每10年 + 强制 1654/1707/1762/1776/1801/1815/1845/1848/1861/1914/1922/1939/1945/1963/1991）检查每个 land sample 至少被一个 active `territory`（非 internal）或 active `land` 覆盖：uncoveredLandSamples=0。
+  3. 26 个关键点（挪威、芬兰、比利时、荷兰、卢森堡、莱茵兰、波兰、波罗的海、保加利亚/塞尔维亚/希腊、爱尔兰、德意志中部、意大利、瑞士、西班牙、葡萄牙、法国、土耳其、加拿大、美国西部、美国西北、墨西哥、格陵兰、古巴、中美洲）**逐年 1600–2025（426年）**必须有非 fallback 的 active `territory` 覆盖：11,076 个关键区域年全部通过；漏掉任何交接年直接 exit1。
+  4. 元数据：land fallback 至少7个、全区间active、`polity_type=undivided`、`fill_opacity≥.75`、fill luminance 比 ocean 高≥0.14（暖色明显）、id唯一/多边形几何/年份合法。
+  5. 验证输出 JSON summary（landSamplePoints、sampledYears、keyRegionsEveryYear等）；当前通过：features124 / territory112 / landFallback7 / sampledYears59 / keyRegions26 / uncovered0 / fallbackMisses0。
+- **`scripts/lib/validateData.mjs` 同步**：允许 `layer_role:'land'`；land source_url 允许 naturalearthdata.com；微小型真实国家轮廓（如 Luxembourg NE 46 vertex）允许 `vertices>=40`（原80下限保留用于绝大部分/大几何断言，整体仍≥50,000顶点；当前280,390）。stats 更新为124/124/280390；`npm run verify:data:governance` 仍通过。
+- **单测**：新增 `tests/unit/territoryCoverage.test.ts` 3例：①7个 land fallback 全区间active、opaque/warm/自然地球来源、fallback label kind/低importance；②关键点特定历史覆盖（每点逐年426）；③交接年ID断言（1713/1714/1794/1795/1815/1831/1839、1808/1809/1813/1814/1905、1700/1701、1794/1795/1809/1917/1918/1939/1940/1991/1992、1815/1861/1946、1847/1848等）。更新 data/historicalMap counts 66→124、1845 netherlands ID→netherlands-1831；当前 **15文件/107用例**。
+- **E2E**：更新 boot bridgeInfo territory count124；在历史切换场景逐检查年断言 `data-active-land-fallback-count="7"`；新增 `1848 Europe fills the systematic coverage handoffs while global land fallback stays active`：1848 default active ids 包含 SWEDEN–NORWAY / DENMARK / NETHERLANDS / BELGIUM / LUXEMBOURG / SWITZERLAND / PRUSSIA / AUSTRIAN EMPIRE / GERMAN CONFEDERATION / ITALIAN STATES / GREECE / OTTOMAN BALKANS / RUSSIAN EMPIRE / UK / US；可见标签包含这些关键名与 `UNDIVIDED LAND · AFRICA`；UK view 显示 NETHERLANDS/BELGIUM/LUXEMBOURG/SWEDEN–NORWAY/GERMAN CONFEDERATION，active ids 不变、overlaps0；原有 1753/1845/1654/1776/1801/1861/1922/1991/2025 检查、自动聚焦/暂停/搜索/筛选/图层/相机/WASD 全部通过。
+- 视觉截图：`docs/screenshots/21-history-1848-atlantic.png`、`22-history-1848-europe.png`；并刷新 01/10/16–20。手工检查：1848 挪威/瑞典联合、低地三国、莱茵兰、意大利、德意志、巴尔干、希腊、俄帝国全境、加拿大/美国/墨西哥/加勒比、格陵兰、非洲 fallback 均为连续暖色填充+低干扰斜线；无大片海洋色空洞；标签/标记矩形overlap 0。
+- 性能预期：数据22.48MB在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
+
+### 14.5 已知限制（v6）
+
+- 所有新增 macro-polity 是示意性复合覆盖（例如 Russian Empire 含现代 FIN/POL/Balts/Caucasus/Central Asia；Yugoslavia/Post-Soviet/Balkans 等为近似合并），不是精确历史边界或主权承认声明；`source_status:"seed"` 沿用。具体边界年份仅做年粒度交接，不保证年内日期精度。
+- land fallback 是 7 个按洲分组的 NE50m 全陆地多边形集合（未作进一步政治细分；保留全部海岸/岛屿），对非洲/亚洲/南美/大洋洲大部分地区仍为“未细分陆地/属地（示意）”，靠暖色填充+斜线纹理+fallback标签表达，不代表没有历史政权，只是本数据集未逐一建模；Europe/North America fallback不显示标签以免覆盖具体政权。
+- fallback 标签 low-contrast、importance1.25，拥挤时由原碰撞规则让位；关闭“周边标注”或“历史疆域”时仅隐藏对应层，land base/hatch仍始终在底。fallback 区域不响应 click 展示政权说明（`territories-fill`只查询 territory；land 不冒充具体政权）；内部 UK 边界近似限制沿用 §13.4。
+- 数据增大到22.48MB可能增加首次启动解析/内存；仍无在线依赖/每帧解析。新增真实小国轮廓46顶点造成 validator 最小顶点阈值从80调到40（总280k顶点/大型宏观几何仍密集）；不代表回退为凸包。`countries-fill`/land fallback颜色与hatch已调暖、低对比，若用户显卡不支持 Canvas ImageData pattern则退化为更浅暖色叠层（仍不会露海洋色）。
+- 未改 events/places/key_places/相机/自动聚焦/暂停/筛选/合并逻辑；未新增运行时依赖；未 push、未建新 Tag/Release；未签名exe等既有条件沿用。

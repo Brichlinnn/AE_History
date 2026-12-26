@@ -9,8 +9,8 @@ export interface TerritoryProperties {
   active_from: string;
   active_to: string | null;
   parent_id: string | null;
-  /** Internal constituent detail (boundary/label only) vs. main polity polygon. */
-  layer_role?: 'territory' | 'internal';
+  /** Internal detail (outline/label only), main polity, or always-on land fallback. */
+  layer_role?: 'territory' | 'internal' | 'land';
   fill_color: string;
   fill_opacity: number;
   stroke_color: string;
@@ -28,7 +28,7 @@ export interface TerritoryProperties {
 export type TerritoryFeature = Feature<Geometry, TerritoryProperties>;
 export type TerritoryCollection = FeatureCollection<Geometry, TerritoryProperties>;
 
-export type MapLabelKind = 'polity' | 'ocean' | 'settlement' | 'indigenous';
+export type MapLabelKind = 'polity' | 'ocean' | 'settlement' | 'indigenous' | 'fallback';
 
 export interface MapLabel {
   id: string;
@@ -43,7 +43,7 @@ export interface MapLabel {
   active_to: string | null;
   parent_id: string | null;
   source_status: 'seed' | 'verified';
-  layer_role?: 'territory' | 'internal';
+  layer_role?: 'territory' | 'internal' | 'land';
   offset?: [number, number];
   alternatives?: Array<[number, number]>;
 }
@@ -213,7 +213,12 @@ function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
     name_zh: properties.name_zh,
     name_en: properties.name_en,
     lngLat: [properties.label_lng, properties.label_lat],
-    kind: properties.polity_type === 'indigenous' ? 'indigenous' : 'polity',
+    kind:
+      properties.polity_type === 'undivided'
+        ? 'fallback'
+        : properties.polity_type === 'indigenous'
+          ? 'indigenous'
+          : 'polity',
     label_importance: properties.label_importance,
     min_zoom: properties.min_zoom,
     max_zoom: properties.max_zoom,

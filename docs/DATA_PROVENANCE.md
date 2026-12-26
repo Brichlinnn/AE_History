@@ -1,7 +1,7 @@
 # 数据来源、生成方法与局限
 
 > 生成日期：2026-12-21（Asia/Shanghai）；内容审计补强后重建：2026-12-26
-> 生成器：`scripts/build-data.mjs`  
+> 生成器：`scripts/build-data.mjs`
 > 种子源：`scripts/sources/places.mjs`、`events-uk.mjs`、`events-us-early.mjs`、`events-us-modern.mjs`、`events-shared.mjs`
 
 ## 1. 统计快照
@@ -53,7 +53,7 @@ US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美�
 - 上游：<https://github.com/nvkelso/natural-earth-vector>；v2 从 `https://fastly.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson` 获取；州/省界使用同标签的 `ne_50m_admin_1_states_provinces.geojson`（2,325,694 bytes，SHA-256 `69a0e06e640b2d505858ae1cb63034e4677f3000b35a98e16312932b98c426b9`，只取 USA/加拿大）。
 - 授权：Natural Earth 数据属于公有领域（Public Domain），详见
   <https://www.naturalearthdata.com/about/terms-of-use/>。
-- 限制：1:50m 现代海岸线只用于地形/陆地参照及可选现代参考点线（默认关闭），不代表 1600–2025 年间任何具体年份的精确历史疆界。`territories.geojson`（**66 features / 10,288,534 bytes / 121,961 vertices**，全部 `source_status:"seed"`；含 5 个 `layer_role:"internal"` 英国内部 outline/高层级标签，Wales 陆界近似）由上述 50m 海岸线与现代州省轮廓离线 union/clip 派生，是**高质量但仍为示意**的政权几何，不能当作已核验历史边界；详见 `docs/DATA_GUIDE.md` §12–§13 和 `docs/ACCEPTANCE.md` §20–§21。应用运行时不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
+- 限制：1:50m 现代海岸线只用于地形/陆地参照及可选现代参考点线（默认关闭），不代表 1600–2025 年间任何具体年份的精确历史疆界。`territories.geojson`（**124 features / 23,571,690 bytes / 280,390 vertices**，全部 `source_status:"seed"`；112 个具体历史政权/属地 + 7 个由同一 NE50m admin-0 全部原始多边形按洲分组构成的 `layer_role:"land"` 全陆地兜底 + 5 个 `layer_role:"internal"` 英国内部 outline/高层级标签，Wales 陆界近似）由上述 50m 海岸线与现代州省轮廓离线 union/clip 派生，是**高质量但仍为示意**的政权几何，不能当作已核验历史边界；land fallback 暖色/斜线纹理/未细分标签不声称未建模区域没有历史政权。详见 `docs/DATA_GUIDE.md` §12–§14 和 `docs/ACCEPTANCE.md` §20–§24。应用运行时不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
 
 ## 3. 事件与地点
 

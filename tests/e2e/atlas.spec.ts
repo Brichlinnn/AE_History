@@ -168,7 +168,7 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
       places: 137,
       keyPlaces: 16,
       countries: 242,
-      territories: 66,
+      territories: 124,
       nodeGlobals: false,
       openExternal: 'function',
     });
@@ -1771,6 +1771,7 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
         .poll(async () => (await readHistoryMapState(page)).visibleLabelIds.length, { timeout: 3_000 })
         .toBeGreaterThan(5);
       const state = await readHistoryMapState(page);
+      await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-active-land-fallback-count', '7');
       expect(state.activeTerritoryIds, `${checkpoint.year} territories`).toEqual(
         expect.arrayContaining(checkpoint.territories),
       );
@@ -1911,6 +1912,66 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
     expect(cityZoom.labelLabelOverlaps).toEqual([]);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('1848 Europe fills the systematic coverage handoffs while global land fallback stays active', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    await seekTimelineToDate(page, '1848-07-01');
+    const stage = page.locator('[data-testid="map-stage"]');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 3_000 }).toBe(1848);
+    await expect(stage).toHaveAttribute('data-active-land-fallback-count', '7');
+    const overview = await readHistoryMapState(page);
+    expect(overview.activeTerritoryIds).toEqual(
+      expect.arrayContaining([
+        'sweden-norway-1814',
+        'denmark-1814',
+        'netherlands-1831',
+        'belgium-1839',
+        'luxembourg-1839',
+        'switzerland-1600',
+        'prussia-1701',
+        'austrian-empire',
+        'german-confederation',
+        'italian-states-1815',
+        'greece-1830',
+        'ottoman-balkans-1830',
+        'russian-empire-imperial',
+        'united-kingdom-1801',
+        'united-states-1848',
+      ]),
+    );
+    expect(overview.visibleLabelNames).toEqual(
+      expect.arrayContaining([
+        'UNITED KINGDOM',
+        'FRANCE',
+        'PRUSSIA',
+        'AUSTRIAN EMPIRE',
+        'OTTOMAN EMPIRE',
+        'ITALIAN STATES',
+        'SWEDEN–NORWAY',
+        'GREECE',
+        'UNDIVIDED LAND · AFRICA',
+      ]),
+    );
+    expect(overview.labelMarkerOverlaps).toEqual([]);
+    expect(overview.labelLabelOverlaps).toEqual([]);
+
+    await page.locator('[data-testid="map-view-uk"]').click();
+    await expect
+      .poll(async () => (await readHistoryMapState(page)).visibleLabelNames, { timeout: 4_000 })
+      .toEqual(expect.arrayContaining(['NETHERLANDS', 'BELGIUM', 'LUXEMBOURG', 'SWEDEN–NORWAY', 'GERMAN CONFEDERATION']));
+    const ukView = await readHistoryMapState(page);
+    await expect(stage).toHaveAttribute('data-active-land-fallback-count', '7');
+    expect(ukView.activeTerritoryIds).toEqual(overview.activeTerritoryIds);
+    expect(ukView.labelMarkerOverlaps).toEqual([]);
+    expect(ukView.labelLabelOverlaps).toEqual([]);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
