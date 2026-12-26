@@ -2,9 +2,9 @@
 
 一部离线运行的 Windows 桌面历史地图集：以 **1600—2025** 为时间轴，把英美历史事件放在同一张北大西洋视角的地图上。地图、史料、图标与界面资源全部来自安装包，不依赖在线瓦片、在线字体、在线 API 或 API Key；运行时无需 Node、Python 或数据库。
 
-当前仓库 `main`：**v0.1.0 + 内容审计补强**（2026-12-26，尚未重新发布） · [v0.1.0 发布说明](docs/releases/v0.1.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.1.0)
+当前仓库 `main`：**v0.1.0 + 内容审计补强 + 数据治理/schema + 事件地点聚焦**（2026-12-26，尚未重新发布） · [v0.1.0 发布说明](docs/releases/v0.1.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.1.0)
 
-> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **373 条事件**，并加入事件流筛选、主题检索、三视角切换等。重新执行 `npm run dist:win` 才能得到对应新安装包，新的 Release 尚未上传。
+> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **373 条事件**，并加入事件流筛选、主题检索、三视角切换、数据治理 schema 与事件地点聚焦等。本地 `release/` 已重新打包（2026-12-26 15:24）并覆盖本机安装，新的 Release 尚未上传。
 
 ![默认界面：1700 年窗口、北大西洋离线地图与关键地点](docs/screenshots/01-default-1700.png)
 

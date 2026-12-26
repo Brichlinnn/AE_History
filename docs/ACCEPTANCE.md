@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§14**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能；最新 packaged exe 仍以 §13 为准，§14 未重打包）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§15**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能，§15 为含该功能的最终重打包与覆盖安装验证；**最新 exe、安装目录状态以 §15 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -495,3 +495,53 @@ key place coverage: 16 key places; min events=5
 - 聚焦开关是会话级，不跨重启保存；如用户希望关闭偏好长期保留，可后续将其写入用户设置。
 - 自动触发仅针对播放向前穿过事件 `date_start` 的瞬间；不追溯触发开始日已在当前点之前的事件，也不为同一天的次要事件重复停表。这避免同一事件/同日事件循环触发，符合“触发一个历史事件”的单次停顿语义。
 - 本次没有新增或批量编辑数据（`context_zh`/`significance_zh` 等仍为空白默认，`seed=373 / verified=0` 不变）；历史疆域、地点来源字段等既有遗留不变。
+
+## 15. 事件聚焦版重打包、覆盖安装与最终验证（2026-12-26）
+
+### 15.1 最终命令与构建
+
+- 基于提交 `5447921`（§14 事件聚焦代码），本轮重新运行完整链并覆盖安装；日志位于项目外 `C:\projects\_tooling\event-focus-release-logs`。没有新增或改动数据/schema/事件内容。
+
+| 命令 | 退出码 | 本轮实测 |
+| --- | ---: | --- |
+| `npm run lint` | 0 | 0 error / 0 warning |
+| `npm test` | 0 | Vitest **51（8 文件）** + Playwright Electron **14** 全过（**50.5s**；含事件聚焦 2 个新用例，4.9s / 6.2s） |
+| `npm run build` | 0 | Vite 5.4.21 **3.23s** + 类型检查；JS 1,031.21 kB（gzip 292.03）、CSS 125.07 kB（gzip 21.92）、HTML 0.78 kB |
+| `npm run dist:win` | 0 | electron-builder 26.0.20，x64 NSIS Setup 与 portable 重新生成 |
+| `npm run verify:packaged` | 0 | 新 win-unpacked：`ok=true, isPackaged=true, events=373, places=137, keyPlaces=16, countryFeatures=177, consoleErrors=0, pageErrors=0` |
+| `Setup.exe /S` 静默覆盖安装 | 0 | 更新截图中的 `%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas`，已安装 exe mtime **2026-12-26 15:24:30** |
+| `node scripts/verify-packaged.mjs <已安装 exe>` | 0 | `ok=true, isPackaged=true, events=373, places=137, keyPlaces=16, countryFeatures=177, consoleErrors=0, pageErrors=0` |
+| 已安装 exe CDP 聚焦冒烟 | 0 | 见 §15.2 |
+| 新 portable 离线聚焦冒烟 | 0 | 见 §15.2 |
+
+**本轮新生成的最终产物（取代 §13/§14 的旧哈希）：**
+
+| 文件 | 字节 / MiB | 最后写入（Asia/Shanghai） | SHA-256 |
+| --- | ---: | --- | --- |
+| `release/AngloAmericanHistoryAtlas-Setup.exe` | **88,788,995 / 84.67** | 2026-12-26 15:24:34 | `210b977aab6752958a3363aea49f3eccde4897b4aab505618cbb079303f6da4d` |
+| `release/AngloAmericanHistoryAtlas-portable.exe` | **88,365,255 / 84.27** | 2026-12-26 15:24:35 | `3394a869e2b593f664152a7ffda0a3b4311737d2ccfb768336292c14355d84ee` |
+| `%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas\AngloAmericanHistoryAtlas.exe` | **210,221,568** | 2026-12-26 15:24:30 | `946c95dda4aed09e55e2afdf3d409d8cdeb730225d0b8291547486818f4eba65`（与 `release/win-unpacked` 内 exe 哈希一致） |
+
+- 两安装包仍为 `NotSigned`；版本仍 0.1.0。`release/SHA256SUMS.txt` 已刷新为 Setup `210b…da4d` / portable `3394…4ee`。安装后的 `resources/data/events.json` 实测 373 条、`allHaveDatePrecision=true`、`seed=373 / verified=0`，SHA-256 `93828ac0ca6512e740f1c5d7172240e0f6a399fa76a37276cecc3d271dd6e265` 与工作区一致。
+
+### 15.2 已安装 exe 与新 portable 的离线事件聚焦验证
+
+两个产物都用隔离临时 profile、失效代理 `127.0.0.1:9` + `--host-resolver-rules=MAP * ~NOTFOUND` + `--disable-background-networking` 的进程级断网参数启动，通过本地 CDP 观察端口驱动测试（未改应用代码；非管理员未禁用系统网卡）。
+
+| 验证项 | 已安装 exe（`%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas\...`） | 新 portable（`release/...portable.exe`） |
+| --- | --- | --- |
+| 启动与数据 | `packaged:true`、`Atlas data loaded`、`Offline map ready`；373 事件 / 137 地点 / 16 关键地点；373 条全部有新可选字段、seed 373、verified 0 | 同上；解包于临时 `AngloAmericanHistoryAtlas-portable\resources\data` |
+| 数据位置确认 | 日志 `dataDirectory` = 安装目录 `resources\data`；盘上 events.json SHA-256 = 工作区哈希，373 条 | 日志 `dataDirectory` = 临时解包目录 `resources\data`；盘上 events.json SHA-256 = 工作区哈希，373 条 |
+| 聚焦开关 | 底部 `event-focus-toggle` 存在，初始 `aria-pressed=true` | 同样存在且默认 true |
+| 自动暂停/定位/闪烁 | 空格播放 → 1700-05-12 自动暂停；详情 “Death of John Dryden”；窗口 `1700-05-12 至 1701-05-11`；London `.key-place-dot` 动画 `event-focus-dot-flash`、**2 次**、0.42s；`lastFocusPanMs=900`；地图最终中心 `-0.1278,51.5074`、zoom 2.470 → **7.000** | 同样结果（标题/窗口/动画 2×0.42s/中心/zoom 7.000） |
+| 关闭开关 | 点击后 `aria-pressed=false`；4× 播放跨过后续事件仍为播放中、无详情，地图保持 zoom 2.470；最后聚焦事件仍为 john-dryden-death | 同样结果；跨至窗口 `1702-02-04 至 1703-02-03` 仍播放中，`detailOpen=false` |
+| 离线性与退出 | consoleErrors 0、pageErrors 0、非本地资源 0、`[network-guard]` 0；退出后子进程已退出 | 同样 0 错误；portable stub 退出、无残留测试进程 |
+
+结论：**截图中的已安装程序已覆盖为最新版**，运行的是带新 schema 和事件地点聚焦功能的 `5447921` 构建；`release/` 的 Setup/portable 也同步更新为同一提交产物。
+
+### 15.3 遗留
+
+1. 两安装包仍未签名；版本未升，未推送远程、未重打 Tag/发布新 Release，GitHub `v0.1.0` 资产仍为旧的 343 事件版本。用户可先使用本机新安装版与 `release/` 新产物。
+2. 事件聚焦开关仍为会话级（重启回到默认开启），未持久化；如需长期偏好设置可后续实现。
+3. §14.4 所列触发语义边界不变：只在播放向前穿过事件 `date_start` 时触发；同日多事件取最高重要度；不追溯当前点之前已开始的事件；非关键地点回退闪事件圆点。
+4. 数据内容未继续补全：仍 373 条全部 `seed`、`verified=0`；`context_zh`/`significance_zh` 等仍为空默认；历史疆域、地点来源字段与其他 D 级遗留不变，等待人工审核清单。

@@ -400,6 +400,15 @@
 3. 自动触发只在播放向前穿过事件 `date_start` 时发生；不追溯触发当前点之前已开始的事件，同日次要事件不重复停表（避免循环）。当前无 `date_precision` 非 day 事件，未来若使用 month/year/era 需按归一化 `date_start` 语义验证触发点。
 4. 其余既有遗留不变：全部 373 条 seed、verified 0；历史疆域空；可选叙事字段未批量填写；远程 Release 仍为旧 343 条资产。
 
+## 事件聚焦版最终重打包与覆盖安装 · 2026-12-26
+
+- 基于提交 `5447921`（事件地点强调缩放）重新运行完整链，日志在项目外 `_tooling/event-focus-release-logs`：`npm run lint` 0；`npm test` 0（Vitest **51** + Playwright Electron **14**，50.5s）；`npm run build` 0（Vite 3.23s，JS 1,031.21 kB / gzip 292.03、CSS 125.07 kB / gzip 21.92）；`npm run dist:win` 0；`npm run verify:packaged` 0（`ok=true, isPackaged=true, 373/137/16/177, consoleErrors=0, pageErrors=0`）。
+- **新最终产物**：`release/AngloAmericanHistoryAtlas-Setup.exe` **88,788,995 字节**、SHA-256 `210b977aab6752958a3363aea49f3eccde4897b4aab505618cbb079303f6da4d`（15:24:34）；`release/AngloAmericanHistoryAtlas-portable.exe` **88,365,255 字节**、SHA-256 `3394a869e2b593f664152a7ffda0a3b4311737d2ccfb768336292c14355d84ee`（15:24:35）。均 `NotSigned`，`release/SHA256SUMS.txt` 已刷新。
+- **已覆盖安装到截图中的目录**：`Setup.exe /S` 退出码 0；`%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas\AngloAmericanHistoryAtlas.exe` mtime **2026-12-26 15:24:30**、大小 210,221,568 字节、SHA-256 `946c95dda4aed09e55e2afdf3d409d8cdeb730225d0b8291547486818f4eba65`，与 `release/win-unpacked` 的 exe 哈希相同。对已安装 exe 运行 `scripts/verify-packaged.mjs` 退出码 0（373/137/16/177，0 报错）。
+- **已安装 exe CDP 聚焦冒烟**（隔离 profile、进程级断网，退出码 0）：`event-focus-toggle` 存在且默认开；空格从 1700 播放 → 自动停在 1700-05-12 “Death of John Dryden”，London 关键地点 `.key-place-dot` 动画 `event-focus-dot-flash`、**2 次**、0.42s、pan=900ms，地图中心 `-0.1278,51.5074`、zoom 2.470→**7.000**；关闭开关后 4× 跨过后续事件仍播放（窗口至 1702-02-04..1703-02-03）、无详情、地图保持 zoom 2.470、最后聚焦事件未变；console/page error 0、非本地资源 0、`[network-guard]` 0；子进程正常退出。
+- **新 portable 在失效代理/DNS 阻断下同样通过聚焦冒烟**（退出码 0）：同样的暂停/档案/动画 2×0.42s/pan900/中心/zoom7.000/关开关继续播放结果；0 错误、stub 退出无残留。两条路径的日志 `dataDirectory` 分别指向安装目录或临时解包目录的 `resources\data`，其中 `events.json` 均为 373 条且 SHA-256 `93828ac0ca6512e740f1c5d7172240e0f6a399fa76a37276cecc3d271dd6e265` 与工作区一致；`allHaveOptionalFields=true`、`seed=373`、`verified=0`。
+- 文档：`docs/ACCEPTANCE.md` §15（完整命令、哈希、覆盖安装与冒烟）、`README.md` 顶部状态、本文件。仍为 373 事件 / 137 地点 / 16 关键地点，数据未新增或改动；无版本升级、未推送/重打 Tag/上传 Release（远程 v0.1.0 仍是旧 343 条资产）；exe 仍未签名。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据
