@@ -48,14 +48,12 @@ US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美�
 
 ## 2. Natural Earth 底图
 
-- 文件：`data/countries.geojson`（`countries.geojson` 原始字节未改写）。
-- 数据集：Natural Earth `ne_110m_admin_0_countries.geojson`，`v5.1.2` 标签。
-- 上游：<https://github.com/nvkelso/natural-earth-vector>；本次从 jsDelivr 的同一标签路径获取。
-- 字节数：838,726；SHA-256：`6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f`。
+- 文件：`data/countries.geojson`（2026-12-26 v2 地图重构后改为 Natural Earth **1:50m** 原始字节未改写；旧 110m 版本为 838,726 bytes / SHA-256 `6866c877…977f`）。
+- 数据集：`ne_50m_admin_0_countries.geojson`，`v5.1.2` 标签（242 要素，3,083,490 bytes，SHA-256 `3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb`）。
+- 上游：<https://github.com/nvkelso/natural-earth-vector>；v2 从 `https://fastly.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson` 获取；州/省界使用同标签的 `ne_50m_admin_1_states_provinces.geojson`（2,325,694 bytes，SHA-256 `69a0e06e640b2d505858ae1cb63034e4677f3000b35a98e16312932b98c426b9`，只取 USA/加拿大）。
 - 授权：Natural Earth 数据属于公有领域（Public Domain），详见
   <https://www.naturalearthdata.com/about/terms-of-use/>。
-- 限制：1:110m 现代国家边界仅用于地理参照，不代表 1600–2025 年间任何具体年份的历史疆界；
-  `territories.geojson` 保持空 FeatureCollection。应用不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
+- 限制：1:50m 现代海岸线只用于地形/陆地参照及可选现代参考点线（默认关闭），不代表 1600–2025 年间任何具体年份的精确历史疆界。`territories.geojson`（61 features / 10,166,401 bytes / 120,624 vertices，全部 `source_status:"seed"`）由上述 50m 海岸线与现代州省轮廓离线 union/clip 派生，是**高质量但仍为示意**的政权几何，不能当作已核验历史边界；详见 `docs/DATA_GUIDE.md` §12 和 `docs/ACCEPTANCE.md` §20。应用运行时不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
 
 ## 3. 事件与地点
 

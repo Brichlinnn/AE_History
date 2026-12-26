@@ -90,20 +90,21 @@ const PRIORITY_PLACE_IDS = new Set([
   'edinburgh',
   'boston',
   'new-york',
+  'jamestown',
   'washington-dc',
   'chicago',
   'los-angeles',
   'san-francisco',
 ]);
 const LABEL_POSITIONS: Record<string, 'top' | 'bottom' | 'left' | 'right'> = {
-  london: 'left',
-  edinburgh: 'top',
+  london: 'right',
+  edinburgh: 'right',
   manchester: 'top',
   liverpool: 'left',
   bristol: 'bottom',
   oxford: 'left',
   cambridge: 'right',
-  boston: 'top',
+  boston: 'right',
   'new-york': 'right',
   philadelphia: 'left',
   'washington-dc': 'bottom',
@@ -157,7 +158,7 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
       {
         id: 'ocean',
         type: 'background',
-        paint: { 'background-color': '#0a2333' },
+        paint: { 'background-color': '#091826' },
       },
       {
         id: 'graticule',
@@ -165,7 +166,7 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         source: 'graticule',
         paint: {
           'line-color': '#d8c8a6',
-          'line-opacity': 0.12,
+          'line-opacity': 0.065,
           'line-width': 0.6,
           'line-dasharray': [1.2, 5],
         },
@@ -174,19 +175,23 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         id: 'countries-fill',
         type: 'fill',
         source: 'countries',
+        // Always-on warm land base. Modern political boundaries are a separate
+        // optional dotted reference layer below, so past years never lose land.
         paint: {
-          'fill-color': '#557078',
-          'fill-opacity': 0.08,
+          'fill-color': '#2b3837',
+          'fill-opacity': 1,
         },
       },
       {
         id: 'countries-outline',
         type: 'line',
         source: 'countries',
+        layout: { visibility: 'none' },
         paint: {
-          'line-color': '#b4c3bb',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 6, 0.85],
-          'line-opacity': 0.22,
+          'line-color': '#d8d0bd',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.45, 6, 0.7],
+          'line-opacity': 0.055,
+          'line-dasharray': [1.1, 3.4],
         },
       },
       {
@@ -204,9 +209,8 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         source: 'territories',
         paint: {
           'line-color': ['get', 'stroke_color'],
-          'line-opacity': 0.46,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 0.45, 4, 0.85, 8, 1.35],
-          'line-dasharray': [3, 1.8],
+          'line-opacity': ['get', 'stroke_opacity'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 0.5, 4, 0.9, 8, 1.4],
         },
       },
     ],
@@ -808,8 +812,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   }, [focusPulse, mapReady, markerModel, windowSignature]);
 
   // Historical polygons are filtered to the current year snapshot and zoom.
-  // Modern Natural Earth boundaries are a faded reference when the historical
-  // layer is on, and optionally hidden entirely by the persisted layer switch.
+  // The 50m countries geometry is always the warm land base; its outlines are a
+  // separate, default-off dotted modern reference so they never fight history.
   useEffect(() => {
     if (!mapReady) return;
     const map = mapRef.current;
@@ -819,10 +823,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       map.setLayoutProperty('territories-fill', 'visibility', territoryVisibility);
       map.setLayoutProperty('territories-outline', 'visibility', territoryVisibility);
       const modernVisibility = mapLayers.modernBoundaries ? 'visible' : 'none';
-      map.setLayoutProperty('countries-fill', 'visibility', modernVisibility);
       map.setLayoutProperty('countries-outline', 'visibility', modernVisibility);
-      map.setPaintProperty('countries-fill', 'fill-opacity', mapLayers.territories ? 0.08 : 0.42);
-      map.setPaintProperty('countries-outline', 'line-opacity', mapLayers.territories ? 0.22 : 0.56);
     } catch (error) {
       safeLog('warn', 'map', 'Failed to apply map layer visibility', { message: errorMessage(error) });
     }
@@ -870,6 +871,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         entry.element.style.visibility = 'hidden';
         entry.element.dataset.visible = 'false';
         delete entry.element.dataset.collision;
+        delete entry.element.dataset.anchorIndex;
+        delete entry.element.dataset.collisionAttempts;
       }
       shell.dataset.mapLabelYear = String(snapshotYear);
       shell.dataset.mapLabelLayer = mapLayers.labels ? 'on' : 'off';
@@ -881,17 +884,39 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       const labels = selectMapLabels(territoryCollection, snapshotYear, zoom);
       const occupied: Array<{ left: number; top: number; right: number; bottom: number; source: string }> = [];
       const containerRect = container.getBoundingClientRect();
-      for (const element of container.querySelectorAll<HTMLElement>('.key-place-marker, .event-marker')) {
+      const reserve = (element: HTMLElement, pad: number, source: string) => {
         const rect = element.getBoundingClientRect();
-        if (rect.width === 0 && rect.height === 0) continue;
-        const pad = element.classList.contains('is-focus-flash') ? 20 : 4;
+        if (rect.width === 0 && rect.height === 0) return;
         occupied.push({
           left: rect.left - containerRect.left - pad,
           top: rect.top - containerRect.top - pad,
           right: rect.right - containerRect.left + pad,
           bottom: rect.bottom - containerRect.top + pad,
-          source: `marker:${element.dataset.testid ?? element.className}`,
+          source,
         });
+      };
+      for (const keyMarker of container.querySelectorAll<HTMLElement>('.key-place-marker')) {
+        const markerStyle = getComputedStyle(keyMarker);
+        if (markerStyle.visibility === 'hidden' || markerStyle.opacity === '0') continue;
+        const dot = keyMarker.querySelector<HTMLElement>('.key-place-dot');
+        const keyLabel = keyMarker.querySelector<HTMLElement>('.key-place-label');
+        if (dot) {
+          reserve(
+            dot,
+            keyMarker.classList.contains('is-focus-flash') ? 18 : 1.5,
+            `marker:${keyMarker.dataset.testid ?? 'key-place'}`,
+          );
+        }
+        if (keyLabel && keyLabel.offsetWidth > 0 && getComputedStyle(keyLabel).visibility !== 'hidden') {
+          reserve(keyLabel, 1.5, `key-label:${keyMarker.dataset.testid ?? 'key-place'}`);
+        }
+      }
+      for (const element of container.querySelectorAll<HTMLElement>('.event-marker')) {
+        reserve(
+          element,
+          element.classList.contains('is-focus-flash') ? 20 : 4,
+          `marker:${element.dataset.testid ?? element.className}`,
+        );
       }
       for (const element of shell.querySelectorAll<HTMLElement>(
         '.epoch-plaque, .map-controls, .map-region-switch, .seed-corner-notice, .territory-note, .territory-empty-notice',
@@ -921,44 +946,64 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           element.style.display = 'none';
           continue;
         }
-        const projected = map.project(label.lngLat);
-        const offset = label.offset ?? [0, 0];
-        const centerX = projected.x + offset[0];
-        const centerY = projected.y + offset[1];
-        const box = {
-          left: centerX - width / 2 - 4,
-          top: centerY - height / 2 - 2,
-          right: centerX + width / 2 + 4,
-          bottom: centerY + height / 2 + 2,
-        };
-        const blocking = occupied.find(
-          (rect) =>
-            box.left < rect.right &&
-            box.right > rect.left &&
-            box.top < rect.bottom &&
-            box.bottom > rect.top,
-        );
-        if (
-          box.right < 0 ||
-          box.left > viewportWidth ||
-          box.bottom < 0 ||
-          box.top > viewportHeight ||
-          blocking
-        ) {
-          element.dataset.collision = blocking
-            ? blocking.source
-            : 'out-of-viewport';
+        const candidates = label.alternatives?.length ? label.alternatives : [label.lngLat];
+        let chosen: {
+          box: { left: number; top: number; right: number; bottom: number };
+          index: number;
+          lngLat: [number, number];
+        } | null = null;
+        let lastCollision = 'no-candidate';
+        const attempts: string[] = [];
+        for (const [index, candidate] of candidates.entries()) {
+          const projected = map.project(candidate);
+          const offset = label.offset ?? [0, 0];
+          const centerX = projected.x + offset[0];
+          const centerY = projected.y + offset[1];
+          const box = {
+            left: centerX - width / 2 - 1,
+            top: centerY - height / 2 - 0.5,
+            right: centerX + width / 2 + 1,
+            bottom: centerY + height / 2 + 0.5,
+          };
+          const blocking = occupied.find(
+            (rect) =>
+              box.left < rect.right &&
+              box.right > rect.left &&
+              box.top < rect.bottom &&
+              box.bottom > rect.top,
+          );
+          if (
+            box.right > viewportWidth ||
+            box.left < 0 ||
+            box.bottom > viewportHeight ||
+            box.top < 0 ||
+            blocking
+          ) {
+            lastCollision = `${blocking ? blocking.source : 'out-of-viewport'}@candidate-${index}`;
+            attempts.push(lastCollision);
+            continue;
+          }
+          chosen = { box, index, lngLat: candidate };
+          break;
+        }
+        if (!chosen) {
+          element.dataset.collision = lastCollision;
+          element.dataset.collisionAttempts = attempts.join('|');
           element.style.display = 'none';
           continue;
         }
+        const { box } = chosen;
+        entry.marker.setLngLat(chosen.lngLat);
+        element.dataset.anchorIndex = String(chosen.index);
+        element.dataset.collisionAttempts = attempts.join('|');
         element.style.visibility = 'visible';
         element.dataset.visible = 'true';
         visibleCount += 1;
         occupied.push({
-          left: box.left - 4,
-          top: box.top - 3,
-          right: box.right + 4,
-          bottom: box.bottom + 3,
+          left: box.left - 2,
+          top: box.top - 1.5,
+          right: box.right + 2,
+          bottom: box.bottom + 1.5,
           source: `label:${label.id}`,
         });
       }
@@ -1103,7 +1148,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   return (
     <div
       ref={shellRef}
-      className={`map-shell ${lowZoom ? 'is-low-zoom' : 'is-high-zoom'}`}
+      className={`map-shell ${lowZoom ? 'is-low-zoom' : 'is-high-zoom'} ${mapZoomValue < 3.25 ? 'is-overview' : 'is-regional'}`}
       data-testid="map-stage"
       data-focus-phase={focusPhase}
       data-map-interaction-locked={interactionLocked ? 'true' : 'false'}

@@ -26,7 +26,7 @@ const idsFor = (year: number, zoom?: number): string[] =>
 
 describe('historical territory year snapshots', () => {
   it('keeps the 1600–1648 early colonial / Stuart repertoire distinct', () => {
-    expect(territories.features).toHaveLength(60);
+    expect(territories.features).toHaveLength(61);
     expect(territories.features.every((feature) => feature.properties.source_status === 'seed')).toBe(true);
     const ids = idsFor(1654);
     for (const expected of [
@@ -35,7 +35,7 @@ describe('historical territory year snapshots', () => {
       'ireland-1600',
       'new-france',
       'new-netherland',
-      'british-colonies',
+      'british-colonies-1607',
       'new-spain',
       'spanish-florida-early',
       'indigenous-regions',
@@ -91,7 +91,36 @@ describe('historical territory year snapshots', () => {
     expect(idsFor(1654, 4)).toContain('france-1600');
     expect(idsFor(1654, 4)).toContain('spain-1600');
     expect(idsFor(1654, 4)).toContain('dutch-republic');
-    expect(idsFor(1654, 2.47)).toEqual(expect.arrayContaining(['england-commonwealth', 'new-france', 'new-netherland', 'british-colonies']));
+    expect(idsFor(1654, 2.47)).toEqual(expect.arrayContaining(['england-commonwealth', 'new-france', 'new-netherland', 'british-colonies-1607']));
+  });
+
+  it('keeps dense Natural Earth 50m coastlines instead of coarse hand-drawn blocks', () => {
+    const vertexCount = (id: string): number => {
+      const feature = territories.features.find((candidate) => candidate.properties.id === id);
+      expect(feature, id).toBeDefined();
+      return feature!.geometry.coordinates.reduce(
+        (total, polygon) => total + polygon.reduce((sum, ring) => sum + ring.length, 0),
+        0,
+      );
+    };
+    const totalVertices = territories.features.reduce(
+      (total, feature) =>
+        total +
+        feature.geometry.coordinates.reduce(
+          (sum, polygon) => sum + polygon.reduce((ringSum, ring) => ringSum + ring.length, 0),
+          0,
+        ),
+      0,
+    );
+    expect(totalVertices).toBeGreaterThan(100_000);
+    for (const id of ['england-commonwealth', 'scotland-1600', 'ireland-1600', 'france-1600', 'spain-1600', 'dutch-republic', 'habsburg-monarchy', 'poland-lithuania']) {
+      expect(vertexCount(id), id).toBeGreaterThan(200);
+    }
+    expect(vertexCount('new-france')).toBeGreaterThan(5_000);
+    expect(vertexCount('british-colonies-1607')).toBeGreaterThan(500);
+    const england = territories.features.find((feature) => feature.properties.id === 'england-commonwealth')!;
+    expect(england.geometry.coordinates.length).toBeGreaterThan(1);
+    expect(england.properties.label_candidates?.length ?? 0).toBeGreaterThan(5);
   });
 });
 
@@ -132,15 +161,17 @@ describe('dynamic historical labels', () => {
       name_en: 'NORTH ATLANTIC OCEAN',
       kind: 'ocean',
     });
-    expect(BASE_MAP_LABELS.map((label) => label.id)).toEqual(expect.arrayContaining(['caribbean-sea', 'plymouth', 'dublin', 'new-amsterdam']));
-    expect(labels.map((label) => label.id)).toEqual(expect.arrayContaining(['plymouth', 'dublin', 'new-amsterdam']));
+    expect(BASE_MAP_LABELS.map((label) => label.id)).toEqual(expect.arrayContaining(['caribbean-sea', 'plymouth', 'dublin']));
+    expect(BASE_MAP_LABELS.map((label) => label.id)).not.toContain('new-amsterdam');
+    expect(labels.map((label) => label.id)).toEqual(expect.arrayContaining(['plymouth', 'dublin']));
     expect(getAllMapLabels(territories).length).toBeGreaterThan(labels.length);
     expect(getAllMapLabels(territories).map((label) => label.name_en)).toContain('UNITED KINGDOM');
     // Full zoom range is far wider than the cross-Atlantic default; peripheral labels appear later.
     expect(selectMapLabels(territories, 1654, 4).map((label) => label.name_en)).toEqual(
       expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC']),
     );
-    expect(selectMapLabels(territories, 1654, 10).length).toBeGreaterThan(0);
+    // High city-level zoom hides polity labels so markers and events dominate.
+    expect(selectMapLabels(territories, 1654, 10)).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@ export interface TerritoryProperties {
   fill_color: string;
   fill_opacity: number;
   stroke_color: string;
+  stroke_opacity?: number;
   label_importance: number;
   min_zoom: number;
   max_zoom: number;
@@ -19,6 +20,7 @@ export interface TerritoryProperties {
   source_status: 'seed' | 'verified';
   label_lng?: number;
   label_lat?: number;
+  label_candidates?: Array<[number, number]>;
 }
 
 export type TerritoryFeature = Feature<Geometry, TerritoryProperties>;
@@ -40,6 +42,7 @@ export interface MapLabel {
   parent_id: string | null;
   source_status: 'seed' | 'verified';
   offset?: [number, number];
+  alternatives?: Array<[number, number]>;
 }
 
 export interface HistoricalPlaceDisplayName {
@@ -115,14 +118,15 @@ export const BASE_MAP_LABELS: MapLabel[] = [
     name_en: 'PLYMOUTH',
     lngLat: [-4.1427, 50.3755],
     kind: 'settlement',
-    label_importance: 2.1,
+    label_importance: 4.7,
     min_zoom: 2.1,
-    max_zoom: 8,
+    max_zoom: 6.2,
     active_from: '1600-01-01',
     active_to: null,
     parent_id: null,
     source_status: 'seed',
     offset: [-4, 38],
+    alternatives: [[-4.1427, 50.3755], [-5.0, 50.55], [-5.6, 51.25], [-3.7, 51.15], [-4.9, 51.8]],
   },
   {
     id: 'dublin',
@@ -130,29 +134,15 @@ export const BASE_MAP_LABELS: MapLabel[] = [
     name_en: 'DUBLIN',
     lngLat: [-6.2603, 53.3498],
     kind: 'settlement',
-    label_importance: 2.2,
+    label_importance: 4.8,
     min_zoom: 2.1,
-    max_zoom: 8,
+    max_zoom: 6.2,
     active_from: '1600-01-01',
-    active_to: null,
+    active_to: '1921-12-31',
     parent_id: null,
     source_status: 'seed',
     offset: [-16, 16],
-  },
-  {
-    id: 'new-amsterdam',
-    name_zh: '新阿姆斯特丹',
-    name_en: 'NEW AMSTERDAM',
-    lngLat: [-74.006, 40.7128],
-    kind: 'settlement',
-    label_importance: 3.6,
-    min_zoom: 2,
-    max_zoom: 7,
-    active_from: '1624-01-01',
-    active_to: '1664-12-31',
-    parent_id: null,
-    source_status: 'seed',
-    offset: [-40, -30],
+    alternatives: [[-6.2603, 53.3498], [-7.7, 53.15], [-8.1, 52.5], [-7.0, 52.1], [-7.6, 54.1]],
   },
 ];
 
@@ -205,6 +195,15 @@ function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
   ) {
     return null;
   }
+  const alternatives = (properties.label_candidates ?? []).filter(
+    (point): point is [number, number] =>
+      Array.isArray(point) &&
+      point.length === 2 &&
+      typeof point[0] === 'number' &&
+      typeof point[1] === 'number' &&
+      Number.isFinite(point[0]) &&
+      Number.isFinite(point[1]),
+  );
   return {
     id: properties.id,
     name_zh: properties.name_zh,
@@ -218,6 +217,7 @@ function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
     active_to: properties.active_to,
     parent_id: properties.parent_id,
     source_status: properties.source_status,
+    ...(alternatives.length > 1 ? { alternatives } : {}),
   };
 }
 

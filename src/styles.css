@@ -135,7 +135,7 @@ kbd {
   min-height: 0;
   position: relative;
   overflow: hidden;
-  background: #0a2333;
+  background: #091826;
 }
 
 .eyebrow {
@@ -1180,7 +1180,7 @@ kbd {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #0a2333;
+  background: #091826;
   isolation: isolate;
 }
 
@@ -1208,9 +1208,10 @@ kbd {
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(4, 16, 24, 0.4) 0%, transparent 19%, transparent 76%, rgba(4, 16, 24, 0.42) 100%),
-    radial-gradient(ellipse at center, transparent 52%, rgba(3, 13, 19, 0.32) 100%);
-  box-shadow: inset 0 0 80px rgba(2, 10, 16, 0.3);
+    linear-gradient(180deg, rgba(3, 13, 22, 0.32) 0%, transparent 18%, transparent 78%, rgba(3, 13, 22, 0.36) 100%),
+    radial-gradient(ellipse at 48% 43%, rgba(34, 73, 95, 0.22) 0%, rgba(15, 39, 56, 0.10) 38%, transparent 68%),
+    radial-gradient(ellipse at center, transparent 54%, rgba(2, 10, 17, 0.30) 100%);
+  box-shadow: inset 0 0 76px rgba(2, 10, 16, 0.24);
 }
 
 .epoch-plaque {
@@ -2018,71 +2019,162 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  color: rgba(231, 219, 192, 0.5);
+  gap: 1px;
+  color: rgba(246, 236, 218, 0.96);
   font-family: var(--font-sans);
-  line-height: 1;
+  line-height: 1.05;
   pointer-events: none;
   text-align: center;
   text-shadow:
-    0 1px 3px rgba(3, 15, 22, 0.92),
-    0 0 8px rgba(3, 15, 22, 0.7);
+    0 0 2px rgba(3, 14, 23, 0.98),
+    0 1px 3px rgba(3, 14, 22, 0.95),
+    0 0 9px rgba(3, 14, 22, 0.8);
   white-space: nowrap;
 }
 
 .map-label-en {
-  color: rgba(231, 219, 192, 0.64);
+  color: #f4e9d2;
   font-family: var(--font-serif);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.115em;
+  text-shadow:
+    0 0 2px #031019,
+    0 1px 2px #031019,
+    0 0 7px rgba(3, 16, 25, 0.95);
 }
 
 .map-label-zh {
-  color: rgba(214, 211, 190, 0.5);
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
+  color: rgba(240, 229, 204, 0.9);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
 .map-label-ocean {
-  color: rgba(202, 220, 220, 0.32);
+  color: rgba(167, 204, 219, 0.68);
 }
 
 .map-label-ocean .map-label-en {
-  color: rgba(202, 220, 220, 0.4);
-  font-size: 9.5px;
+  color: rgba(174, 209, 222, 0.72);
+  font-size: 11.5px;
   font-style: italic;
-  font-weight: 400;
-  letter-spacing: 0.24em;
+  font-weight: 500;
+  letter-spacing: 0.21em;
+  text-shadow:
+    0 0 3px rgba(3, 15, 25, 0.8),
+    0 1px 3px rgba(3, 15, 25, 0.7);
 }
 
 .map-label-ocean .map-label-zh {
-  color: rgba(202, 220, 220, 0.3);
-  font-size: 8px;
-  letter-spacing: 0.16em;
+  color: rgba(173, 205, 218, 0.62);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 3px rgba(3, 15, 25, 0.75);
+}
+
+.map-label-settlement {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 7px 3px;
+  border: 1px solid rgba(224, 201, 158, 0.32);
+  border-radius: 999px;
+  background: rgba(5, 17, 25, 0.8);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.26);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .map-label-settlement .map-label-en {
-  color: rgba(231, 220, 193, 0.55);
+  color: #efe2c9;
   font-family: var(--font-sans);
-  font-size: 8px;
-  letter-spacing: 0.11em;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.085em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .map-label-settlement .map-label-zh {
-  color: rgba(214, 206, 184, 0.46);
-  font-size: 8px;
+  color: #d8caac;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .map-label-indigenous {
-  color: rgba(208, 190, 150, 0.45);
+  color: rgba(223, 207, 173, 0.82);
 }
 
 .map-label-indigenous .map-label-en {
-  color: rgba(208, 190, 150, 0.5);
-  font-size: 8.5px;
+  color: rgba(229, 213, 181, 0.86);
+  font-size: 11px;
   font-style: italic;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.1em;
+}
+
+/* Cross-Atlantic overview: smaller (still high-contrast) type so the real
+   islands/countries can carry labels without turning into a wall of text. */
+.map-shell.is-overview .map-label {
+  gap: 0;
+}
+
+.map-shell.is-overview .map-label-en {
+  font-size: 9px;
+  letter-spacing: 0.055em;
+}
+
+.map-shell.is-overview .map-label:not(.map-label-ocean):not(.map-label-settlement) .map-label-en {
+  max-width: 78px;
+  line-height: 1.04;
+  white-space: normal;
+}
+
+.map-shell.is-overview .map-label-zh {
+  font-size: 7.5px;
+  letter-spacing: 0.015em;
+}
+
+.map-shell.is-overview .map-label-ocean .map-label-en {
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
+.map-shell.is-overview .map-label-ocean .map-label-zh {
+  font-size: 7.5px;
+}
+
+.map-shell.is-overview .map-label-settlement {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 1px 5px 2px;
+}
+
+.map-shell.is-overview .map-label-settlement .map-label-en,
+.map-shell.is-overview .map-label-settlement .map-label-zh {
+  font-size: 7.5px;
+}
+
+.map-shell.is-overview .map-label-settlement .map-label-zh {
+  display: none;
+}
+
+.map-shell.is-overview .map-label[data-map-label='new-netherland']:not(.map-label-ocean):not(.map-label-settlement) .map-label-en {
+  max-width: none;
+  font-size: 8px;
+  letter-spacing: 0.01em;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+
+.map-shell.is-overview .map-label[data-map-label='new-netherland'] .map-label-zh {
+  display: none;
+}
+
+.map-shell.is-overview .key-place-label {
+  padding: 1px 4px;
+  font-size: 9px;
 }
 
 .key-place-marker {
@@ -2123,45 +2215,57 @@ kbd {
 
 .key-place-dot {
   display: block;
-  width: 13px;
-  height: 13px;
-  border: 1.7px solid #f1d296;
+  width: 7px;
+  height: 7px;
+  border: 1.15px solid rgba(237, 215, 173, 0.78);
   border-radius: 50%;
-  background: rgba(8, 28, 38, 0.9);
+  background: #0d2029;
   box-shadow:
-    0 0 0 1.5px rgba(6, 19, 27, 0.75),
-    0 2px 5px rgba(0, 0, 0, 0.35);
+    0 0 0 1px rgba(4, 15, 22, 0.82),
+    0 0 6px rgba(236, 204, 146, 0.24),
+    0 2px 4px rgba(0, 0, 0, 0.36);
   transition:
     background 0.15s ease,
     box-shadow 0.15s ease,
     border-color 0.15s ease;
 }
 
+.key-place-marker[data-priority='true'] .key-place-dot {
+  width: 9px;
+  height: 9px;
+  border-width: 1.35px;
+  border-color: rgba(243, 222, 182, 0.88);
+}
+
 .key-place-marker:hover .key-place-dot,
 .key-place-marker:focus-visible .key-place-dot {
-  border-color: #fff4dd;
-  background: #f0c781;
+  border-color: #fff3d5;
+  background: #b48a58;
   box-shadow:
-    0 0 0 1.5px rgba(6, 19, 27, 0.8),
-    0 0 0 5px rgba(241, 203, 136, 0.3);
+    0 0 0 1px rgba(4, 15, 22, 0.85),
+    0 0 0 4px rgba(241, 203, 136, 0.25),
+    0 0 11px rgba(241, 200, 133, 0.42);
 }
 
 .key-place-marker.is-active .key-place-dot {
-  border-color: #fff6e0;
-  background: #f4cf8c;
+  width: 11px;
+  height: 11px;
+  border-width: 1.55px;
+  border-color: #fff6e3;
+  background: #e9ba72;
   box-shadow:
-    0 0 0 1.5px rgba(6, 19, 27, 0.78),
-    0 0 0 4px rgba(242, 197, 122, 0.28),
-    0 0 14px rgba(240, 187, 98, 0.6);
+    0 0 0 1.5px rgba(5, 17, 24, 0.9),
+    0 0 0 4px rgba(242, 197, 122, 0.25),
+    0 0 15px rgba(242, 190, 104, 0.62);
 }
 
 .key-place-marker.is-selected .key-place-dot {
   border-color: #fffaf0;
-  background: #fff5df;
+  background: #fff2cc;
   box-shadow:
-    0 0 0 2px #0a2333,
-    0 0 0 5px rgba(255, 240, 212, 0.6),
-    0 0 16px rgba(255, 219, 159, 0.7);
+    0 0 0 1.5px rgba(5, 17, 24, 0.95),
+    0 0 0 5px rgba(255, 240, 212, 0.52),
+    0 0 18px rgba(255, 219, 159, 0.72);
 }
 
 .key-place-label {
@@ -2218,6 +2322,15 @@ kbd {
   background: rgba(26, 48, 58, 0.96);
   color: #fff4de;
   opacity: 1;
+}
+
+/* At the cross-Atlantic overview only the era's priority cities stay as
+   markers; secondary cities return as soon as the camera zooms in or one of
+   them has a window event (or is selected/focused). */
+.map-shell.is-low-zoom .key-place-marker[data-priority='false']:not(.is-active):not(.is-selected) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .map-shell.is-low-zoom .key-place-marker[data-priority='false'] .key-place-label {
@@ -2339,21 +2452,21 @@ kbd {
 
 .marker-count-badge {
   position: absolute;
-  top: -7px;
-  right: -8px;
+  top: -6px;
+  right: -7px;
   z-index: 20;
   display: grid;
   place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border: 1px solid rgba(255, 240, 210, 0.9);
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border: 1.1px solid #fff1d9;
   border-radius: 999px;
-  background: #102b37;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  color: #ffe6b3;
+  background: #a84d45;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.48);
+  color: #fff8e9;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   line-height: 1;
   pointer-events: none;

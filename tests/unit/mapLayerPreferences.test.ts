@@ -10,20 +10,20 @@ import {
 } from '../../src/lib/mapLayerPreferences';
 
 describe('persisted map layer preferences', () => {
-  it('defaults to all three visual layers on', () => {
-    expect(DEFAULT_MAP_LAYERS).toEqual({ territories: true, labels: true, modernBoundaries: true });
+  it('defaults to historical territories/labels on and the modern reference off', () => {
+    expect(DEFAULT_MAP_LAYERS).toEqual({ territories: true, labels: true, modernBoundaries: false });
     expect(parseMapLayerState(null)).toEqual(DEFAULT_MAP_LAYERS);
     expect(normalizeMapLayerState(null)).toEqual(DEFAULT_MAP_LAYERS);
   });
 
   it('toggles one layer without mutating the other choices', () => {
     const toggled = toggleMapLayer(DEFAULT_MAP_LAYERS, 'labels');
-    expect(toggled).toEqual({ territories: true, labels: false, modernBoundaries: true });
+    expect(toggled).toEqual({ territories: true, labels: false, modernBoundaries: false });
     expect(DEFAULT_MAP_LAYERS.labels).toBe(true);
     expect(toggleMapLayer(toggleMapLayer(toggled, 'territories'), 'modernBoundaries')).toEqual({
       territories: false,
       labels: false,
-      modernBoundaries: false,
+      modernBoundaries: true,
     });
   });
 
@@ -31,7 +31,7 @@ describe('persisted map layer preferences', () => {
     expect(parseMapLayerState('{"labels":false}')).toEqual({
       territories: true,
       labels: false,
-      modernBoundaries: true,
+      modernBoundaries: false,
     });
     expect(parseMapLayerState('{"territories":"no","modernBoundaries":false}')).toEqual({
       territories: true,

@@ -330,6 +330,7 @@ export function validateAtlasData(bundle) {
   }
   let territoryFeatures = 0;
   let territorySeedCount = 0;
+  let territoryVertexCount = 0;
   if (!territories || territories.type !== 'FeatureCollection' || !Array.isArray(territories.features)) {
     addError('territories.geojson must be a FeatureCollection');
   } else {
@@ -413,6 +414,15 @@ export function validateAtlasData(bundle) {
       ) {
         addError(`${label} fill_opacity must be between 0 and 1`);
       }
+      if (
+        properties.stroke_opacity !== undefined &&
+        (typeof properties.stroke_opacity !== 'number' ||
+          !Number.isFinite(properties.stroke_opacity) ||
+          properties.stroke_opacity < 0 ||
+          properties.stroke_opacity > 1)
+      ) {
+        addError(`${label} stroke_opacity must be between 0 and 1`);
+      }
       if (typeof properties.label_importance !== 'number' || !Number.isFinite(properties.label_importance)) {
         addError(`${label} has invalid label_importance`);
       }
@@ -445,6 +455,27 @@ export function validateAtlasData(bundle) {
           }
         }
       }
+      if (properties.label_candidates !== undefined) {
+        if (
+          !Array.isArray(properties.label_candidates) ||
+          properties.label_candidates.length === 0 ||
+          properties.label_candidates.some(
+            (point) =>
+              !Array.isArray(point) ||
+              point.length !== 2 ||
+              typeof point[0] !== 'number' ||
+              typeof point[1] !== 'number' ||
+              !Number.isFinite(point[0]) ||
+              !Number.isFinite(point[1]) ||
+              point[0] < -180 ||
+              point[0] > 180 ||
+              point[1] < -90 ||
+              point[1] > 90,
+          )
+        ) {
+          addError(`${label} has invalid label_candidates`);
+        }
+      }
       const geometry = feature.geometry;
       if (
         !geometry ||
@@ -452,7 +483,23 @@ export function validateAtlasData(bundle) {
         !Array.isArray(geometry.coordinates)
       ) {
         addError(`${label} must have Polygon or MultiPolygon geometry`);
+      } else {
+        const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+        let vertices = 0;
+        for (const polygon of polygons) {
+          if (!Array.isArray(polygon)) continue;
+          for (const ring of polygon) {
+            if (Array.isArray(ring)) vertices += ring.length;
+          }
+        }
+        territoryVertexCount += vertices;
+        if (vertices < 80) {
+          addError(`${label} geometry is too coarse for refined Natural Earth 50m seed (${vertices} vertices)`);
+        }
       }
+    }
+    if (territoryFeatures > 0 && territoryVertexCount < 50000) {
+      addError(`territories.geojson is too coarse overall (${territoryVertexCount} vertices; need dense 50m coastlines)`);
     }
     const uncovered = [];
     for (let year = 1600; year <= 2025; year += 1) {
@@ -485,7 +532,8 @@ export function validateAtlasData(bundle) {
     latest,
     countryFeatures: countries?.features?.length ?? 0,
     territoryFeatures,
-    territorySeedCount,
+  territorySeedCount,
+  territoryVertexCount,
     optionalFieldCoverage: {
       datePrecision: events.filter((event) => event?.date_precision !== undefined).length,
       subcategory: events.filter((event) => isNonEmptyString(event?.subcategory)).length,

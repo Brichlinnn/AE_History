@@ -1,6 +1,6 @@
 # 数据指南 · Data Governance Guide
 
-> 版本基线：2026-12-26（内容审计补强冻结后）  
+> 版本基线：2026-12-26（内容审计补强冻结后）
 > 适用：`data/events.json`、`data/places.json`、`data/key_places.json`、`data/territories.geojson`、`scripts/sources/*.mjs`
 > 本阶段只做数据治理、来源审查与 schema 兼容升级；不重写 UI，不批量添加事件。UI 只读取旧的基础字段，新增字段均为可选。
 
@@ -212,7 +212,9 @@ npm run build
 - 不把可选治理字段用于未完成的叙事回填；UI 目前仍只显示旧的基础字段，新增字段不改变现有界面或交互。
 - 事件内容补齐、历史疆域 polygon、来源核验分别列在下一批；不得以“填充更多内容”为由绕过本指南。
 
-## 11. 历史疆域示意、动态标签与地点年代字段（2026-12-26）
+## 11. 历史疆域示意、动态标签与地点年代字段（2026-12-26，第一版）
+
+> **已被 §12 取代的初版记录**：本节保留第一版（手工粗多边形、60 features、约 92 KB、虚线边界、低对比度标签）的设计过程和初版说明；当前交付的数量（61）、体积（约 10.17 MB）、几何来源（Natural Earth 1:50m 海岸线/州省轮廓裁剪合并）、配色/线型、标签和验证均以 §12 为准。
 
 ### 11.1 定位与来源状态
 
@@ -267,3 +269,49 @@ npm run build
 - 修改 `scripts/sources/territories.mjs` / `placeHistory.mjs` 后运行 `npm run data:build`，再 `npm run verify:data`、`npm run verify:data:governance`、`npm test`。产物是 `data/territories.geojson` 与 `data/places.json`；不要只手改生成 JSON。
 - `scripts/lib/validateData.mjs` 新增校验：place 可选字段的形状/日期/历史名称；territory 的必填字段、唯一 id、日期范围、颜色透明度、zoom 范围、label anchor、Wikipedia 线索 URL、`source_status:"seed"`、Polygon/MultiPolygon、1600–2025 每年至少一个 active feature；stats 新增 `territoryFeatures` / `territorySeedCount`。`tooling/validate-data.mjs` 的基础治理校验仍通过；它侧重事件和旧 key place，历史层 schema 以 `verify:data` 为准。
 - 数据量：60 features、约 92 KB（JSON 2 空格格式化后）；无大库/topojson、无外部瓦片/字体，启动不会拉取额外网络资源。标签与边界全部本地内联/离线。
+
+## 12. 历史地图 v2：真实海岸线派生的示意疆域、配色与标注（2026-12-26）
+
+### 12.1 为什么重建、来源与许可
+
+第一版（§11）由少量手写顶点组成，在 1756 欧洲视图中英国、爱尔兰、法国、低地、普鲁士、波兰-立陶宛、哈布斯堡等呈凸包/六边形拼块，邻国覆盖使虚线网格变成脏补丁。本轮只重建地图几何/底图/配色/标签/标记/图例与必要测试，不重写时间轴、自动聚焦、事件流等整体 UI。
+
+- **所有海岸线均来自真实矢量**：`data/countries.geojson` 已升级为 Natural Earth `ne_50m_admin_0_countries.geojson`（v5.1.2，242 个要素，3,083,490 字节，SHA-256 `3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb`），同时作为暖色陆地底层/海岸线与现代点线参考层数据源。
+- **美国州、加拿大省及各州界**：`scripts/sources/geodata/ne_50m_admin_1_states_provinces.geojson`（同版本，2,325,694 字节，SHA-256 `69a0e06e640b2d505858ae1cb63034e4677f3000b35a98e16312932b98c426b9`）。只使用其 USA（51 个州/特区）与 CAN 的省/地区轮廓，不引入外部在线数据。
+- 两份 Natural Earth 数据均属 **Public Domain**；取自 Fastly jsDelivr 镜像 `https://fastly.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/...`。运行时完全离线，不请求 CDN/瓦片/字体/API；这些源文件只供 `npm run data:build` 离线重建。
+- `scripts/sources/territoryDefinitions.json` 保存 61 个 feature 的 id、名称、年代、polity_type、父色系、重要度、min_zoom、source_url、source_status 等定义（由第一版定义迁移并保留）。`scripts/sources/territories.mjs` 现在**不再包含手写几何**，而是用 `polygon-clipping@0.15.7` 做 union/intersection/difference、用 `polylabel@2.0.1` 找最大陆块视觉中心；两者均为 `devDependencies`，仅构建数据时运行，不进入渲染进程，也不在时间轴/缩放时运行。`placeHistory.mjs` 的 16 个 key place 年代/历史名保持。
+
+### 12.2 几何生成（全部离线）
+
+1. `territories.mjs` 读取 50m `admin0`（来自 `data/countries.geojson`）与 `admin1`，按 `ADM0_A3` / `iso_3166_2` 建索引；对现代国家/州省 Polygon/MultiPolygon 做 union/intersection/difference；坐标四舍五入到 **1e-4 度**，丢掉极小残片并保留环。输出全部 MultiPolygon、全部 land-only（沿 50m 真实海岸线裁剪，北海/大西洋/地中海不会被涂成陆地）。
+2. British Isles：从 GBR 的 50m 轮廓按真实群岛分块分出 Great Britain 与 Ulster；`ireland-1600` = IRL + Ulster 真实 IRL/GBR 海岸合并；大不列颠、联合王国 1801/1922、Irish Free State、Ireland 1937 由真实轮廓 union/difference。Scotland 与 England/Wales 由 Great Britain 轮廓与手绘的苏格兰-英格兰边界裁剪线求交/差，海岸线保持真实，只有内部边界是近似。1649–1659 另有 `england-commonwealth` 与 `british-colonies-1607`（排除 NY/NJ/DE，避免与 New Netherland 同期大面积重叠）；1664–1775 `british-colonies` 才含 NY/NJ/DE。
+3. 北美：`new-france` = 现代加拿大 + 美国 WI/MI/IL/IN/OH/MN/IA/MO/AR/LA 州界；`british-colonies-1607` / `british-colonies` = 新英格兰+中大西洋+南方真实州界组合（早期排除 NY/NJ/DE）；`new-netherland` = NY/NJ/DE；`new-spain` = 墨西哥 + CA/NV/UT/AZ/NM/CO/TX；Florida 州界用于 Spanish/British Florida；`indigenous-regions` 为 US 大平原州界的低透明重叠示意。美国 1776/1783/1803/1819/1848 与 Union/Confederacy 逐阶段由真实州界并集；加拿大/英属北美/Dominion of Canada/Canada 使用 50m 加拿大轮廓。
+4. 欧洲/周边：France、Spain、Portugal、Netherlands、Sweden、Denmark/Norway、DEU、AUT、HUN、CZE、SVK、SVN、HRV、BIH、POL、LTU、BLR、UKR、LVA、EST、IND、PAK、BGD、RUS、TUR、MEX 等均来自 50m 国家轮廓（按区域过滤海外属岛；不改变真实的欧洲本土海岸线）。`poland-lithuania` 合并 POL/LTU/BLR/UKR/LVA/EST；`habsburg-monarchy`/`austrian-empire`/`austria-hungary` 合并 AUT/HUN/CZE/SVK/SVN/HRV/BIH；`denmark-norway` 合并丹麦与挪威本土轮廓；`west-germany`/`east-germany` 由现代 DEU 轮廓与近似德国内部边界裁剪线求交/差；其余阶段沿用对应现代国家轮廓作骨架。
+5. **规模/质量**：最终 `data/territories.geojson` 为 **61 features / 10,166,401 字节（约 10.17 MB）/ 120,624 个坐标顶点**，远未达到 25MB 上限，且是地图里唯一较大的数据增量。最小 feature 也有 186 个顶点（Portugal），`new-france` 12,296、`canada-dominion` 11,573、`united-states-1848` 2,459、`poland-lithuania` 1,092、`habsburg-monarchy` 784、`france-1600` 603、`scotland-1600` 595、`spain-1600` 444、`england-commonwealth` 312、`ireland-1600` 303。用公开的 polygon-clipping 对 1600/1654/1700/1756/1776/1801/1861/1922/1991/2025 逐年检查，除 `indigenous-regions` 的低透明重叠示意外，**任意两个 active feature 的交集面积均 <0.03 平方度（无输出）**；同一时期边界不再出现大面积重叠。
+6. **不再是精确历史边界**：海岸线是现代 50m 海岸线，历史上岸线变化（围海/填海）、战争占领、朝贡/声索、小邦、殖民地内部边界、省份边界等没有复原。用现代国家/州省轮廓组合来近似历史政权的做法是示意（如 Prussia/德意志诸阶段用现代德国、Habsburg 用奥地利+匈牙利+捷克+斯洛伐克+斯洛文尼亚+克罗地亚+波黑、Poland-Lithuania 含波兰+立陶宛+白俄罗斯+乌克兰+拉脱维亚+爱沙尼亚、Russia 各阶段用现代俄罗斯轮廓、New France 用加拿大+部分美国州等）。所有 feature 仍必须 `source_status:"seed"`；`source_url` 仅是英文 Wikipedia 线索，不因几何变精细而升级为 verified。
+
+### 12.3 schema 增量与锚点
+
+除 §11.2 的必填字段外，当前所有 feature 还包含：
+
+| 字段 | 类型 | 用途 / 规则 |
+| --- | --- | --- |
+| `stroke_opacity` | 可选 number 0..1 | 历史边界线透明度；普通政权 0.48，原住民重叠示意 0.10。MapLibre `line-opacity` 读该字段；`validateData` 若存在则校验范围。 |
+| `label_candidates` | 可选 `[lng,lat][]` | 最大陆块内部 14–18 个分散备用锚点（primary 在前，含四向极值）；前端碰撞失败时按序尝试。validator 校验每个点是合法经纬度。 |
+| `label_lng` / `label_lat` | 原有 | 视觉中心：一般为 `polylabel(最大 polygon)`；New France = `[-79.5,46.2]`、British North America / Canada = `[-100,55]`、New Spain = `[-102,24]` 等区域内人工锚点，避免大领土主标签跑到高纬北缘/外围。所有锚点都在其多边形内（生成时 point-in-polygon 校验）。 |
+
+`label_candidates` 让标签可在本政权真实陆地内避让城市/事件药丸与其它标签，不再把整张英国标签放到西南海面；其余属性、配色 key（仅生成器内部）不进入输出。`data/territories.geojson` 与 `data/countries.geojson` 均在打包白名单中，启动时**只读取/解析一次**；年份切换只调用 `selectActiveTerritories` 按年份与 min/max zoom 过滤已解析的 features 并 `setFilter` id 列表，**不会每帧重新解析 GeoJSON**。GeoJSON 体积 10.17 MB 是允许的高质量海岸线成本，标签锚点和聚类哈希都是 JS 常量/预计算。
+
+### 12.4 渲染、配色与层级（`AtlasMap.tsx` / `styles.css` / `Legend.tsx`）
+
+- **海陆**：MapLibre background `#091826`（深海军蓝）+ CSS `.map-vignette` 中心微亮/边缘压暗的极淡径向层次；`countries-fill` 是常驻暖石板陆底色 `#2b3837`、`fill-opacity:1`（任何年份、任何历史图层开关都可见）；本地经纬网 line-opacity 0.065。现代参考边界 `countries-outline` 为可选细点线，默认 **不可见**、`line-opacity:0.055`、`line-dasharray:[1.1,3.4]`，不再随历史层开关改变透明度，不抢历史边界。
+- **历史图层**：`territories-fill` paint 使用 feature `fill_color` + `fill_opacity`；`territories-outline` 使用 feature `stroke_color` + `stroke_opacity`，**细实线**（无 `line-dasharray`），line-width 随 zoom `0.5→0.9→1.4`（zoom1.5/4/8）。色调：英国/UK `#b8584e/#ee9d8a`（陶土红），法国 `#42649d`（靛蓝），西班牙 `#ae873e`（赭金），Habsburg `#c09a48`（琥珀），普鲁士/德国 `#58798c`（钢灰蓝），荷兰 `#c98748`（暖沙橙），波兰-立陶宛 `#946c9c`（玫瑰紫），瑞典 `#4b8b9a`（钢青），丹麦-挪威 `#789eab`（冰蓝灰），奥斯曼 `#4f9278`（青绿），早期英属殖民地/加拿大 `#7e9784`，Indigenous `#8e8262` 仅 0.03 填充/0.10 描边。填充透明度 0.20–0.27（原住民例外）。相邻主要政权无大面积重叠；低透明原住民为大平原重叠示意，不作为精确边界。
+- **图例/开关**：三开关默认 `territories:true, labels:true, modernBoundaries:false`；现代参考在 Legend hint 中注明“默认关闭；开启后仅作为极淡细点线现代国界参考”，图例脚注“历史疆域为简化示意（seed，来源待核），非精确边界；现代参考默认关闭。”；底图署名更新为 `Natural Earth 1:50m · Public Domain`。localStorage key 仍 `uk-us-history-atlas.map-layers.v1`，存档中旧用户曾开启的现代参考值仍会按其保存值恢复（不强制覆盖用户设置）；新/无存档默认关。
+- **城市/事件**：普通 city dot 7px 深色核心、小号象牙边；priority 9px；当前窗口有事件 `is-active` 11px 暖金；选中更亮。计数徽章由旧青底金圈改为 14px 深珊瑚红底+浅象牙描边+白字，贴主 marker 右上。关键地点事件仍合并为一个主 marker，不再额外 event dot；London 在 1756 截图是单一金色点+一个红色 `1` 徽章+右侧“伦敦”标签。非优先级城市在 `is-low-zoom`（<4.5）且非 active/selected 时 CSS 隐藏（DOM/ARIA/计数仍在，放大到 4.5+、聚焦 zoom7、active 或 selected 恢复）；标签无事件缓存问题。
+- **标签**：`.map-label-en` 为亮象牙/浅金衬线大写 12px（overview 9px）600 字重、字距、2px 深色描边/光晕；`.map-label-zh` 暖象牙 10px（overview 7.5px）；海洋淡蓝灰斜体、较低 contrast；聚落为深色半透明药丸、有细边与圆角，和政权标签区分；`NEW NETHERLAND` overview 使用 8px 英文单行（中文不显示）避免被纽约/Boston 标记挡住，PLYMOUTH/DUBLIN overview 只显示英文药丸。长政权名 overview `max-width:78px` 自动折行（NEW / NETHERLAND 等），regional 12px 不折行。运行时 `selectMapLabels` 按 `label_importance` 降序；collision 矩形现在只针对 key marker 的**可见 dot / 可见 label 药丸**、event marker、focus pulse、UI overlay、其他已接受标签，并要求完整在 viewport 内；不再用 28px 透明点击热区挡住标签。每 label 先尝试 primary 再尝试 `label_candidates`（按距中心近到远），全部失败才隐藏并在 `data-collision` / `data-collision-attempts` 留原因；`data-anchor-index` 记录最终锚点序号。标签 `z-index:2`、`pointer-events:none`，低于 key marker dot≥5/event6/脉冲10；高 zoom max_zoom=6.5 自动隐藏政权标签；海洋/聚落 base label 也 max_zoom≈6.2。旧的重复 `BASE_MAP_LABELS.new-amsterdam` 已移除，改由合并后的关键地点标签“新阿姆斯特丹”负责；Dublin 药丸 `active_to` 为 1921-12-31，让 1922+ Irish Free State/Ireland 标签不被它挤掉。
+
+### 12.5 验证与已知限制
+
+- `scripts/lib/validateData.mjs` 在 §11 的全部 schema 校验上加：`stroke_opacity` 范围、`label_candidates` 点合法性、每个 territory feature 至少 80 顶点、全库至少 50,000 顶点（当前 `stats.territoryVertexCount=120624`，`territoryFeatures=61`、`territorySeedCount=61`；`countryFeatures=242`）。`npm run verify:data` / `verify:data:governance` 必须为 0；`npm run data:build` 重建输出 61 features 与这些 stats；packaged `verify` 读 countries=242。
+- 单元测试新增“dense Natural Earth 50m coastlines instead of coarse hand-drawn blocks”：总顶点 >100,000，England/Scotland/Ireland/France/Spain/Dutch/Habsburg/Poland 各 >200，New France >5,000，British Colonies >500，England 多部件且候选锚点 >5。历史地图/图层偏好/数据测试相应更新到 61 / 242 / default modern off / 移除 base new-amsterdam。E2E 1654 检查 14 个可见标签、New Netherland 可见、`british-colonies-1607` active、New Amsterdam 仍由关键地点标签呈现、现代边界默认关、无 visible 重叠；1756 由 probe 截图/全目标标签清单实测（见 `docs/ACCEPTANCE.md` §20）。
+- 仍为示意 seed；现代 50m 海岸线不能充当 1600s 精确岸线；历史内部边界主要用现代国家/州省边界裁并，部分政权为现代继承国轮廓近似；原住民大平原为低透明重叠；选编略去许多小邦/战争占领/殖民地内部边界；标签字位和 DOM 碰撞是近似，低 zoom 会隐藏部分次要标签，动画途中仅靠 z-index。运行时仅读入一次 10.17MB GeoJSON，启动/滑动性能实测见 ACCEPTANCE §20；不需要在线 glyph/字体。

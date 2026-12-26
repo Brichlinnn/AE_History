@@ -494,6 +494,26 @@
 3. 仅 16 个 key place 有 founded_year 主要元数据，其余 121 个 place 的 founded_year/active_to 为 null/空数组；historical_names 目前实质只有 New York 新阿姆斯特丹（1624–1664）。Plymouth/Dublin 只是动态聚落标签，无 key-place 点击/事件列表。旧 key_places.json untouched；events/schema 未改。
 4. 其余既有 schedule/handled 周期、15km marker 合并/地点面板差异、未签名 exe、未推送/未重打 Tag/Release、进程级离线验证等沿用 §16.5/§17.5/§18.4；本次没有新增外部字体/瓦片/glyph/网络 API。
 
+## 历史地图视觉质量重构（v2）· 2026-12-26
+
+### 本轮改动
+- **告别粗块**：`countries.geojson` 升级 Natural Earth 1:50m（242 要素，3,083,490 bytes）；新增 dev-only 50m admin1（美国 51 州/特区 + 加拿大省，2,325,694 bytes）；`territoryDefinitions.json` 保留 61 个政权定义。`territories.mjs` 用 `polygon-clipping@0.15.7` / `polylabel@2.0.1` 对真实海岸线/州省轮廓离线 union/clip/dissolve，输出 **61 features / 10,166,401 bytes（约10.17MB）/ 120,624 顶点**，最小 feature 186 顶点（Portugal）；海岸线 land-only，英国/爱尔兰/法国/低地/西班牙/普鲁士/波兰-立陶宛/哈布斯堡/丹麦-挪威/瑞典等均不再是手绘凸包。1654 `england-commonwealth`、1664 前独立的 `british-colonies-1607`（排除 NY/NJ/DE）保留以避免同期 New Netherland 重叠；美国各阶段由真实州界分组。除低透明原住民 overlay 外，对 10 个检查年 active 对求交无 >0.03 平方度重叠。
+- **配色/线型**：海 `#091826`+微径向层次；常驻暖石板陆底 `#2b3837`（不再暗蓝灰/暗黑）；英文/中文标签亮象牙/暖金+深色描边，海洋斜体淡蓝，聚落改深色药丸；英国陶土红/法国靛蓝/西班牙赭金/哈布斯堡琥珀/普鲁士钢灰蓝/荷兰暖沙橙/波兰-立陶宛玫瑰紫/瑞典钢青/丹麦挪威冰蓝灰/奥斯曼青绿/早期殖民地与原住民低饱和土色/灰绿；fill .20–.27、stroke .48，**细实线无虚线**；原住民 .03/.10。现代参考边界 `countries-outline` 改为默认关闭的极淡点线（opacity .055）；三开关持久化不变。
+- **标签与标记**：primary 锚点是本政权最大真实多边形视觉中心（大范围 New France/Canada/New Spain 用区域内锚点），同陆地预计算 14–18 个备用锚点；运行时按重要性逐点尝试并避开**实际可见 dot/key-label pill/event marker/pulse/UI/既有标签**且完整在 viewport 内；高 zoom >6.5 隐藏政权标签；overview 紧排/长名称折行、`NEW NETHERLAND` 单行英文；移除了重复的 base NEW AMSTERDAM pill（关键地点标签“新阿姆斯特丹”保留），Dublin 药丸 1922+ 让位。城市普通 dot 7px、priority 9px、active 11px 暖金，计数徽章改 14px 深珊瑚红+白字；London 单一金色点+一个 badge+“伦敦”标签，无双点/浅色空心圈。低缩放 CSS 折叠非优先级非 active/selected 城市（DOM/ARIA/计数仍在；放大/聚焦恢复）。
+- **明确保留**：不改事件/地点/历史名称数据，不改自动聚焦、闪烁、同日 fitBounds、三态暂停、15km 合并、事件流、筛选、搜索、详情、整体 UI；`Base NEW AMSTERDAM` 移除是标签避免重复（数据/关键地点历史名仍 New Amsterdam）。1756 Europe 截图由现有 UK view→zoom out→轻拖居中生成，不新增 preset。
+
+### 验证与产物
+- 日志 `_tooling/historymap-v2-release-logs`：lint 0；`npm test` 0（Vitest **12 文件 / 93 用例**，Playwright **25 用例，2.7m**）；build 0（Vite 3.76s；JS 1,055.89 kB/gzip300.24；CSS133.07 kB/gzip23.66）；dist:win 0；data:build/verify:data/verify:data:governance/typecheck 0；`territoryFeatures=61, territorySeedCount=61, territoryVertexCount=120624, countryFeatures=242`。此前一次空历史快照 evaluate context flake 单测重跑通过，最终全量 25/25。
+- 目视/probe：1756 欧洲居中 15 标签（全部目标政权+PT/PL/RU/Otto；overlaps0）；1654 默认14 标签/UK10；1776 12；1801 11；1861 11；1922 10；1991/2025 10；各检查年 overlaps0 / console errors none；实际截图 `docs/screenshots/10-history-1700-refined.png`、`11-history-1654-atlantic.png`、`12-history-1654-uk.png`、`13-history-1756-europe.png`、`14-history-1776.png`、`15-history-1861.png`、`01-default-1700.png`。1700/1654 等见 README。
+- 性能：dev 冷启动 **2,398ms**；24 次跨年 seek median **3.6ms**/p95 **4.5ms**/max **7.3ms**；zoom-in 271.7ms（含260ms动画）。打包冒烟从头到 map ready：已安装 **2,706ms**（含脚本400ms等待），portable 5,020ms（electron-builder 自解压开销）；数据只启动解析一次。详见 `_tooling/historymap-v2-perf.json`、`_tooling/historymap-v2-release-logs/probe-final.log`。
+- 最终产物：Setup 89,619,920 bytes 20:05:52 SHA-256 `1fa7cf052b3df8315a1bb8589f14cd1edc9c117066dfb4f3e6d7d4f121c0ce53`；portable 89,196,077 bytes 20:05:53 SHA-256 `c9d2f404a27c036e7ef8b0a42917095e7cd43e4ae2d48e40a327c5910ed13c72`；安装 exe 210,221,568 bytes 20:05:48 SHA-256 `c4e3a0f960b5e8312cb3255fe6ec9e9452127252c0d476fcf720a9b784a58703`（= win-unpacked）；SHA256SUMS 已刷新；Setup `/S` 覆盖安装0；verify:packaged unpacked/installed 0（373/137/16/242，errors0）。
+- 断网 CDP 冒烟 v2：已安装/portable 均0，1654 14 labels/overlaps0/ukOverlaps0/modernInitial off→on→off/reload 三开关全 off、0 labels、errors0、nonlocal0、guard0、packaged true、child exited；`packaged-pause-smoke` 与 `packaged-focus-smoke` 对最终安装/portable 仍通过（自动恢复/冻结/再继续/三态/关闭开关无回归；初始 keyPlaceCount11）。结果 `_tooling/installed-historymap-v2-smoke.json`、`_tooling/portable-historymap-v2-smoke.json`、`*-v2-pause-smoke.json`、`*-v2-focus-smoke.json`。
+
+### 已知限制
+1. 仍是示意 seed：真实 50m 现代海岸线与现代国家/州省轮廓组合，不是 1600s 精确岸线/历史边界；Prussia/Germany、Habsburg、Poland-Lithuania、Russia、北美殖民地等为现代轮廓近似，未覆盖小邦、战争占领、殖民地内部边界等；source_url 仅 Wikipedia 线索。
+2. 1756 欧洲居中视图是既有 UK view→zoom-out→拖动的结果，不是新预设。低 zoom 折叠非优先级城市且可能隐藏次要标签；`NEW NETHERLAND` 总览只显示英文，PLYMOUTH/DUBLIN 总览只英文；1922+ Dublin 不显示；`NEW AMSTERDAM` 只由关键地点中文标签显示；DOM 矩形碰撞为近似，动画中只保证 marker/脉冲 z-index 更高。
+3. portable 首启约5s 为 electron-builder 自解压开销；安装版与 dev <3s。数据增至10.17MB（原始 50m admin1 2.33MB 只作仓库 dev 源；polygon-clipping/polylabel 只 dev build）。事件、地点与旧交互限制未变；未推送/未重打 Tag/Release、未签名 exe、离线验证为进程级。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

@@ -11,7 +11,7 @@ export const MAP_LAYER_KEYS: MapLayerKey[] = ['territories', 'labels', 'modernBo
 export const DEFAULT_MAP_LAYERS: MapLayerState = {
   territories: true,
   labels: true,
-  modernBoundaries: true,
+  modernBoundaries: false,
 };
 
 export const MAP_LAYER_STORAGE_KEY = 'uk-us-history-atlas.map-layers.v1';

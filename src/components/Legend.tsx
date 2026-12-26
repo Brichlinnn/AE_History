@@ -31,7 +31,7 @@ const LAYER_OPTIONS: Array<{
   {
     key: 'modernBoundaries',
     label: '现代参考边界',
-    hint: 'Natural Earth 现代国界参考；开启历史疆域时淡化',
+    hint: '默认关闭；开启后仅作为极淡细点线现代国界参考',
     swatch: 'modern',
     testId: 'map-layer-modern-boundaries',
   },
@@ -99,7 +99,7 @@ export function Legend({ mapLayers, onToggleMapLayer }: LegendProps): JSX.Elemen
             </div>
           </div>
           <div className="legend-source">
-            <span>底图：Natural Earth 1:110m · Public Domain</span>
+        <span>底图：Natural Earth 1:50m · Public Domain</span>
             <span>事件来源：Wikipedia 条目链接（来源待核）</span>
           </div>
           <div className="legend-layer-section">
@@ -122,7 +122,7 @@ export function Legend({ mapLayers, onToggleMapLayer }: LegendProps): JSX.Elemen
               ))}
             </div>
             <p className="legend-layer-note" data-testid="legend-territory-note">
-              历史疆域为简化 GeoJSON 示意（seed，来源待核），非精确边界；同一政权分阶段显示。
+              历史疆域为简化示意（seed，来源待核），非精确边界；现代参考默认关闭。
             </p>
           </div>
         </div>

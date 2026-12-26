@@ -4,7 +4,7 @@
 
 当前仓库 `main`：**v0.1.0 + 内容审计补强 + 数据治理/schema + 事件地点聚焦**（2026-12-26，尚未重新发布） · [v0.1.0 发布说明](docs/releases/v0.1.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.1.0)
 
-> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **373 条事件**，并加入事件流筛选、主题检索、三视角切换、数据治理 schema、事件地点聚焦（自动恢复循环、同日分组、地图接管、主标记合并与三态暂停所有权）以及 1600–2025 简化历史疆域/动态周边标注/关键地点年代过滤等。本地 `release/` 已重新打包（2026-12-26 19:21）并覆盖本机安装，新的 Release 尚未上传。
+> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **373 条事件**，并加入事件流筛选、主题检索、三视角切换、数据治理 schema、事件地点聚焦（自动恢复循环、同日分组、地图接管、主标记合并与三态暂停所有权）以及 1600–2025 的 Natural Earth 50m 海岸线派生历史疆域/高对比动态标签/关键地点年代过滤/低缩放城市折叠等。本地 `release/` 已重新打包（2026-12-26 20:05）并覆盖本机安装，新的 Release 尚未上传。
 
 ![默认界面：1700 年窗口、北大西洋离线地图与关键地点](docs/screenshots/01-default-1700.png)
 
@@ -15,7 +15,7 @@
 | [AngloAmericanHistoryAtlas-Setup.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
 | [AngloAmericanHistoryAtlas-portable.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
 
-安装包与便携版由 GitHub Release 提供（当前已上传的是 343 条事件的旧 v0.1.0 构建）；最新本地构建的大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) §10，v0.1.0 发布基线见 §2。
+安装包与便携版由 GitHub Release 提供（当前已上传的是 343 条事件的旧 v0.1.0 构建）；最新本地构建的大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) §20，v0.1.0 发布基线见 §2。
 
 ### 界面预览
 
@@ -26,6 +26,8 @@
 | ![London 地点面板](docs/screenshots/05-place-london.png) | ![关于对话框](docs/screenshots/07-about.png) |
 
 更多截图：[搜索下拉](docs/screenshots/06-search.png) · [1776 事件详情](docs/screenshots/03-event-detail.png) · [事件流“只看美国”筛选](docs/screenshots/09-stream-filters.png) · [数据加载失败页](docs/screenshots/08-load-failure.png)。截图由实际运行的 Electron 窗口生成（Windows，1480×940 初始尺寸，1.5× 像素密度）。
+
+历史地图视觉验收（v2，实际窗口）：[1756 欧洲居中（15 个目标标签）](docs/screenshots/13-history-1756-europe.png) · [1654 跨大西洋](docs/screenshots/11-history-1654-atlantic.png) · [1654 英国放大](docs/screenshots/12-history-1654-uk.png) · [1776](docs/screenshots/14-history-1776.png) · [1861](docs/screenshots/15-history-1861.png) · [1700 默认](docs/screenshots/10-history-1700-refined.png)。
 
 ## 快速使用
 
@@ -45,16 +47,16 @@
 
 ## 功能
 
-- **离线地图**：MapLibre GL JS 4.7.1 渲染内置 Natural Earth 1:110m 国家边界 GeoJSON；美国与英国高亮；支持平移、缩放、重置视图，以及**英国 / 美国 / 跨大西洋**三种视角切换；无远程瓦片/样式/字体/雪碧图。
+- **离线地图**：MapLibre GL JS 4.7.1 渲染内置 Natural Earth **1:50m** 国家/海岸线 GeoJSON（242 要素）；深海军蓝海洋（`#091826`）与暖石板色陆地底（`#2b3837`）形成清楚陆海层次，历史政权半透明色系叠在暖色陆地之上。不再对 USA/GBR 做现代高亮；现代国界改为可选极淡细点线（默认关闭，线透明度 0.055）。支持平移、缩放、重置视图及**英国 / 美国 / 跨大西洋**三种视角切换；无远程瓦片/样式/字体/雪碧图。
 - **时间轴**：1600-01-01 至 2025-12-31；播放/暂停；0.25 / 1 / 4 年每秒；年/月/日粒度（365 / 30 / 1 天窗口）；13 个预设年份（1600、1707、1776、1801、1815、1861、1865、1914、1939、1945、1963、2001、2025）；范围滑块与键盘跳转。预设年份跳转时恢复年粒度；若闰年的 365 天窗口会漏掉当年首条事件（如 1600 的 12 月 31 日东印度公司特许状），会落到该年第一条有日期事件，确保每个预设年至少有一条可点击事件。
 - **暂停冻结与窗口过滤**：当前窗口始终显示为「当前窗口：YYYY-MM-DD 至 YYYY-MM-DD」；暂停后时间不再推进；地图、左侧事件流和地点“当前窗口”视图都只使用与当前窗口相交的事件（`date_start..date_end` 含首尾）。
 - **事件自动聚焦循环（`聚焦` 开关，默认开启）**：自动播放推进到下一条未处理事件的 `date_start` 时，时间轴暂停该日并打开当日重要度最高的事件档案；完成飞行 → 两次闪烁 → 停留后自动恢复播放，继续到下一组。1× 为 **1000 ms 飞行 + 350 ms × 2 闪烁 + 600 ms 停留 = 2300 ms**；每段随倍速缩放并 clamp：0.25× 为 1500/350/800（合计 3000 ms），4× 为 250/120/200（合计 690 ms）。同一自然日的事件按整组保留：闪烁作用于每条事件归属的地图主标记（关键地点事件只有关键地点主标记，非 key 事件为其独立/聚合事件标记），主档案只按重要度选一条。**单事件**用城市级 flyTo（zoom 7）；**同日多城市**用 fitBounds（padding 100 px、maxZoom 8.5、最小跨度 0.08°）纳入全部坐标，坐标相同/极近（<0.03°）时回退为城市级 flyTo（zoom 8），跨大西洋宽范围组使用固定的大西洋总览 fitBounds。
 - **聚焦期间的相机接管**：仅在自动聚焦的飞行与闪烁阶段禁用地图拖拽/滚轮/双击/触摸缩放等交互并清除拖拽惯性，地图缩放与视角按钮同时变灰；进入停留阶段立即恢复，提前取消或关闭开关也立即释放并中止当前镜头动画。手动点击事件、关键地点、搜索跳转不启用这层独占锁，保持原有交互。时间轴显式区分三态：**播放中 / 事件聚焦暂停中 · 即将继续 / 已手动暂停 · 当前事件锁定**。在 playing 按空格/暂停键直接进入 userPaused 并冻结窗口；在 autoFocusPaused 按空格/暂停键是“锁定暂停”——取消自动恢复与剩余强调、保持当前时间/事件/视角、不跳下一事件；只有 userPaused 下再按空格/点击播放才恢复，并从下一个未处理事件继续（当前事件组触发时已写入 `handledEventIds`，不会重复）。暂停按钮在 autoFocusPaused 显示 Pause 图标与“锁定暂停”文案，只有 userPaused 显示 Play 图标；状态文案、空格提示与 About 快捷键说明均按三态更新，userPaused 显示“再按空格 / 播放继续”。关闭开关时 playing 保持播放、autoFocusPaused 取消计划并保持暂停，之后手动播放不再自动聚焦。`lastFocusedEventId` 为该组主事件；手动拖动/预设/箭头步进/搜索跳转以及到终点后重新播放会开始新的去重周期。开关为会话级。
 - **地图主标记合并与定位**：事件优先按 `place_id` 归属关键地点；不在关键地点但距关键地点 **≤15 km**（可配置）的事件也吸附到关键地点并按其坐标渲染。关键地点事件不再额外画独立事件点，而由常驻关键地点主标记的 `is-selected` 高亮、圆点/标签脉冲和右上角事件数角标表示。非关键地点事件保留独立事件点（单个 marker offset 为 0，位于真实经纬度）；同一非关键 place 同一自然日的多条事件合成一个带角标的聚合主标记，点击打开该地点事件列表。所有事件/关键地点 marker 都通过 `maplibregl.Marker.setLngLat` 投影；坐标非法时事件回退 place 坐标，仍非法则跳过并记 warning。脉冲动画只作用于子元素（`.event-marker-pulse` 或 `.key-place-dot/.key-place-label`），不在 MapLibre Marker 根节点上写 `transform`，因此 flyTo/fitBounds/切换事件时不会漂移到左上角。合并只影响地图层：左侧事件流、筛选、搜索、详情和既有地点面板仍按每条事件/原 place_id 工作。
 - **事件圆点与事件流**：非关键地点的独立事件圆点按国别着色（UK 珊瑚红、US 青绿、英美共有金色、其他灰色），大小按重要度 1–5 变化；左侧按重要度降序列出当前窗口的 UK/US/BOTH 事件，并可按**国家、类别、重要度**组合筛选（筛选只作用于事件流，不改地图或地点面板）；点击条目地图平滑移动到地点并打开详情。
-- **关键地点（按年代生效）**：数据仍内置 16 个关键地点（任务要求的 12 个，加 Oxford、Cambridge、Jamestown、Gettysburg），**每个至少 5 条事件**；当前窗口内有事件的地点高亮并显示合并事件数角标（含 15km 内吸附事件）。`places.json` 新增可选 `founded_year` / `active_from` / `active_to` / `historical_names`：1654 只显示当时已建立的 London、Edinburgh、Boston、New York（标签为“新阿姆斯特丹”）、Jamestown 等，Chicago、Los Angeles、San Francisco、Washington D.C.、Philadelphia、Gettysburg 等到其年代才出现；搜索、地点面板和事件列表仍保留全部 16 个地点/事件。点击标记/搜索结果显示该地点事件，默认「全部时间」，按时间升序，可切到「当前窗口」；空窗口显示空状态。低缩放重叠时优先/活跃/选中的 marker 位于上层。
-- **历史疆域与年代快照**：`territories.geojson` 内有 **60 个手工简化的示意多边形**（约 92 KB，1600–2025 逐年有快照），覆盖英格兰/苏格兰/爱尔兰（1654 为英格兰联邦/苏格兰/爱尔兰分离示意，1660 王政复辟）、大不列颠、联合王国、法国、西班牙、葡萄牙、荷兰共和国/荷兰、瑞典、丹麦-挪威、普鲁士/德意志帝国/德国（含冷战时西德/东德示意）、奥地利/奥匈帝国、俄罗斯/苏联/俄罗斯、奥斯曼/土耳其、英属印度/印度/巴基斯坦，以及北美的新法兰西、新尼德兰、英属北美殖民地、新西班牙/佛罗里达、墨西哥、加拿大自治领/加拿大、美国扩张各阶段、Union/Confederacy、原住民区域示意。全部 `source_status:"seed"`，来源是英文 Wikipedia 线索；低饱和低透明度、细虚线，不是精确边界。现代 Natural Earth 国界在历史层开启时淡化为参考；可在图例中独立关闭历史疆域/周边标注/现代参考边界，状态持久化。点击多边形显示名称、起止年、`seed/示意` 与“查看来源提示”，不会打开或替换事件详情。
-- **动态周边标注**：按当前年份与缩放显示低对比度中英文标签，如 1654 的 ENGLAND、SCOTLAND、IRELAND、NEW FRANCE、NEW NETHERLAND、BRITISH COLONIES、NEW SPAIN、SPANISH FLORIDA、INDIGENOUS PEOPLES、NEW AMSTERDAM、PLYMOUTH、DUBLIN；1776 的 UNITED STATES / GREAT BRITAIN / BRITISH NORTH AMERICA；1801 的 UNITED KINGDOM；1861 的 UNION / CONFEDERACY；1922 的 IRISH FREE STATE / DOMINION OF CANADA；1991/2025 的 RUSSIA、GERMANY、CANADA、IRELAND 等（部分周边标签需放大后出现）。跨大西洋视图以主要政权与海洋为主；放大英国/北美东海岸后阈值较低的周边政权出现。DOM 标签用简单矩形碰撞避开事件/关键地点 marker、脉冲和可见标签，`pointer-events:none` 且层级永远低于 marker/脉冲，不依赖在线字体或 glyph。没有 snapshot 的年份显示“该年份暂无疆域快照，仅显示现代参考底图”（正常数据 1600–2025 已全覆盖，此提示由空数据测试夹具验证）。
+- **关键地点（按年代生效、低缩放折叠）**：数据仍内置 16 个关键地点（任务要求的 12 个，加 Oxford、Cambridge、Jamestown、Gettysburg），**每个至少 5 条事件**。`places.json` 可选 `founded_year` / `active_from` / `active_to` / `historical_names`：1654 只显示已建立的 London、Edinburgh、Manchester、Liverpool、Bristol、Oxford、Cambridge、Boston、New York（历史显示名“新阿姆斯特丹”）、Jamestown，未来城市不渲染。跨大西洋低缩放只保留各年代优先级城市（1654/1700 为 London、Edinburgh、Boston、New York、Jamestown；有当前窗口事件、被选中或放大到 4.5 级后，其余已成立城市恢复）；普通城市是 7px 深色小圆，优先级 9px，窗口有事件时 11px 暖金高亮并显示紧凑红色数字徽章。`New York` 的历史名由合并后的关键地点标签显示，不再另画重复的 `NEW AMSTERDAM` DOM pill。搜索/地点面板/事件流/详情仍全量 16 地点/373 事件，15km 吸附和单一主 marker 不变。
+- **精致化历史疆域（Natural Earth 50m 派生）**：`territories.geojson` 为 **61 个示意 feature / 10,166,401 字节（约 10.17 MB）/ 120,624 顶点**，1600–2025 逐年有快照；沿海岸线采用真实 Natural Earth **1:50m** 国家/美国州界/加拿大省界多边形做 union/clip/dissolve，不再手写十几顶点凸包。英格兰/苏格兰/爱尔兰由真实 GBR/IRL 轮廓裁出（1654 为英格兰联邦/苏格兰/爱尔兰分离示意，1660 王政复辟）；美国 1776/1783/1803/1819/1848、Union/Confederacy 按真实州界组合；New France、British Colonies、New Netherland、New Spain、British India 等由真实国家/州省轮廓合并；大不列颠、法国、西班牙、葡萄牙、荷兰共和国、瑞典、丹麦-挪威、普鲁士/德意志诸阶段、波兰-立陶宛、哈布斯堡、俄罗斯诸阶段、奥斯曼等均为真实 1:50m 海岸线。全部 `source_status:"seed"`，Wikipedia 只是线索、不是精确边界；但几何已不是粗糙拼块。政权配色：英国陶土红、法国靛蓝、西班牙赭金、哈布斯堡琥珀、普鲁士钢灰蓝、荷兰暖沙橙、波兰-立陶宛玫瑰紫、瑞典钢青、丹麦-挪威冰蓝灰、奥斯曼青绿、早期殖民地/原住民低饱和土色/灰绿；填充 0.20–0.27，原住民重叠示意仅 0.03。历史边界是细实线（约 0.5–1.4px 随 zoom，无满屏虚线），同一时期主要政权间无意的大面积重叠为 0（重叠检查阈值 0.03 平方度；原住民低透明示意除外）。现代参考默认关闭且仅极淡点线；三个图层开关（历史疆域/周边标注/现代参考边界）仍持久化。点击多边形显示名称、起止年、`示意 / source_status=seed / 非精确边界` 与来源提示。
+- **清晰动态标注**：中英文政权标签为暖象牙/浅金高对比字色 + 深色 2px 级描边/光晕，海洋为淡蓝灰斜体，早期聚落为深色半透明药丸（与政权标签区分）。跨大西洋低缩放使用紧凑字号并允许长名称折行，标签锚点取本政权 1:50m 多边形最大陆块的视觉中心/polylabel，并预计算同陆地内 14–18 个分散备用锚点；运行时按重要性降序、逐一尝试不压住可见标记/城市药丸/UI/其他标签且完全在视口内的候选。高缩放（>6.5）政权标签隐藏，把视野让给城市与事件。**1654 默认跨大西洋视图**可见 14 个政权/海洋/聚落标签：ENGLAND、SCOTLAND、IRELAND、NEW FRANCE、NEW NETHERLAND、BRITISH COLONIES、NEW SPAIN、SPANISH FLORIDA、INDIGENOUS PEOPLES、NORTH ATLANTIC OCEAN、CARIBBEAN SEA、GULF OF MEXICO、PLYMOUTH、DUBLIN，同时关键地点标签“新阿姆斯特丹”标在 New York；不显示现代 UNITED KINGDOM/UNITED STATES/CANADA 等。**1756 欧洲居中视图**（UK view 后缩小一级并平移到欧洲）可见全部 15 个目标标签：GREAT BRITAIN、IRELAND、FRANCE、SPAIN、PORTUGAL、DUTCH REPUBLIC、SWEDEN、DENMARK–NORWAY、PRUSSIA、HABSBURG MONARCHY、POLAND–LITHUANIA、RUSSIAN EMPIRE、OTTOMAN EMPIRE、PLYMOUTH、DUBLIN，实测标签与 marker 重叠 0。1776/1801/1861/1922/1991/2025 快照仍按年份切换。无 snapshot 的年份显示“该年份暂无疆域快照，仅显示现代参考底图”（正常数据覆盖 1600–2025；空数据 E2E 夹具验证）。
 - **搜索**：按地点中英文名/别名、事件中英文标题搜索，另支持“光荣革命 / 工业革命 / 美国内战 / 二战 / 民权运动 / 冷战 / 反恐”等通称别名定位具体事件；结果分组、键盘 ↑/↓/Enter 导航、无结果提示；事件结果会跳转并暂停到事件日期。
 - **右侧详情面板**：中英文标题、日期与持续天数、地点与坐标、类别、重要度、中文摘要、来源条目、状态标签（演示数据 / 已核验）、外部来源链接（经白名单与系统浏览器打开）。
 - **空状态/异常保护**：事件流空状态及建议年份；数据加载失败页与重试；地图渲染错误覆盖层与重试；React ErrorBoundary；全局错误/未处理 Promise 拒绝写日志；`render-process-gone` 崩溃提示并可重启。
@@ -84,14 +86,15 @@
 | 类别 | 10（全部有事件） |
 | 有日期的起始范围 | 1600-12-31 至 2025-11-04 |
 | `seed` / `verified` | 373 / 0 |
-| Natural Earth 要素 | 177 |
+| Natural Earth 1:50m 要素 | 242（3,083,490 字节） |
+| 历史疆域示意要素 | 61（10,166,401 字节，120,624 顶点） |
 
 五个数据文件由主进程按白名单读取，渲染进程只能通过 `window.historyAtlas.readData(fileName)` 访问：
 
 - `data/events.json`：事件数组，必填基础字段（`id`、`place_id`、`lat`、`lon`、`country`、`title_zh`、`title_en`、`summary_zh`、`category`、`importance`、`source_url`、`source_title`、`source_status`、`date_start`、`date_end`）之外，新增**可选、向后兼容**的治理字段：`date_precision`、`subcategory`、`context_zh`、`significance_zh`、`key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`。当前 373 条全部生成默认值：`date_precision:"day"`、`source_publisher:"Wikipedia"`、`verified_at:null`，其余叙事/分类字段为 `null` 或空数组，待人工编辑；旧格式缺失这些字段仍可加载。
 - `data/places.json`、`data/key_places.json`：地名录与关键地点列表（`active_from` / `active_to` 当前均为 `null`）。
-- `data/countries.geojson`：Natural Earth v5.1.2 原始低分辨率国界（Public Domain，SHA-256 记录于数据来源文档）。
-- `data/territories.geojson`：空 FeatureCollection，预留给未来历史疆域图层。
+- `data/countries.geojson`：Natural Earth v5.1.2 **1:50m** 国家边界（Public Domain，242 要素，3,083,490 字节，SHA-256 `3e458fc0…fdeb`）；作为暖色陆地底图/海岸线，并供可选现代点线参考层使用。
+- `data/territories.geojson`：61 个由 1:50m 海岸线/真实州省边界派生的历史疆域示意（10,166,401 字节；全部 `source_status:"seed"`）；字段与生成流程见 [data/README](data/README.md) 和 [DATA_GUIDE §12](docs/DATA_GUIDE.md)。启动时读入一次，时间轴每帧仅按年份/zoom 过滤已解析的 feature ids，不重新解析 GeoJSON；标签碰撞也用预计算锚点，不请求在线字体/glyph。
 
 数据生成、核验与局限见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) 与 [`data/README.md`](data/README.md)。
 
@@ -142,17 +145,17 @@ npm run verify:packaged  # 用 Playwright 对 release/win-unpacked 内打包后�
 
 ### 测试概览
 
-- **Vitest**：时间窗口与日期边界、事件相交/排序/地点过滤、事件流三维筛选、中英文/别名/去重音搜索与主题别名、373 条数据底线与缺陷检测、preload 数据加载器、主进程数据白名单/外链白名单/日志轮转、React ErrorBoundary 恢复页、事件聚焦的飞行/闪烁/停留/自动恢复 schedule、倍速 clamp、自然日分组、handledEventIds 去重循环、fitBounds 跨度/maxZoom、同坐标 flyTo 回退与大西洋总览、标记层坐标校验/回退/跳过、15km 关键地点吸附、主标记合并与同日同城聚合、播放三态（playing/autoFocusPaused/userPaused）转移、autoFocusStart/Resume 守门、锁定→手动恢复 handled 去重、历史疆域按年份/缩放过滤、标签时代名称映射、founded_year 关键地点年代过滤、历史名称回退、图层偏好持久化。
-- **Playwright + Electron**：离线加载与 16 个关键地点、无网络请求与 CSP、播放/暂停/速度/粒度/方向键/滑块端点、事件流排序/筛选与详情、稀疏年份跳回年粒度、主题别名搜索、三视角切换与跨大西洋复位、About 背景阅读与来源外链 IPC、数据加载失败与重试、`window.onerror`/`unhandledrejection`/`render-process-gone` 重启路径、第二实例聚焦、事件聚焦自动恢复循环/手动取消/关闭开关/相机锁与释放/同日 flyTo/fitBounds；新增 autoFocusPaused 下空格/按钮锁定后冻结超过旧恢复期限、明确提示/暂停图标/快捷键语义、再按空格才继续并命中下一未处理事件、同一 task 连续 2/3 次 Space 稳定、playing 中 Space 直接用户暂停不触发后续聚焦，以及 Nottingham 真坐标脉冲不落左上角、London 单一主标记与角标、连续快速切换无残留闪烁；新增 1654 早期政权/早期城市与无现代标签、1776/1801/1861/1922/1991/2025 快照切换、英国/美国放大标签不遮挡 marker、点击疆域示意提示、图层开关 localStorage 持久化、空疆域提示；另验证打包后的 exe。
+- **Vitest（12 文件 / 93 用例）**：时间窗口与日期边界、事件相交/排序/地点过滤、事件流三维筛选、中英文/别名/去重音搜索与主题别名、373 条数据底线与缺陷检测、preload 数据加载器、主进程数据白名单/外链白名单/日志轮转、React ErrorBoundary 恢复页、事件聚焦的飞行/闪烁/停留/自动恢复 schedule、倍速 clamp、自然日分组、handledEventIds 去重循环、fitBounds 跨度/maxZoom、同坐标 flyTo 回退与大西洋总览、标记层坐标校验/回退/跳过、15km 关键地点吸附、主标记合并与同日同城聚合、播放三态（playing/autoFocusPaused/userPaused）转移、autoFocusStart/Resume 守门、锁定→手动恢复 handled 去重、历史疆域按年份/缩放过滤、标签时代名称映射、founded_year 关键地点年代过滤、历史名称回退、图层偏好持久化、**Natural Earth 50m 高密度几何回归（61 features / 120,624 顶点；总顶点 >100,000，关键政权各 >200–5,000 顶点、多部件）**。
+- **Playwright + Electron**：离线加载与 16 个关键地点、无网络请求与 CSP、播放/暂停/速度/粒度/方向键/滑块端点、事件流排序/筛选与详情、稀疏年份跳回年粒度、主题别名搜索、三视角切换与跨大西洋复位、About 背景阅读与来源外链 IPC、数据加载失败与重试、`window.onerror`/`unhandledrejection`/`render-process-gone` 重启路径、第二实例聚焦、事件聚焦自动恢复循环/手动取消/关闭开关/相机锁与释放/同日 flyTo/fitBounds；新增 autoFocusPaused 下空格/按钮锁定后冻结超过旧恢复期限、明确提示/暂停图标/快捷键语义、再按空格才继续并命中下一未处理事件、同一 task 连续 2/3 次 Space 稳定、playing 中 Space 直接用户暂停不触发后续聚焦，以及 Nottingham 真坐标脉冲不落左上角、London 单一主标记与角标、连续快速切换无残留闪烁；新增 1654 早期政权/早期城市与无现代标签、1776/1801/1861/1922/1991/2025 快照切换、点击疆域示意提示、图层开关 localStorage 持久化、空疆域提示；本轮更新/新增：1654 14 个可见标签与 `NEW NETHERLAND`、`british-colonies-1607`、现代边界默认关；只对可见 dot/城市药丸检查重叠且全部年份 0 重叠；1776/1861 UK/US 放大标签；English-only overview 聚落药丸与折行。最终 **25 E2E（21 atlas +4 resilience）** 全过；另验证打包后的 exe 及断网 CDP 冒烟。
 
 ## 已知局限
 
 - 历史事件为 `seed` 演示数据（来源待核）；详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。界面和文档均明确标注。
 - 数据治理、来源优先级、核验与禁止编造规则见 [`docs/DATA_GUIDE.md`](docs/DATA_GUIDE.md)。当前 `verified=0`；新可选字段已存在但绝大多数为 `null`/空数组，不能视为已填充的背景、意义、人物或关联。
-- 底图只含 Natural Earth 低分辨率现代国界、本地经纬网和手工简化的历史疆域示意；不含道路、河流、地形瓦片或经考证的精确历史边界。历史疆域与动态标签均为 `seed` 示意（非精确边界、非已核验史实），选编的是英美/北大西洋视角下的主要政权，遗漏小邦、殖民地内部边界、战争占领细节与全球去殖民进程的许多局部；来源仅为英文 Wikipedia 线索。
+- 海岸线为 Natural Earth 1:50m 的现代海岸线（不是 1600s 测绘岸线，存在围海/填海等现代差异）；不含道路、河流、地形瓦片或经考证的精确历史边界。历史疆域与动态标签仍为 `seed` 示意（非精确边界、非已核验史实）：英格兰/苏格兰/爱尔兰、北美殖民地/州、印度/巴基斯坦等由真实 1:50m 轮廓按现代行政单元组合，内部历史边界与年代归属仍是示意（例如普鲁士用现代德国轮廓近似，哈布斯堡=奥地利+匈牙利+捷克+斯洛伐克+斯洛文尼亚+克罗地亚+波黑，波兰-立陶宛=波兰+立陶宛+白俄罗斯+乌克兰+拉脱维亚+爱沙尼亚，俄国各阶段沿用现代俄罗斯轮廓，各美洲殖民地/州是选编）。不覆盖所有小邦、战争占领细节、殖民地内部边界与全球去殖民进程的许多局部；来源仅为英文 Wikipedia 线索。
 - 搜索范围为地点名/别名、事件中英文标题与少量主题通称别名（不检索摘要正文）；地点面板默认全部时间，当前窗口可切换。
-- 历史疆域按当前窗口起始年份以日历年快照近似（字段日期是说示意边界，不是精确到日）；`source_status` 全部为 seed，界面/图例/弹窗已注明示意与来源待核。标签锚点为了避让 marker 可偏离领土中心，低缩放时只保留主要政权/海洋，放大后才显示更多周边政权；标签为 DOM 文字并用简单矩形碰撞，动画途中只在 moveend/zoomend/resize 重算碰撞。
-- 16 个关键地点中 `Plymouth`、`Dublin` 并不是 key_place 数据记录：1654 的显示由低对比度动态聚落标签满足，它们没有关键地点按钮/事件列表。所有 16 个 key place 仍存在，只是地图主标记按 founded_year/active_from 年代隐藏或在 1624–1664 显示 New Amsterdam；搜索、地点面板与事件流不按年代过滤。
+- 历史疆域按当前窗口起始年份以日历年快照近似（字段日期是说示意边界，不是精确到日）；全部 `source_status:"seed"`。标签锚点取所在陆块视觉中心/polylabel；为避免与城市、事件 marker/药丸重叠，同领土内 14–18 个备用锚点会在运行时轮换选用，跨大西洋低缩放时把字号/长名称折行压缩，仍有部分低重要度周边标签会被隐藏，放大或平移后出现；`NEW NETHERLAND` 在总览会英文单行显示，`PLYMOUTH`/`DUBLIN` 药丸在总览只显示英文。DOM 标签的矩形碰撞在 moveend/zoomend/resize/数据变更时重算，动画途中靠 z-index 保证 marker/脉冲在上层；没有 glyph PBF/在线字体。高缩放（>6.5）隐藏政权标签以突出城市。1654 的 `NEW AMSTERDAM` 由合并关键地点 marker 的中文“新阿姆斯特丹”标签显示；旧的重复 base pill 已移除。
+- 16 个关键地点中 `Plymouth`、`Dublin` 并不是 key_place 数据记录：1654 的显示由动态聚落药丸满足（Dublin 药丸只在 1600–1921 显示，让位于 1922+ Irish Free State/Ireland 标签；Plymouth 一直可显示），它们没有关键地点按钮/事件列表。所有 16 个 key place 的 DOM/数据仍存在，主标记按 founded_year/active_from 年代决定是否渲染；低缩放用 CSS 折叠非优先级已成立城市（仍保留 DOM/ARIA/窗口事件计数，放大到 4.5 或聚焦/选中/有窗口事件时恢复），不影响搜索、地点面板、事件流、详情或自动聚焦闪烁（聚焦飞往 zoom 7 时城市可见）。New York 在 1624–1664 显示“新阿姆斯特丹”。
 - 365 天窗口按首尾均含计算：闰年起始窗口（如 1776-01-01）结束于 12-30；默认 1700-01-01 结束于 12-31。窗口结束日在 2025-12-31 处截断并显示实际天数。
 - 安装包未做商业代码签名，Windows SmartScreen 可能显示“未知发布者”；这不影响按用户离线安装与运行。
 

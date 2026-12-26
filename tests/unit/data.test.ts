@@ -57,9 +57,9 @@ describe('bundled atlas dataset', () => {
     for (const count of Object.values(result.stats.keyPlaceEventCounts) as number[]) expect(count).toBeGreaterThanOrEqual(5);
     expect(result.stats.seedCount).toBe(373);
     expect(result.stats.verifiedCount).toBe(0);
-    expect(result.stats.countryFeatures).toBe(177);
-    expect(result.stats.territoryFeatures).toBe(60);
-    expect(result.stats.territorySeedCount).toBe(60);
+    expect(result.stats.countryFeatures).toBe(242);
+    expect(result.stats.territoryFeatures).toBe(61);
+    expect(result.stats.territorySeedCount).toBe(61);
   });
 
   it('keeps every topic alias pointing at a real bundled event', () => {

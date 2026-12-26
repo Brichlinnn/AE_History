@@ -1,310 +1,416 @@
 /**
- * Hand-authored, strongly simplified historical territories for the offline
- * atlas. Shapes are schematic teaching aids, not surveyed borders. Every
- * feature is seed data with a public source hint; no network is needed to draw.
+ * High-quality but deliberately schematic historical territories.
+ *
+ * Geometry is built offline from bundled Natural Earth 1:50m country/state
+ * polygons (public domain). Modern shapes are unioned/dissolved into rough
+ * historical polities, clipped to real coastlines and lightly rounded. These
+ * are still illustrative seed polygons, never surveyed historical borders.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import polygonClipping from 'polygon-clipping';
+import polylabelModule from 'polylabel';
 
-const COLORS = {
-  british: { fill: '#b27d70', stroke: '#e0b39f' },
-  britishOverseas: { fill: '#879b8e', stroke: '#bdd0bd' },
-  french: { fill: '#7089a4', stroke: '#afc4d8' },
-  spanish: { fill: '#b19461', stroke: '#dfc793' },
-  dutch: { fill: '#b1845c', stroke: '#dfbb91' },
-  portuguese: { fill: '#7f9b78', stroke: '#b5ceb0' },
-  swedish: { fill: '#8495a9', stroke: '#b8c8da' },
-  danish: { fill: '#8c9ba0', stroke: '#bfd0d1' },
-  german: { fill: '#8e899b', stroke: '#c0b9ca' },
-  austrian: { fill: '#a18f75', stroke: '#d5c4a7' },
-  russian: { fill: '#957882', stroke: '#cdb1b7' },
-  ottoman: { fill: '#8b967a', stroke: '#bcc7a8' },
-  american: { fill: '#608f91', stroke: '#a9cdd0' },
-  confederate: { fill: '#9d7c7d', stroke: '#d3b0ae' },
-  indigenous: { fill: '#a28e6e', stroke: '#d7c5a4' },
-  southAsia: { fill: '#95926f', stroke: '#cfc99e' },
+const polylabel = polylabelModule.default ?? polylabelModule;
+const sourceDir = path.dirname(fileURLToPath(import.meta.url));
+const readJson = (name) => JSON.parse(fs.readFileSync(path.join(sourceDir, name), 'utf8'));
+const definitions = readJson('territoryDefinitions.json');
+const admin0 = JSON.parse(fs.readFileSync(path.join(sourceDir, '../../data/countries.geojson'), 'utf8'));
+const admin1 = readJson('geodata/ne_50m_admin_1_states_provinces.geojson');
+
+const asMulti = (geometry) => ({
+  type: 'MultiPolygon',
+  coordinates: geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates,
+});
+const fromPolygons = (polygons) => ({ type: 'MultiPolygon', coordinates: polygons });
+const bboxOfPolygon = (polygon) => {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of polygon[0]) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return [minX, minY, maxX, maxY];
+};
+const filterComponents = (multi, predicate) =>
+  fromPolygons(multi.coordinates.filter((polygon) => predicate(bboxOfPolygon(polygon))));
+const inBox = (bbox, [minX, minY, maxX, maxY]) =>
+  bbox[2] >= minX && bbox[0] <= maxX && bbox[3] >= minY && bbox[1] <= maxY;
+
+const admin0ByCode = new Map(
+  admin0.features.map((feature) => [feature.properties.ADM0_A3, asMulti(feature.geometry)]),
+);
+const admin1ByIso = new Map(
+  admin1.features.filter((feature) => feature.properties.iso_3166_2).map((feature) => [feature.properties.iso_3166_2, asMulti(feature.geometry)]),
+);
+const country = (code) => {
+  const geometry = admin0ByCode.get(code);
+  if (!geometry) throw new Error(`Natural Earth 50m country missing: ${code}`);
+  return geometry;
+};
+const countryIn = (code, box) => filterComponents(country(code), (bbox) => inBox(bbox, box));
+const states = (codes) => {
+  const missing = codes.filter((code) => !admin1ByIso.has(code));
+  if (missing.length) throw new Error(`Natural Earth 50m admin1 missing: ${missing.join(', ')}`);
+  return union([...codes.map((code) => admin1ByIso.get(code))]);
+};
+const union = (geometries) => {
+  const polygons = geometries.flatMap((geometry) => geometry.coordinates);
+  if (polygons.length === 0) throw new Error('Cannot union empty geometry');
+  if (polygons.length === 1) return fromPolygons(polygons);
+  return fromPolygons(polygonClipping.union(polygons[0], ...polygons.slice(1)));
+};
+const intersection = (a, b) => fromPolygons(polygonClipping.intersection(a.coordinates, b.coordinates));
+const difference = (a, b) => fromPolygons(polygonClipping.difference(a.coordinates, b.coordinates));
+// ── British Isles: separate the real Great Britain and Ulster coast polygons.
+const uk = country('GBR');
+const inUlster = (bbox) => bbox[0] > -8.9 && bbox[2] < -5.2 && bbox[1] > 53.7 && bbox[3] < 55.7;
+const northernIreland = filterComponents(uk, inUlster);
+const greatBritain = filterComponents(uk, (bbox) => !inUlster(bbox));
+const scotlandClip = fromPolygons([[[
+  [-16, 54.55], [-4.7, 54.55], [-3.8, 54.8], [-3.2, 54.88], [-2.8, 55.06],
+  [-2.45, 55.23], [-2.18, 55.42], [-2.0, 55.64], [-1.88, 55.79], [-1.0, 55.92],
+  [0, 56.15], [2, 56.6], [4, 62], [-16, 62], [-16, 54.55],
+]]]);
+const scotland = intersection(greatBritain, scotlandClip);
+const englandWales = difference(greatBritain, scotland);
+const irelandIsland = union([country('IRL'), northernIreland]);
+const irelandRepublic = country('IRL');
+
+// ── State-based unions for North America (all use 1:50m admin1 shapes).
+const COLONIES = ['US-ME', 'US-NH', 'US-MA', 'US-RI', 'US-CT', 'US-NY', 'US-NJ', 'US-PA', 'US-DE', 'US-MD', 'US-VA', 'US-WV', 'US-NC', 'US-SC', 'US-GA'];
+const DUTCH_STATES = ['US-NY', 'US-NJ', 'US-DE'];
+const BRITISH_EARLY_STATES = COLONIES.filter((code) => !DUTCH_STATES.includes(code));
+const BRITISH_LATE_STATES = COLONIES;
+const US_1783_EXTRA = ['US-OH', 'US-IN', 'US-IL', 'US-MI', 'US-WI', 'US-KY', 'US-TN'];
+const US_1803_EXTRA = ['US-LA', 'US-AR', 'US-MO', 'US-IA', 'US-MN', 'US-ND', 'US-SD', 'US-NE', 'US-KS', 'US-OK', 'US-CO', 'US-WY', 'US-MT'];
+const US_1819_EXTRA = ['US-FL', 'US-MS', 'US-AL'];
+const LOWER_48 = admin1.features
+  .filter((feature) => feature.properties.iso_3166_2?.startsWith('US-'))
+  .map((feature) => feature.properties.iso_3166_2)
+  .filter((code) => !['US-AK', 'US-HI'].includes(code));
+const CONFEDERATE = ['US-TX', 'US-AR', 'US-LA', 'US-MS', 'US-AL', 'US-GA', 'US-FL', 'US-SC', 'US-NC', 'US-VA', 'US-TN'];
+const UNION_STATES = LOWER_48.filter((code) => !CONFEDERATE.includes(code));
+const US_1776 = states(COLONIES);
+const US_1783 = states([...COLONIES, ...US_1783_EXTRA]);
+const US_1803 = states([...COLONIES, ...US_1783_EXTRA, ...US_1803_EXTRA]);
+const US_1819 = states([...COLONIES, ...US_1783_EXTRA, ...US_1803_EXTRA, ...US_1819_EXTRA]);
+const US_1848 = states(LOWER_48);
+const UNION_GEOMETRY = states(UNION_STATES);
+const CONFEDERATE_GEOMETRY = states(CONFEDERATE);
+const US_1865 = states(LOWER_48);
+const NEW_FRANCE_STATES = ['US-WI', 'US-MI', 'US-IL', 'US-IN', 'US-OH', 'US-MN', 'US-IA', 'US-MO', 'US-AR', 'US-LA'];
+const NEW_SPAIN_STATES = ['US-CA', 'US-NV', 'US-UT', 'US-AZ', 'US-NM', 'US-CO', 'US-TX'];
+const INDIGENOUS_STATES = ['US-MT', 'US-ND', 'US-SD', 'US-WY', 'US-NE', 'US-KS', 'US-OK', 'US-IA', 'US-MN'];
+const canada = country('CAN');
+const mexico = country('MEX');
+const florida = states(['US-FL']);
+const newFrance = union([canada, states(NEW_FRANCE_STATES)]);
+const newSpain = union([mexico, states(NEW_SPAIN_STATES)]);
+const indigenous = states(INDIGENOUS_STATES);
+
+// ── Europe and surrounding powers, based on real modern coastlines.
+const france = countryIn('FRA', [-10, 41, 10, 52.5]);
+const spain = countryIn('ESP', [-11, 35, 5, 44.5]);
+const portugal = countryIn('PRT', [-10, 36, -6, 43]);
+const netherlands = countryIn('NLD', [3, 50, 8, 54]);
+const sweden = countryIn('SWE', [10, 55, 25, 70]);
+const denmark = countryIn('DNK', [7, 54, 16, 58.5]);
+const norway = countryIn('NOR', [4, 57, 32, 72]);
+const prussia = country('DEU');
+const germanEmpire = country('DEU');
+const germany1919 = country('DEU');
+const germany1991 = country('DEU');
+const germanyClipWest = fromPolygons([[[
+  [5.5, 55.5], [10.65, 55.3], [10.75, 53.8], [10.25, 53.0], [10.1, 52.0], [10.5, 51.0],
+  [10.0, 50.4], [12.0, 50.25], [12.4, 49.0], [13.8, 48.5], [13.8, 46], [5.5, 46], [5.5, 55.5],
+]]]);
+const westGermany = intersection(germanyClipWest, prussia);
+const eastGermany = difference(prussia, westGermany);
+const habsburg = union(['AUT', 'HUN', 'CZE', 'SVK', 'SVN', 'HRV', 'BIH'].map(country));
+const austria = country('AUT');
+const russia = country('RUS');
+const ottoman = country('TUR');
+const turkey = country('TUR');
+const polandLithuania = union(['POL', 'LTU', 'BLR', 'UKR', 'LVA', 'EST'].map(country));
+const britishIndia = union(['IND', 'PAK', 'BGD'].map(country));
+const india = country('IND');
+const pakistan = country('PAK');
+
+const geometries = {
+  'england-1600': englandWales,
+  'england-commonwealth': englandWales,
+  'england-restoration': englandWales,
+  'scotland-1600': scotland,
+  'ireland-1600': irelandIsland,
+  'great-britain-1707': greatBritain,
+  'united-kingdom-1801': union([greatBritain, irelandIsland]),
+  'united-kingdom-1922': union([greatBritain, northernIreland]),
+  'irish-free-state': irelandRepublic,
+  'ireland-1937': irelandRepublic,
+  'france-1600': france,
+  'spain-1600': spain,
+  'portugal-1600': portugal,
+  'dutch-republic': netherlands,
+  'batavian-republic': netherlands,
+  'kingdom-holland': netherlands,
+  'netherlands-1813': netherlands,
+  'sweden-1600': sweden,
+  'denmark-norway': union([denmark, norway]),
+  'denmark-1814': denmark,
+  'prussia-1701': prussia,
+  'german-empire': germanEmpire,
+  'germany-1919': germany1919,
+  'west-germany': westGermany,
+  'east-germany': eastGermany,
+  'germany-1991': germany1991,
+  'habsburg-monarchy': habsburg,
+  'austrian-empire': habsburg,
+  'austria-hungary': habsburg,
+  'austria-1919': austria,
+  'russian-tsardom': russia,
+  'russian-empire': russia,
+  'soviet-union': russia,
+  'russia-1991': russia,
+  'ottoman-empire': ottoman,
+  'turkey-1923': turkey,
+  'poland-lithuania': polandLithuania,
+  'british-india': britishIndia,
+  'india-1947': india,
+  'pakistan-1947': pakistan,
+  'new-france': newFrance,
+  'new-netherland': states(DUTCH_STATES),
+  'british-colonies': states(BRITISH_LATE_STATES),
+  'british-colonies-1607': states(BRITISH_EARLY_STATES),
+  'indigenous-regions': indigenous,
+  'new-spain': newSpain,
+  'spanish-florida-early': florida,
+  'british-florida': florida,
+  'spanish-florida-late': florida,
+  'mexico-1821': mexico,
+  'british-north-america': canada,
+  'canada-dominion': canada,
+  'canada-1982': canada,
+  'united-states-1776': US_1776,
+  'united-states-1783': US_1783,
+  'united-states-1803': US_1803,
+  'united-states-1819': US_1819,
+  'united-states-1848': US_1848,
+  'union-states': UNION_GEOMETRY,
+  'confederate-states': CONFEDERATE_GEOMETRY,
+  'united-states-1865': US_1865,
 };
 
-function ring(points) {
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (first[0] === last[0] && first[1] === last[1]) return points;
-  return [...points, first];
+// 1649–1663 British colonies exclude Dutch NY/NJ/DE; add a separate early
+// feature so the two layers never paint the same large area.
+const earlyBritish = definitions.find((definition) => definition.id === 'british-colonies');
+if (!earlyBritish) throw new Error('british-colonies definition missing');
+const definitionsWithEarly = definitions.map((definition) =>
+  definition.id === 'british-colonies'
+    ? { ...definition, active_from: '1664-01-01' }
+    : definition,
+).concat({ ...earlyBritish, id: 'british-colonies-1607', active_from: '1607-01-01', active_to: '1663-12-31' });
+
+// ── Colour families: distinct low-saturation fills with same-family strokes.
+const STYLES = {
+  british: { fill: '#b8584e', stroke: '#ee9d8a', opacity: 0.27 },
+  britishOverseas: { fill: '#7e9784', stroke: '#bfd5bd', opacity: 0.20 },
+  french: { fill: '#42649d', stroke: '#99b5e0', opacity: 0.27 },
+  spanish: { fill: '#ae873e', stroke: '#efd28b', opacity: 0.25 },
+  dutch: { fill: '#c98748', stroke: '#f0c28c', opacity: 0.27 },
+  portuguese: { fill: '#6f9a78', stroke: '#b7d9b7', opacity: 0.23 },
+  swedish: { fill: '#4b8b9a', stroke: '#9dcbd5', opacity: 0.24 },
+  danish: { fill: '#789eab', stroke: '#b9dce1', opacity: 0.22 },
+  german: { fill: '#58798c', stroke: '#a9c3d3', opacity: 0.25 },
+  austrian: { fill: '#c09a48', stroke: '#efd28e', opacity: 0.24 },
+  russian: { fill: '#8d6273', stroke: '#d1a8b3', opacity: 0.22 },
+  ottoman: { fill: '#4f9278', stroke: '#9bceb5', opacity: 0.23 },
+  american: { fill: '#3e8184', stroke: '#8ec4c5', opacity: 0.26 },
+  confederate: { fill: '#9e6b67', stroke: '#ddb1a7', opacity: 0.25 },
+  polish: { fill: '#946c9c', stroke: '#d6b3e0', opacity: 0.25 },
+  independent: { fill: '#8d9b77', stroke: '#c6d1ac', opacity: 0.20 },
+  indigenous: { fill: '#8e8262', stroke: '#c8b991', opacity: 0.03 },
+};
+const colorKey = (id) => {
+  if (/^(england|scotland|great-britain|united-kingdom)/.test(id)) return 'british';
+  if (/^(ireland-1937|irish-free-state)/.test(id)) return 'independent';
+  if (/^(ireland-1600|scotland|british-colonies|british-north-america|canada-|british-india)/.test(id)) return 'britishOverseas';
+  if (id === 'new-france' || id === 'france-1600') return 'french';
+  if (/^(new-spain|spanish-florida|new-spain|mexico-1821|spain-1600)/.test(id)) return 'spanish';
+  if (/^(new-netherland|dutch-republic|batavian-republic|kingdom-holland|netherlands-1813)/.test(id)) return 'dutch';
+  if (/^(portugal-1600)/.test(id)) return 'portuguese';
+  if (/^(sweden-1600)/.test(id)) return 'swedish';
+  if (/^(denmark-norway|denmark-1814)/.test(id)) return 'danish';
+  if (/^(prussia-|german-empire|germany-|west-germany|east-germany)/.test(id)) return 'german';
+  if (/^(habsburg-|austrian-|austria-hungary|austria-1919)/.test(id)) return 'austrian';
+  if (/^(russian-|soviet-union|russia-1991)/.test(id)) return 'russian';
+  if (/^(ottoman-empire|turkey-1923)/.test(id)) return 'ottoman';
+  if (id === 'poland-lithuania') return 'polish';
+  if (id === 'united-states-1865' || /^united-states-/.test(id) || id === 'union-states') return 'american';
+  if (id === 'confederate-states') return 'confederate';
+  if (/^(india-1947|pakistan-1947)/.test(id)) return 'independent';
+  return 'indigenous';
+};
+
+const ringArea = (ring) => {
+  let area = 0;
+  for (let index = 0; index < ring.length - 1; index += 1) {
+    area += ring[index][0] * ring[index + 1][1] - ring[index + 1][0] * ring[index][1];
+  }
+  return Math.abs(area / 2);
+};
+const polygonArea = (polygon) => Math.abs(ringArea(polygon[0])) - polygon.slice(1).reduce((sum, ring) => sum + ringArea(ring), 0);
+const largestPolygon = (multi) => multi.coordinates.reduce((best, polygon) => (polygonArea(polygon) > polygonArea(best) ? polygon : best));
+const pointInRing = (point, ring) => {
+  let inside = false;
+  const [x, y] = point;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+const pointInPolygon = (point, polygon) =>
+  pointInRing(point, polygon[0]) && !polygon.slice(1).some((hole) => pointInRing(point, hole));
+
+const roundCoord = (value) => Math.round(value * 10000) / 10000;
+function cleanGeometry(multi) {
+  const polygons = [];
+  for (const polygon of multi.coordinates) {
+    const rings = [];
+    for (const ring of polygon) {
+      const rounded = [];
+      for (const [x, y] of ring) {
+        const point = [roundCoord(x), roundCoord(y)];
+        const previous = rounded[rounded.length - 1];
+        if (previous && previous[0] === point[0] && previous[1] === point[1]) continue;
+        rounded.push(point);
+      }
+      if (rounded.length < 4) continue;
+      const first = rounded[0];
+      const last = rounded[rounded.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) rounded.push([first[0], first[1]]);
+      if (rounded.length >= 4) rings.push(rounded);
+    }
+    if (rings.length > 0) {
+      const polygon2 = rings;
+      if (polygonArea(polygon2) > 0.000002) polygons.push(polygon2);
+    }
+  }
+  if (polygons.length === 0) throw new Error('Geometry disappeared after cleaning');
+  return fromPolygons(polygons);
 }
 
-function properties(id, meta) {
-  const color = COLORS[meta.color];
-  return {
-    id,
-    name_zh: meta.zh,
-    name_en: meta.en,
-    polity_type: meta.type,
-    active_from: meta.from,
-    active_to: meta.to,
-    parent_id: meta.parent ?? null,
-    fill_color: color.fill,
-    fill_opacity: meta.opacity ?? 0.11,
-    stroke_color: color.stroke,
-    label_importance: meta.importance ?? 3,
-    min_zoom: meta.minZoom ?? 2.8,
-    max_zoom: meta.maxZoom ?? 12,
-    source_url: `https://en.wikipedia.org/wiki/${meta.source}`,
-    source_status: 'seed',
-    label_lng: meta.label[0],
-    label_lat: meta.label[1],
-  };
+const ANCHOR_OVERRIDES = {
+  'new-france': [-79.5, 46.2],
+  'british-north-america': [-100, 55],
+  'canada-dominion': [-100, 55],
+  'canada-1982': [-100, 55],
+  'new-spain': [-102, 24],
+};
+
+function labelCandidates(multi, override) {
+  const primaryPolygon = largestPolygon(multi);
+  const bbox = bboxOfPolygon(primaryPolygon);
+  const spanX = bbox[2] - bbox[0];
+  const spanY = bbox[3] - bbox[1];
+  const center = override ?? polylabel(primaryPolygon, Math.max(0.02, Math.max(spanX, spanY) / 80));
+  if (
+    override &&
+    !multi.coordinates.some(
+      (polygon) => pointInRing(center, polygon[0]) && !polygon.slice(1).some((hole) => pointInRing(center, hole)),
+    )
+  ) {
+    throw new Error(`Label anchor override is outside geometry: ${override.join(',')}`);
+  }
+  const points = [[roundCoord(center[0]), roundCoord(center[1])]];
+  const candidates = [];
+  for (let row = 1; row < 29; row += 1) {
+    for (let col = 1; col < 29; col += 1) {
+      const point = [bbox[0] + (spanX * col) / 29, bbox[1] + (spanY * row) / 29];
+      if (pointInPolygon(point, primaryPolygon)) candidates.push(point);
+    }
+  }
+  // Farthest-point sampling spreads alternates across the whole land shape
+  // (e.g. Wales / Devon / East Anglia for England) instead of clustering them
+  // around the crowded primary visual centre. Runtime still tries the primary
+  // anchor first and then the nearest alternates.
+  const chosen = [points[0]];
+  while (chosen.length < 14 && candidates.length > 0) {
+    let best = null;
+    let bestDistance = -1;
+    for (const candidate of candidates) {
+      const distance = Math.min(
+        ...chosen.map((point) => Math.hypot(point[0] - candidate[0], point[1] - candidate[1])),
+      );
+      if (distance > bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+    if (!best) break;
+    chosen.push([roundCoord(best[0]), roundCoord(best[1])]);
+  }
+  // Also keep the far west/east/north/south interior samples. Narrow coastal
+  // polities (e.g. New Netherland) need these to escape city-label collisions.
+  if (candidates.length > 0) {
+    for (const extremum of [
+      candidates.reduce((best, point) => (point[0] < best[0] ? point : best)),
+      candidates.reduce((best, point) => (point[0] > best[0] ? point : best)),
+      candidates.reduce((best, point) => (point[1] < best[1] ? point : best)),
+      candidates.reduce((best, point) => (point[1] > best[1] ? point : best)),
+    ]) {
+      const rounded = [roundCoord(extremum[0]), roundCoord(extremum[1])];
+      if (chosen.every((point) => Math.hypot(point[0] - rounded[0], point[1] - rounded[1]) > 0.15)) {
+        chosen.push(rounded);
+      }
+    }
+  }
+  chosen.sort((a, b) => Math.hypot(a[0] - center[0], a[1] - center[1]) - Math.hypot(b[0] - center[0], b[1] - center[1]));
+  return chosen;
 }
 
-function polygon(id, meta, points) {
+const features = definitionsWithEarly.map((definition) => {
+  const rawGeometry = geometries[definition.id];
+  if (!rawGeometry) throw new Error(`No geometric source for ${definition.id}`);
+  const geometry = cleanGeometry(rawGeometry);
+  const style = STYLES[colorKey(definition.id)];
+  const candidates = labelCandidates(geometry, ANCHOR_OVERRIDES[definition.id]);
+  const labelPoint = candidates[0];
   return {
     type: 'Feature',
-    properties: properties(id, meta),
-    geometry: { type: 'Polygon', coordinates: [ring(points)] },
+    properties: {
+      id: definition.id,
+      name_zh: definition.name_zh,
+      name_en: definition.name_en,
+      polity_type: definition.polity_type,
+      active_from: definition.active_from,
+      active_to: definition.active_to,
+      parent_id: definition.parent_id,
+      fill_color: style.fill,
+      fill_opacity: style.opacity,
+      stroke_color: style.stroke,
+      stroke_opacity: definition.id === 'indigenous-regions' ? 0.10 : 0.48,
+      label_importance: ['ireland-1600', 'irish-free-state', 'ireland-1937'].includes(definition.id)
+        ? 5.2
+        : definition.label_importance,
+      min_zoom: definition.min_zoom,
+      max_zoom: 6.5,
+      source_url: definition.source_url,
+      source_status: definition.source_status,
+      label_lng: labelPoint[0],
+      label_lat: labelPoint[1],
+      label_candidates: candidates,
+    },
+    geometry,
   };
-}
-
-function multipolygon(id, meta, polygons) {
-  return {
-    type: 'Feature',
-    properties: properties(id, meta),
-    geometry: { type: 'MultiPolygon', coordinates: polygons.map((points) => [ring(points)]) },
-  };
-}
-
-const GB = [
-  [-5.7, 50.0], [-5.2, 51.9], [-4.8, 53.4], [-3.2, 54.9], [-1.6, 55.2],
-  [-1.4, 54.2], [0.3, 52.9], [1.7, 52.2], [1.6, 51.1], [0.9, 50.8],
-  [-1.0, 50.7], [-2.0, 50.2], [-3.5, 50.1], [-4.5, 50.0],
-];
-const SCOTLAND = [
-  [-7.6, 55.0], [-8.4, 57.0], [-7.0, 58.4], [-5.0, 58.8], [-3.0, 58.6],
-  [-1.7, 57.5], [-1.2, 56.0], [-2.0, 55.0], [-3.2, 54.7], [-5.0, 54.8],
-];
-const ISLAND_BRITAIN = [
-  [-5.7, 50.0], [-5.2, 51.9], [-4.8, 53.4], [-7.6, 55.0], [-8.4, 57.0],
-  [-7.0, 58.4], [-5.0, 58.8], [-3.0, 58.6], [-1.7, 57.5], [-1.2, 56.0],
-  [-1.4, 54.2], [0.3, 52.9], [1.7, 52.2], [1.6, 51.1], [0.9, 50.8],
-  [-1.0, 50.7], [-2.0, 50.2], [-3.5, 50.1], [-4.5, 50.0],
-];
-const IRELAND = [
-  [-10.6, 51.5], [-10.4, 54.0], [-9.4, 55.2], [-7.0, 55.3], [-5.8, 54.4],
-  [-5.4, 52.2], [-6.4, 51.4], [-8.4, 51.4],
-];
-const NORTHERN_IRELAND = [
-  [-8.2, 54.1], [-7.2, 55.2], [-5.7, 54.9], [-5.6, 54.1], [-7.2, 54.0],
-];
-const IRELAND_SOUTH = [
-  [-10.5, 51.6], [-10.3, 53.8], [-9.1, 54.9], [-7.8, 54.9], [-6.6, 54.2],
-  [-6.4, 52.2], [-7.5, 51.6], [-9.1, 51.5],
-];
-const FRANCE = [
-  [-5.1, 43.2], [-2.0, 43.3], [-1.0, 46.0], [1.3, 48.7], [2.5, 51.0],
-  [5.8, 50.3], [7.9, 49.0], [8.0, 44.0], [3.0, 42.4], [-1.5, 43.0],
-];
-const SPAIN = [
-  [-9.3, 36.0], [-9.3, 43.0], [-1.8, 43.6], [3.2, 42.4], [3.0, 38.0],
-  [-0.2, 36.0], [-5.5, 36.0],
-];
-const PORTUGAL = [
-  [-9.6, 36.8], [-9.6, 42.0], [-6.2, 42.1], [-6.1, 39.0], [-7.2, 37.0],
-];
-const NETHERLANDS = [
-  [3.2, 50.8], [3.5, 53.6], [5.1, 53.5], [7.2, 53.4], [7.0, 51.9],
-  [5.9, 50.8], [4.5, 50.7],
-];
-const SWEDEN = [
-  [11.0, 55.4], [12.4, 57.5], [11.6, 60.0], [12.2, 63.0], [15.0, 67.0],
-  [20.0, 69.0], [24.0, 68.6], [23.5, 65.0], [21.0, 61.0], [18.0, 58.0],
-  [16.0, 56.0], [14.0, 55.3],
-];
-const DENMARK = [[8.0, 54.8], [9.6, 57.8], [12.7, 56.1], [12.6, 54.8], [10.0, 54.6]];
-const NORWAY = [[5.0, 58.0], [5.1, 61.5], [10.0, 64.0], [15.0, 68.5], [20.0, 70.0], [25.0, 70.0], [21.0, 66.0], [15.0, 63.0], [11.0, 59.0]];
-const PRUSSIA = [
-  [5.8, 50.0], [6.5, 53.7], [10.0, 54.8], [14.0, 54.6], [18.5, 54.4],
-  [22.5, 55.0], [22.5, 52.0], [19.0, 50.4], [15.0, 50.2], [11.0, 50.3],
-];
-const GERMANY = [
-  [5.8, 47.3], [6.2, 51.0], [7.2, 53.8], [9.5, 54.8], [14.0, 54.6],
-  [18.5, 54.4], [22.5, 54.0], [22.5, 50.4], [18.0, 48.8], [13.0, 47.5],
-  [9.0, 47.5],
-];
-const AUSTRIA_HUNGARY = [
-  [9.5, 45.5], [10.0, 49.0], [13.0, 51.0], [18.0, 50.8], [24.8, 48.5],
-  [25.5, 45.0], [21.0, 42.5], [16.0, 42.2], [12.0, 44.0],
-];
-const AUSTRIA = [[9.5, 46.5], [10.0, 48.8], [14.0, 48.8], [17.0, 48.0], [16.5, 46.4], [12.5, 46.5]];
-const RUSSIA = [
-  [20.0, 46.0], [28.0, 42.0], [45.0, 40.0], [60.0, 44.0], [90.0, 50.0],
-  [135.0, 50.0], [170.0, 60.0], [170.0, 72.0], [100.0, 78.0], [30.0, 70.0],
-  [20.0, 60.0],
-];
-const OTTOMAN = [
-  [16.0, 32.0], [19.5, 39.0], [27.0, 42.0], [37.0, 41.0], [46.0, 38.0],
-  [48.0, 30.0], [45.0, 20.0], [40.0, 14.0], [29.0, 13.0], [22.0, 18.0],
-  [18.0, 25.0],
-];
-const TURKEY = [
-  [25.5, 36.0], [26.5, 41.5], [31.0, 42.2], [38.0, 41.2], [44.8, 40.5],
-  [44.0, 37.0], [36.0, 35.5], [30.0, 35.8],
-];
-const POLAND_LITHUANIA = [
-  [14.0, 49.0], [15.5, 54.0], [19.0, 57.0], [26.0, 57.0], [33.0, 55.0],
-  [33.0, 50.0], [28.0, 48.0], [22.0, 48.5], [17.0, 48.4],
-];
-const SOUTH_ASIA = [
-  [61.0, 25.0], [62.0, 29.0], [72.0, 35.0], [77.0, 35.0], [80.0, 30.0],
-  [84.0, 28.0], [89.0, 26.0], [92.0, 28.0], [97.0, 27.0], [97.0, 22.0],
-  [92.0, 22.0], [89.0, 21.0], [85.0, 20.0], [82.0, 17.0], [80.0, 13.0],
-  [78.0, 8.0], [73.0, 8.0], [70.0, 16.0], [68.0, 22.0], [66.0, 25.0],
-];
-const INDIA_POLYGON = [
-  [68.0, 24.0], [72.0, 32.0], [77.0, 35.0], [80.0, 30.0], [84.0, 28.0],
-  [89.0, 26.0], [92.0, 28.0], [97.0, 27.0], [97.0, 22.0], [92.0, 22.0],
-  [89.0, 21.0], [85.0, 20.0], [82.0, 17.0], [80.0, 13.0], [78.0, 8.0],
-  [73.0, 8.0], [70.0, 16.0],
-];
-const PAKISTAN_POLYGON = [
-  [61.0, 25.0], [62.0, 29.0], [72.0, 35.0], [77.0, 35.0], [75.0, 32.0],
-  [74.0, 29.0], [70.0, 24.0], [68.0, 23.0], [66.0, 25.0],
-];
-
-const NEW_FRANCE = [
-  [-93.0, 30.0], [-92.0, 37.0], [-90.0, 43.0], [-84.0, 48.0], [-71.0, 51.0],
-  [-61.0, 52.0], [-58.0, 48.0], [-67.0, 45.0], [-78.0, 44.0], [-82.0, 40.0],
-  [-89.0, 36.0], [-94.0, 30.0],
-];
-const NEW_NETHERLAND = [
-  [-75.6, 39.2], [-74.7, 42.4], [-72.9, 43.2], [-71.8, 42.0], [-73.0, 40.3],
-  [-74.5, 38.9],
-];
-const BRITISH_COLONIES = [
-  [-84.0, 30.5], [-83.0, 35.0], [-82.0, 41.0], [-78.0, 44.5], [-70.0, 46.0],
-  [-67.0, 44.0], [-70.0, 41.0], [-73.5, 40.5], [-75.5, 37.0], [-80.5, 32.0],
-  [-82.0, 30.0],
-];
-const INDIGENOUS = [
-  [-113.0, 24.0], [-114.0, 42.0], [-105.0, 50.0], [-91.0, 51.0], [-83.0, 44.0],
-  [-86.0, 33.0], [-95.0, 28.0], [-105.0, 27.0],
-];
-const NEW_SPAIN = [
-  [-117.0, 25.0], [-110.0, 32.0], [-104.0, 37.0], [-96.0, 31.0], [-88.0, 30.0],
-  [-82.0, 26.0], [-80.0, 20.0], [-92.0, 14.0], [-105.0, 15.0],
-];
-const FLORIDA = [
-  [-87.6, 29.5], [-85.2, 31.5], [-81.5, 31.2], [-80.0, 25.4], [-82.0, 24.5],
-  [-85.0, 29.0],
-];
-const MEXICO = [
-  [-118.0, 32.0], [-105.0, 31.0], [-97.0, 26.0], [-90.0, 21.0], [-87.0, 18.0],
-  [-93.0, 15.0], [-106.0, 16.0], [-117.0, 24.0],
-];
-const BRITISH_NORTH_AMERICA = [
-  [-141.0, 49.0], [-141.0, 60.0], [-110.0, 65.0], [-95.0, 62.0], [-78.0, 55.0],
-  [-63.0, 51.0], [-53.0, 47.0], [-66.0, 44.0], [-79.0, 45.0], [-94.0, 49.0],
-  [-123.0, 49.0],
-];
-const CANADA = [
-  [-141.0, 49.0], [-141.0, 60.0], [-110.0, 65.0], [-95.0, 62.0], [-78.0, 55.0],
-  [-63.0, 51.0], [-53.0, 47.0], [-66.0, 44.0], [-79.0, 45.0], [-94.0, 49.0],
-  [-123.0, 49.0],
-];
-const US_1776 = [
-  [-84.5, 30.0], [-84.5, 36.0], [-82.0, 41.5], [-78.0, 43.5], [-72.0, 43.8],
-  [-69.0, 45.0], [-67.0, 44.0], [-70.5, 41.0], [-73.5, 40.2], [-75.5, 37.0],
-  [-80.5, 32.0], [-81.5, 30.0],
-];
-const US_1783 = [
-  [-92.0, 30.0], [-93.0, 41.0], [-86.0, 45.5], [-76.0, 45.0], [-69.0, 45.0],
-  [-70.0, 40.5], [-76.0, 37.0], [-81.0, 31.0], [-89.0, 30.0],
-];
-const US_1803 = [
-  [-104.0, 31.0], [-104.0, 49.0], [-95.0, 49.0], [-90.0, 47.0], [-84.0, 45.0],
-  [-76.0, 45.0], [-70.0, 45.0], [-70.0, 41.0], [-75.0, 37.0], [-82.0, 30.0],
-  [-89.0, 29.0], [-96.0, 29.0], [-100.0, 30.0],
-];
-const US_1819 = [
-  [-104.0, 31.0], [-104.0, 49.0], [-90.0, 48.0], [-82.0, 45.0], [-70.0, 45.0],
-  [-70.0, 41.0], [-80.0, 30.5], [-81.0, 25.5], [-84.0, 29.0], [-88.0, 30.0],
-  [-97.0, 26.0], [-103.0, 29.0],
-];
-const US_CONTIGUOUS = [
-  [-124.8, 49.0], [-95.0, 49.0], [-90.0, 48.0], [-82.5, 45.0], [-80.0, 41.0],
-  [-75.0, 35.0], [-81.0, 25.0], [-88.0, 30.0], [-97.0, 26.0], [-106.0, 31.0],
-  [-117.0, 32.0], [-124.0, 41.0],
-];
-const UNION_STATES = [
-  [-124.0, 49.0], [-104.0, 49.0], [-96.0, 49.0], [-89.0, 45.0], [-83.0, 42.0],
-  [-80.0, 40.0], [-75.0, 39.0], [-75.0, 35.0], [-82.0, 33.0], [-94.0, 30.0],
-  [-104.0, 31.0], [-117.0, 32.0], [-124.0, 42.0],
-];
-const CONFEDERATE_STATES = [
-  [-95.0, 30.0], [-82.0, 31.0], [-80.0, 33.0], [-75.0, 36.0], [-76.0, 39.0],
-  [-82.0, 37.0], [-90.0, 34.0], [-94.0, 32.0],
-];
+});
 
 export const territories = {
   type: 'FeatureCollection',
-  name: 'anglo_american_historical_territories_seed',
-  features: [
-    polygon('england-1600', { zh: '英格兰王国', en: 'ENGLAND', type: 'kingdom', from: '1600-01-01', to: '1648-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-16.5, 50.55], source: 'Kingdom_of_England' }, GB),
-    polygon('england-commonwealth', { zh: '英格兰联邦', en: 'ENGLAND', type: 'commonwealth', from: '1649-01-01', to: '1659-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-16.5, 50.55], source: 'Commonwealth_of_England' }, GB),
-    polygon('england-restoration', { zh: '英格兰王国', en: 'ENGLAND', type: 'kingdom', from: '1660-01-01', to: '1706-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-16.5, 50.55], source: 'Kingdom_of_England' }, GB),
-    polygon('scotland-1600', { zh: '苏格兰王国', en: 'SCOTLAND', type: 'kingdom', from: '1600-01-01', to: '1706-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-10.4, 57.7], source: 'Kingdom_of_Scotland' }, SCOTLAND),
-    polygon('ireland-1600', { zh: '爱尔兰王国', en: 'IRELAND', type: 'kingdom', from: '1600-01-01', to: '1800-12-31', parent: 'british-isles', color: 'british', importance: 4, minZoom: 1.3, label: [-15.8, 53.5], source: 'Kingdom_of_Ireland' }, IRELAND),
-    polygon('great-britain-1707', { zh: '大不列颠王国', en: 'GREAT BRITAIN', type: 'kingdom', from: '1707-01-01', to: '1800-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-12.5, 50.2], source: 'Kingdom_of_Great_Britain' }, ISLAND_BRITAIN),
-    multipolygon('united-kingdom-1801', { zh: '联合王国', en: 'UNITED KINGDOM', type: 'kingdom', from: '1801-01-01', to: '1921-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-13.2, 50.0], source: 'United_Kingdom_of_Great_Britain_and_Ireland' }, [ISLAND_BRITAIN, IRELAND]),
-    multipolygon('united-kingdom-1922', { zh: '联合王国', en: 'UNITED KINGDOM', type: 'kingdom', from: '1922-01-01', to: '2025-12-31', parent: 'british-isles', color: 'british', importance: 5, minZoom: 1.3, label: [-13.2, 50.0], source: 'United_Kingdom_of_Great_Britain_and_Northern_Ireland' }, [ISLAND_BRITAIN, NORTHERN_IRELAND]),
-    polygon('irish-free-state', { zh: '爱尔兰自由邦', en: 'IRISH FREE STATE', type: 'dominion', from: '1922-01-01', to: '1936-12-31', parent: null, color: 'portuguese', importance: 3.5, minZoom: 1.8, label: [-13.0, 52.8], source: 'Irish_Free_State' }, IRELAND_SOUTH),
-    polygon('ireland-1937', { zh: '爱尔兰', en: 'IRELAND', type: 'republic', from: '1937-01-01', to: '2025-12-31', parent: null, color: 'portuguese', importance: 3.5, minZoom: 1.8, label: [-11.0, 52.8], source: 'Republic_of_Ireland' }, IRELAND_SOUTH),
-
-    polygon('france-1600', { zh: '法国', en: 'FRANCE', type: 'kingdom', from: '1600-01-01', to: '2025-12-31', parent: null, color: 'french', importance: 3.3, minZoom: 2.9, label: [2.1, 46.8], source: 'France' }, FRANCE),
-    polygon('spain-1600', { zh: '西班牙', en: 'SPAIN', type: 'kingdom', from: '1600-01-01', to: '2025-12-31', parent: null, color: 'spanish', importance: 3.2, minZoom: 2.9, label: [-3.6, 39.6], source: 'Spanish_Empire' }, SPAIN),
-    polygon('portugal-1600', { zh: '葡萄牙', en: 'PORTUGAL', type: 'kingdom', from: '1600-01-01', to: '2025-12-31', parent: null, color: 'portuguese', importance: 2.2, minZoom: 3.2, label: [-8.0, 39.6], source: 'Portugal' }, PORTUGAL),
-    polygon('dutch-republic', { zh: '荷兰共和国', en: 'DUTCH REPUBLIC', type: 'republic', from: '1600-01-01', to: '1794-12-31', parent: null, color: 'dutch', importance: 3.2, minZoom: 3.0, label: [5.4, 52.4], source: 'Dutch_Republic' }, NETHERLANDS),
-    polygon('batavian-republic', { zh: '巴达维亚共和国', en: 'BATAVIAN REPUBLIC', type: 'republic', from: '1795-01-01', to: '1805-12-31', parent: null, color: 'dutch', importance: 2.4, minZoom: 3.0, label: [5.4, 52.4], source: 'Batavian_Republic' }, NETHERLANDS),
-    polygon('kingdom-holland', { zh: '荷兰王国', en: 'KINGDOM OF HOLLAND', type: 'kingdom', from: '1806-01-01', to: '1810-12-31', parent: null, color: 'dutch', importance: 2.2, minZoom: 3.0, label: [5.4, 52.4], source: 'Kingdom_of_Holland' }, NETHERLANDS),
-    polygon('netherlands-1813', { zh: '荷兰', en: 'NETHERLANDS', type: 'kingdom', from: '1813-01-01', to: '2025-12-31', parent: null, color: 'dutch', importance: 2.4, minZoom: 3.0, label: [5.4, 52.4], source: 'Netherlands' }, NETHERLANDS),
-    polygon('sweden-1600', { zh: '瑞典', en: 'SWEDEN', type: 'kingdom', from: '1600-01-01', to: '2025-12-31', parent: null, color: 'swedish', importance: 2.3, minZoom: 3.0, label: [15.5, 63.0], source: 'Swedish_Empire' }, SWEDEN),
-    multipolygon('denmark-norway', { zh: '丹麦-挪威', en: 'DENMARK–NORWAY', type: 'union', from: '1600-01-01', to: '1813-12-31', parent: null, color: 'danish', importance: 2.3, minZoom: 3.0, label: [8.5, 63.0], source: 'Denmark–Norway' }, [DENMARK, NORWAY]),
-    polygon('denmark-1814', { zh: '丹麦', en: 'DENMARK', type: 'kingdom', from: '1814-01-01', to: '2025-12-31', parent: null, color: 'danish', importance: 1.8, minZoom: 3.4, label: [9.4, 56.0], source: 'Denmark' }, DENMARK),
-    polygon('prussia-1701', { zh: '普鲁士', en: 'PRUSSIA', type: 'kingdom', from: '1701-01-01', to: '1870-12-31', parent: null, color: 'german', importance: 2.8, minZoom: 3.0, label: [14.2, 52.6], source: 'Kingdom_of_Prussia' }, PRUSSIA),
-    polygon('german-empire', { zh: '德意志帝国', en: 'GERMAN EMPIRE', type: 'empire', from: '1871-01-01', to: '1918-12-31', parent: null, color: 'german', importance: 3.2, minZoom: 2.9, label: [10.5, 51.0], source: 'German_Empire' }, GERMANY),
-    polygon('germany-1919', { zh: '德国', en: 'GERMANY', type: 'republic', from: '1919-01-01', to: '1948-12-31', parent: null, color: 'german', importance: 3.2, minZoom: 2.9, label: [10.5, 51.0], source: 'Weimar_Republic' }, GERMANY),
-    polygon('west-germany', { zh: '西德', en: 'WEST GERMANY', type: 'republic', from: '1949-01-01', to: '1990-12-31', parent: 'divided-germany', color: 'german', importance: 2.5, minZoom: 3.1, label: [8.6, 50.8], source: 'West_Germany' }, [[5.8, 47.5], [6.4, 53.8], [10.2, 54.6], [13.2, 52.0], [13.0, 48.7], [9.5, 47.5]]),
-    polygon('east-germany', { zh: '东德', en: 'EAST GERMANY', type: 'republic', from: '1949-01-01', to: '1990-12-31', parent: 'divided-germany', color: 'german', importance: 2.4, minZoom: 3.1, label: [13.2, 51.8], source: 'East_Germany' }, [[10.3, 50.2], [10.5, 54.0], [14.2, 54.4], [15.0, 51.0], [13.5, 50.1]]),
-    polygon('germany-1991', { zh: '德国', en: 'GERMANY', type: 'republic', from: '1991-01-01', to: '2025-12-31', parent: null, color: 'german', importance: 3.2, minZoom: 2.9, label: [10.5, 51.0], source: 'Germany' }, GERMANY),
-    polygon('habsburg-monarchy', { zh: '哈布斯堡君主国', en: 'HABSBURG MONARCHY', type: 'empire', from: '1600-01-01', to: '1805-12-31', parent: null, color: 'austrian', importance: 2.6, minZoom: 3.0, label: [17.0, 47.6], source: 'Habsburg_monarchy' }, AUSTRIA_HUNGARY),
-    polygon('austrian-empire', { zh: '奥地利帝国', en: 'AUSTRIAN EMPIRE', type: 'empire', from: '1806-01-01', to: '1866-12-31', parent: null, color: 'austrian', importance: 2.8, minZoom: 3.0, label: [17.0, 47.6], source: 'Austrian_Empire' }, AUSTRIA_HUNGARY),
-    polygon('austria-hungary', { zh: '奥匈帝国', en: 'AUSTRIA-HUNGARY', type: 'empire', from: '1867-01-01', to: '1918-12-31', parent: null, color: 'austrian', importance: 3.0, minZoom: 2.9, label: [17.0, 47.6], source: 'Austria-Hungary' }, AUSTRIA_HUNGARY),
-    polygon('austria-1919', { zh: '奥地利', en: 'AUSTRIA', type: 'republic', from: '1919-01-01', to: '2025-12-31', parent: null, color: 'austrian', importance: 2.2, minZoom: 3.2, label: [14.0, 47.7], source: 'Austria' }, AUSTRIA),
-    polygon('russian-tsardom', { zh: '俄罗斯沙皇国', en: 'TSARDOM OF RUSSIA', type: 'tsardom', from: '1600-01-01', to: '1720-12-31', parent: null, color: 'russian', importance: 2.8, minZoom: 3.0, label: [55.0, 59.0], source: 'Tsardom_of_Russia' }, RUSSIA),
-    polygon('russian-empire', { zh: '俄罗斯帝国', en: 'RUSSIAN EMPIRE', type: 'empire', from: '1721-01-01', to: '1916-12-31', parent: null, color: 'russian', importance: 3.1, minZoom: 2.9, label: [55.0, 59.0], source: 'Russian_Empire' }, RUSSIA),
-    polygon('soviet-union', { zh: '苏联', en: 'SOVIET UNION', type: 'federation', from: '1922-01-01', to: '1990-12-31', parent: null, color: 'russian', importance: 3.6, minZoom: 2.6, label: [55.0, 59.0], source: 'Soviet_Union' }, RUSSIA),
-    polygon('russia-1991', { zh: '俄罗斯', en: 'RUSSIA', type: 'federation', from: '1991-01-01', to: '2025-12-31', parent: null, color: 'russian', importance: 3.5, minZoom: 2.6, label: [55.0, 59.0], source: 'Russia' }, RUSSIA),
-    polygon('ottoman-empire', { zh: '奥斯曼帝国', en: 'OTTOMAN EMPIRE', type: 'empire', from: '1600-01-01', to: '1922-12-31', parent: null, color: 'ottoman', importance: 2.8, minZoom: 3.0, label: [34.0, 33.0], source: 'Ottoman_Empire' }, OTTOMAN),
-    polygon('turkey-1923', { zh: '土耳其', en: 'TURKEY', type: 'republic', from: '1923-01-01', to: '2025-12-31', parent: null, color: 'ottoman', importance: 2.4, minZoom: 3.2, label: [34.0, 38.5], source: 'Turkey' }, TURKEY),
-    polygon('poland-lithuania', { zh: '波兰-立陶宛联邦', en: 'POLAND–LITHUANIA', type: 'commonwealth', from: '1600-01-01', to: '1794-12-31', parent: null, color: 'austrian', importance: 2.0, minZoom: 3.3, label: [22.0, 52.7], source: 'Polish–Lithuanian_Commonwealth' }, POLAND_LITHUANIA),
-    polygon('british-india', { zh: '英属印度', en: 'BRITISH INDIA', type: 'colonial', from: '1600-01-01', to: '1946-12-31', parent: 'british-isles', color: 'britishOverseas', importance: 1.8, minZoom: 3.2, label: [78.0, 22.0], source: 'British_Raj' }, SOUTH_ASIA),
-    polygon('india-1947', { zh: '印度', en: 'INDIA', type: 'republic', from: '1947-01-01', to: '2025-12-31', parent: null, color: 'southAsia', importance: 1.8, minZoom: 3.2, label: [78.0, 22.0], source: 'India' }, INDIA_POLYGON),
-    polygon('pakistan-1947', { zh: '巴基斯坦', en: 'PAKISTAN', type: 'republic', from: '1947-01-01', to: '2025-12-31', parent: null, color: 'southAsia', importance: 1.5, minZoom: 3.4, label: [68.0, 30.0], source: 'Pakistan' }, PAKISTAN_POLYGON),
-
-    polygon('new-france', { zh: '新法兰西', en: 'NEW FRANCE', type: 'colonial', from: '1600-01-01', to: '1762-12-31', parent: 'france-1600', color: 'french', importance: 4.5, minZoom: 1.7, label: [-77.0, 48.2], source: 'New_France' }, NEW_FRANCE),
-    polygon('new-netherland', { zh: '新尼德兰', en: 'NEW NETHERLAND', type: 'colonial', from: '1614-01-01', to: '1663-12-31', parent: 'dutch-republic', color: 'dutch', importance: 4.2, minZoom: 1.7, label: [-86.0, 41.0], source: 'New_Netherland' }, NEW_NETHERLAND),
-    polygon('british-colonies', { zh: '英属北美殖民地', en: 'BRITISH COLONIES', type: 'colonial', from: '1607-01-01', to: '1775-12-31', parent: 'british-isles', color: 'britishOverseas', importance: 4.5, minZoom: 1.7, label: [-80.0, 33.7], source: 'Thirteen_Colonies' }, BRITISH_COLONIES),
-    polygon('indigenous-regions', { zh: '原住民区域（示意）', en: 'INDIGENOUS PEOPLES', type: 'indigenous', from: '1600-01-01', to: '2025-12-31', parent: null, color: 'indigenous', importance: 3.8, minZoom: 1.8, label: [-101.0, 46.5], source: 'Native_Americans_in_the_United_States' }, INDIGENOUS),
-    polygon('new-spain', { zh: '新西班牙', en: 'NEW SPAIN', type: 'colonial', from: '1600-01-01', to: '1820-12-31', parent: 'spain-1600', color: 'spanish', importance: 4.2, minZoom: 1.8, label: [-105.0, 25.6], source: 'New_Spain' }, NEW_SPAIN),
-    polygon('spanish-florida-early', { zh: '西属佛罗里达', en: 'SPANISH FLORIDA', type: 'colonial', from: '1600-01-01', to: '1762-12-31', parent: 'new-spain', color: 'spanish', importance: 3.2, minZoom: 2.2, label: [-83.0, 29.0], source: 'Spanish_Florida' }, FLORIDA),
-    polygon('british-florida', { zh: '英属佛罗里达', en: 'BRITISH FLORIDA', type: 'colonial', from: '1763-01-01', to: '1782-12-31', parent: 'british-isles', color: 'britishOverseas', importance: 2.9, minZoom: 2.2, label: [-83.0, 29.0], source: 'British_West_Florida' }, FLORIDA),
-    polygon('spanish-florida-late', { zh: '西属佛罗里达', en: 'SPANISH FLORIDA', type: 'colonial', from: '1783-01-01', to: '1820-12-31', parent: 'new-spain', color: 'spanish', importance: 2.9, minZoom: 2.2, label: [-83.0, 29.0], source: 'Spanish_Florida' }, FLORIDA),
-    polygon('mexico-1821', { zh: '墨西哥', en: 'MEXICO', type: 'republic', from: '1821-01-01', to: '2025-12-31', parent: null, color: 'spanish', importance: 3.5, minZoom: 2.1, label: [-104.0, 24.0], source: 'Mexico' }, MEXICO),
-    polygon('british-north-america', { zh: '英属北美', en: 'BRITISH NORTH AMERICA', type: 'colonial', from: '1763-01-01', to: '1866-12-31', parent: 'british-isles', color: 'britishOverseas', importance: 4.1, minZoom: 1.8, label: [-83.0, 54.0], source: 'British_North_America' }, BRITISH_NORTH_AMERICA),
-    polygon('canada-dominion', { zh: '加拿大自治领', en: 'DOMINION OF CANADA', type: 'dominion', from: '1867-01-01', to: '1981-12-31', parent: 'british-isles', color: 'britishOverseas', importance: 4.0, minZoom: 1.8, label: [-98.0, 56.0], source: 'Dominion_of_Canada' }, CANADA),
-    polygon('canada-1982', { zh: '加拿大', en: 'CANADA', type: 'federation', from: '1982-01-01', to: '2025-12-31', parent: null, color: 'britishOverseas', importance: 4.0, minZoom: 1.8, label: [-98.0, 56.0], source: 'Canada' }, CANADA),
-    polygon('united-states-1776', { zh: '美国', en: 'UNITED STATES', type: 'republic', from: '1776-01-01', to: '1782-12-31', parent: 'united-states', color: 'american', importance: 4.7, minZoom: 1.7, label: [-86.0, 36.0], source: 'United_States_Declaration_of_Independence' }, US_1776),
-    polygon('united-states-1783', { zh: '美国', en: 'UNITED STATES', type: 'republic', from: '1783-01-01', to: '1802-12-31', parent: 'united-states', color: 'american', importance: 4.7, minZoom: 1.7, label: [-86.0, 36.5], source: 'Treaty_of_Paris_(1783)' }, US_1783),
-    polygon('united-states-1803', { zh: '美国', en: 'UNITED STATES', type: 'republic', from: '1803-01-01', to: '1818-12-31', parent: 'united-states', color: 'american', importance: 4.7, minZoom: 1.7, label: [-91.0, 37.0], source: 'Louisiana_Purchase' }, US_1803),
-    polygon('united-states-1819', { zh: '美国', en: 'UNITED STATES', type: 'republic', from: '1819-01-01', to: '1847-12-31', parent: 'united-states', color: 'american', importance: 4.7, minZoom: 1.7, label: [-94.0, 36.5], source: 'Adams–Onís_Treaty' }, US_1819),
-    polygon('united-states-1848', { zh: '美国', en: 'UNITED STATES', type: 'republic', from: '1848-01-01', to: '1860-12-31', parent: 'united-states', color: 'american', importance: 4.7, minZoom: 1.7, label: [-100.0, 38.0], source: 'Mexican–American_War' }, US_CONTIGUOUS),
-    polygon('union-states', { zh: '联邦（北）', en: 'UNION', type: 'federation', from: '1861-01-01', to: '1864-12-31', parent: 'united-states', color: 'american', importance: 4.7, minZoom: 1.7, label: [-101.0, 41.5], source: 'Union_(American_Civil_War)' }, UNION_STATES),
-    polygon('confederate-states', { zh: '邦联（南）', en: 'CONFEDERACY', type: 'confederation', from: '1861-01-01', to: '1864-12-31', parent: null, color: 'confederate', importance: 4.1, minZoom: 1.7, label: [-88.5, 33.0], source: 'Confederate_States_of_America' }, CONFEDERATE_STATES),
-    polygon('united-states-1865', { zh: '美国', en: 'UNITED STATES', type: 'republic', from: '1865-01-01', to: '2025-12-31', parent: null, color: 'american', importance: 5, minZoom: 1.5, label: [-100.0, 38.0], source: 'United_States' }, US_CONTIGUOUS),
-  ],
+  name: 'anglo_american_historical_territories_refined_seed',
+  features,
 };

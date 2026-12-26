@@ -87,7 +87,7 @@ try {
   assert.equal(info.events, 373);
   assert.equal(info.places, 137);
   assert.equal(info.keyPlaces, 16);
-  assert.equal(info.countries, 177);
+  assert.equal(info.countries, 242);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(pageErrors, []);
 

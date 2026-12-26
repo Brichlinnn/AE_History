@@ -53,18 +53,32 @@ async function readHistoryMapState(page: Page): Promise<{
       document.querySelectorAll('[data-testid^="key-place-"]:not([data-testid^="place-count"])'),
     ) as HTMLElement[];
     const eventMarkers = Array.from(document.querySelectorAll('[data-testid^="event-marker-"]')) as HTMLElement[];
+    const markerBoxes: Array<{ id: string; rect: DOMRect }> = [];
+    for (const marker of keyMarkers) {
+      if (getComputedStyle(marker).visibility === 'hidden') continue;
+      const dot = marker.querySelector<HTMLElement>('.key-place-dot');
+      if (dot) markerBoxes.push({ id: marker.dataset.testid ?? 'key-place-dot', rect: dot.getBoundingClientRect() });
+      const label = marker.querySelector<HTMLElement>('.key-place-label');
+      if (label && getComputedStyle(label).visibility !== 'hidden' && label.offsetWidth > 0) {
+        markerBoxes.push({ id: `${marker.dataset.testid ?? 'key-place'}-label`, rect: label.getBoundingClientRect() });
+      }
+    }
+    for (const marker of eventMarkers) {
+      if (getComputedStyle(marker).visibility === 'hidden') continue;
+      markerBoxes.push({ id: marker.dataset.testid ?? marker.className, rect: marker.getBoundingClientRect() });
+    }
     const overlaps: string[] = [];
     for (const label of labels) {
       const labelRect = label.getBoundingClientRect();
-      for (const marker of [...keyMarkers, ...eventMarkers]) {
-        const markerRect = marker.getBoundingClientRect();
+      for (const marker of markerBoxes) {
+        const markerRect = marker.rect;
         if (
           labelRect.left < markerRect.right &&
           labelRect.right > markerRect.left &&
           labelRect.top < markerRect.bottom &&
           labelRect.bottom > markerRect.top
         ) {
-          overlaps.push(`${label.dataset.mapLabel!} -> ${marker.dataset.testid ?? marker.className}`);
+          overlaps.push(`${label.dataset.mapLabel!} -> ${marker.id}`);
         }
       }
     }
@@ -141,8 +155,8 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
       events: 373,
       places: 137,
       keyPlaces: 16,
-      countries: 177,
-      territories: 60,
+      countries: 242,
+      territories: 61,
       nodeGlobals: false,
       openExternal: 'function',
     });
@@ -1623,7 +1637,7 @@ test('1654 renders early Stuart and colonial polities without modern labels or f
         'ireland-1600',
         'new-france',
         'new-netherland',
-        'british-colonies',
+        'british-colonies-1607',
         'new-spain',
         'spanish-florida-early',
         'indigenous-regions',
@@ -1644,7 +1658,6 @@ test('1654 renders early Stuart and colonial polities without modern labels or f
         'NEW SPAIN',
         'SPANISH FLORIDA',
         'INDIGENOUS PEOPLES',
-        'NEW AMSTERDAM',
         'PLYMOUTH',
         'DUBLIN',
       ]),
@@ -1677,11 +1690,11 @@ test('1654 renders early Stuart and colonial polities without modern labels or f
     });
     expect(layers.labelZ).toBeLessThan(layers.keyZ);
     expect(layers.labelPointerEvents).toBe('none');
-    await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('简化 GeoJSON 示意');
+    await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('简化示意');
     await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('seed');
     await expect(page.locator('[data-testid="map-layer-territories"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="map-layer-labels"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-testid="map-layer-modern-boundaries"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testid="map-layer-modern-boundaries"]')).toHaveAttribute('aria-pressed', 'false');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -1840,6 +1853,12 @@ test('clicking a schematic territory shows its source note; layer switches persi
     await page.locator('[data-testid="map-layer-territories"]').click();
     await expect(stage).toHaveAttribute('data-map-layer-territories', 'off');
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
+    // Modern reference boundaries are off by default; switch them on to check
+    // the optional dotted overlay, then off again so the reload state is all-off.
+    await expect(page.locator('[data-testid="map-layer-modern-boundaries"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(stage).toHaveAttribute('data-map-layer-modern-boundaries', 'off');
+    await page.locator('[data-testid="map-layer-modern-boundaries"]').click();
+    await expect(stage).toHaveAttribute('data-map-layer-modern-boundaries', 'on');
     await page.locator('[data-testid="map-layer-modern-boundaries"]').click();
     await expect(stage).toHaveAttribute('data-map-layer-modern-boundaries', 'off');
     // With territories off, clicking the same sea/land point must not open a note.

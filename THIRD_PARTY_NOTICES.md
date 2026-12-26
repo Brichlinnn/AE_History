@@ -4,7 +4,7 @@ AngloAmericanHistoryAtlas（英美历史地图）的原创代码、界面设计�
 下列第三方组件随应用或安装包分发；其版权归各自作者所有，并按原许可证使用。
 本应用不包含 GPL/AGPL 运行时库；构建与测试工具（Vite、TypeScript、ESLint、Vitest、Playwright、electron-builder、jsdom 等）只在开发/构建机器上使用，不随应用分发。
 
-更新日期：2026-12-21
+更新日期：2026-12-26
 
 ## 运行时与随包分发的主要组件
 
@@ -14,7 +14,7 @@ AngloAmericanHistoryAtlas（英美历史地图）的原创代码、界面设计�
 | React / React DOM | 18.3.1 | MIT | 渲染进程界面 |
 | MapLibre GL JS | 4.7.1 | BSD-3-Clause | 离线地图渲染（随 Vite 打包） |
 | Lucide React | 0.468.0 | ISC | 界面图标（随 Vite 打包） |
-| Natural Earth 1:110m Admin 0 Countries | v5.1.2 | Public Domain | 内置离线国家边界底图 |
+| Natural Earth 1:50m Admin 0 Countries 与 Admin 1 States/Provinces | v5.1.2 | Public Domain | 内置离线海岸线/陆地底图、可选现代参考线及历史疆域几何的构建源（admin1 只使用 USA/CAN；构建时离线合并，运行时不联网） |
 
 ### 经 Vite 打包进渲染进程的 MapLibre / React 依赖闭包
 
@@ -56,6 +56,8 @@ AngloAmericanHistoryAtlas（英美历史地图）的原创代码、界面设计�
 | which | ISC |
 
 完整许可证文本随对应 npm 包保存在其 `LICENSE*` 文件中。Electron 分发包自带 `LICENSE.electron.txt` 与 Chromium 的 `LICENSES.chromium.html`。
+
+仅用于 `npm run data:build` 离线生成历史疆域的 `polygon-clipping@0.15.7`（MIT）与 `polylabel@2.0.1`（ISC）是开发依赖，不打包进运行时，也不在时间轴/渲染进程中执行；其许可证同样保留在对应 npm 包中。
 
 ## MIT License
 
