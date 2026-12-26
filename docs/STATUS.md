@@ -409,6 +409,30 @@
 - **新 portable 在失效代理/DNS 阻断下同样通过聚焦冒烟**（退出码 0）：同样的暂停/档案/动画 2×0.42s/pan900/中心/zoom7.000/关开关继续播放结果；0 错误、stub 退出无残留。两条路径的日志 `dataDirectory` 分别指向安装目录或临时解包目录的 `resources\data`，其中 `events.json` 均为 373 条且 SHA-256 `93828ac0ca6512e740f1c5d7172240e0f6a399fa76a37276cecc3d271dd6e265` 与工作区一致；`allHaveOptionalFields=true`、`seed=373`、`verified=0`。
 - 文档：`docs/ACCEPTANCE.md` §15（完整命令、哈希、覆盖安装与冒烟）、`README.md` 顶部状态、本文件。仍为 373 事件 / 137 地点 / 16 关键地点，数据未新增或改动；无版本升级、未推送/重打 Tag/上传 Release（远程 v0.1.0 仍是旧 343 条资产）；exe 仍未签名。
 
+## 事件自动聚焦 v2：自动恢复、地图接管与同日分组 · 2026-12-26
+
+### 范围与实现
+- 只改事件自动聚焦相关状态机、地图相机、动画与测试；未重写 UI、未改数据/schema（仍 373 事件 / 137 地点 / 16 关键地点、seed=373、verified=0）。手动点击事件/关键地点、搜索、事件流筛选、视角切换保持原行为。
+- 修改 10 个路径：`src/lib/eventFocus.ts`（新 timing/clamp、顺序 schedule、整组触发/主事件、相机 plan/fitBounds/回退）、`src/App.tsx`（token 化 flying→flashing→dwelling→auto-resume 状态机、handledEventIds/lastFocusedEventId、用户接管/开关取消、手动导航重置）、`src/components/AtlasMap.tsx`（阶段相机锁 handlers/按钮、map.stop、flyTo/fitBounds、全组同帧闪烁）、`src/components/Timeline.tsx`（开关 title 更新）、`src/styles.css`（动画默认值 350ms、disabled 样式）、`tests/unit/eventFocus.test.ts`、`tests/e2e/atlas.spec.ts`、`README.md`、`docs/ACCEPTANCE.md`（§16）、本文件。
+- **自动循环**：自动播放命中下一个未处理自然日 → 暂停并打开组内重要度最高的事件档案 → `flyTo`/`fitBounds` 飞行 → 同组所有事件圆点+对应关键地点同帧闪 2 次 → dwell 停留 → 自动恢复播放 → 继续下一组。触发时把整组事件 id 写入 `handledEventIdsRef`/`lastFocusedEventId`（handled 计数与组 id 暴露在 app-root data 属性），早于 timer；同一事件在向前自动播放中不重复触发。
+- **参数**：1× fly **1000 ms** + flash **350 ms ×2** + dwell **600 ms** = **2300 ms**；按倍速 n：fly clamp(1000/n,200,1500)、flash clamp(350/n,120,350)、dwell clamp(600/n,200,800)。0.25×=1500/350/800（总3000 ms）；4×=250/120/200（总690 ms）。每阶段单独 token 化 timeout，旧 timer/token 不生效；自动恢复不依赖 map 回调。
+- **用户优先**：自动暂停/强调中点击播放键或按空格 → 取消剩余强调与自动恢复 timer、释放地图锁、立即按用户操作继续；关闭开关 → 立即取消当前聚焦/自动恢复、解锁、保持暂停；关闭时手动播放不再自动聚焦。
+- **相机接管**：仅自动聚焦 `flying`/`flashing` 阶段禁用 MapLibre dragPan/scrollZoom/boxZoom/doubleClickZoom/touchZoomRotate 及地图缩放/复位/视角按钮，并 `map.stop()` 清惯性；进入 `dwelling` 即恢复、取消/关闭也立即释放并中止飞行。手动事件/地点/搜索不进入该独占锁。
+- **同日分组**：自然日整组（importance 只选主档案，不丢成员）；同坐标/极近（<0.03°）回退城市 flyTo zoom **8**；普通多城市 fitBounds（padding **100 px**、maxZoom **8.5**、最小跨度 **0.08°**）；跨大西洋宽组（lon≥60°或lat≥26°，且在 `[-129,24]..[4.5,60]` 内）使用固定大西洋总览 fitBounds；组内全部事件标记+关键地点同帧闪 2 次。
+
+### 验证
+- 日志 `_tooling/event-focus-v2-release-logs`：`npm run lint` **0**；`npm test` **0**（Vitest **57**（8 文件）+ Playwright Electron **17**（13 atlas + 4 resilience），**1.3m**）；`npm run build` **0**（Vite **3.49s**；JS **1,036.53 kB** / gzip 293.86，CSS **125.25 kB** / gzip 22.01）；`npm run dist:win` **0**；`npm run verify:packaged`（unpacked + 已安装）均 **0**（373/137/16/177，0 报错）。
+- 新增/改写 E2E（均通过）：自动循环/真实拖拽锁定/二段相机与闪烁/自动恢复再命中 yale-founded（9.4s）；0.25× 按钮取消并在旧 deadline 后仍播放、空格手动暂停恢复（8.1s）；真实 Gettysburg 同日 2 事件整组、zoom8、回退 flyTo、两圆点+关键地点同帧闪 2 次（4.4s）；IPC fixture 同日 London+Philadelphia 跨城市触发 **fitBounds**，4 个目标同时闪、两点均在视口内（5.9s）；强调中关闭开关立即解锁且不自动恢复（7.1s）。原 8 个 atlas + 4 resilience 全通过；关闭开关的播放测试断言跨事件不暂停/不聚焦/不闪。
+- 单测 `eventFocus.test.ts` 12 用例：倍速/clamp（含 8×、0.1×、0/负值）、schedule 自动恢复边界、整日分组、handledEventIds 去重循环、同日重要度主事件不丢其他成员、同坐标/近坐标回退、fitBounds 最小跨度与 padding/maxZoom、大西洋总览。
+- **最终产物**：Setup **88,790,930 字节** / SHA-256 `1bbdda35a2b928fc818423f7624177518077d487329812170eac5e77a7f487b9`（15:50:10）；portable **88,367,089 字节** / SHA-256 `25e88e46cf19c252fd63f7c72ab85ffc82a3ae61dc162505090c258f285016ce`（15:50:12）；已安装 exe mtime **15:50:08**、SHA-256 `7e87ab41ca466bad204aebdc50c1f72767106b03bdfd82d721adf21809a7d708`（与 win-unpacked 一致）。`release/SHA256SUMS.txt` 已同步；两 exe `NotSigned`、版本 0.1.0。
+- 已安装 exe 与新 portable 的断网 CDP 冒烟均退出码 0：flying 时 playing=false/locked/缩放按钮禁用，真实拖拽后仍落在 London/zoom7；动画 2×0.35s、pan1000/flash350；dwelling 解锁且闪烁类消失；自动恢复 playing=true 并继续命中 yale-founded（handled2）；第二次 flying 关闭开关 → idle/保持暂停/解锁/窗口冻结；之后关闭状态下手动空格可恢复播放。console/page errors 0、非本地资源 0、`[network-guard]` 0；各自 `resources\data` 哈希同工作区；子进程正常退出。
+
+### 已知限制
+1. handledEventIds 只在手动时间导航（滑块/预设/箭头/搜索事件/到终点重播）时重置；单纯暂停/继续或开关 off→on 不重置。自动触发只向前穿过 `date_start`，不追溯当前点前已开始的区间事件。
+2. 强调周期的 fly/flash/dwell 以触发时 speed 捕获，中途改速只对下一组生效；本轮未做中途重算。
+3. fitBounds 的 0.03°/0.08°/100px/maxZoom8.5 与大西洋总览为固定策略；跨日期变更线/全球多点未特殊处理。跨城市同日 E2E 使用仅测试内 IPC fixture，工作区数据未改；真实数据同日组仍是 Gettysburg 同坐标。
+4. 开关仍为会话级；exe 未签名、未推送/未重打 Tag/未上传 GitHub Release（远程 v0.1.0 仍是旧 343 事件）；离线烟测为进程级阻断，未禁用系统网卡；数据未改，373 条全部 seed/verified 0，历史疆域等既有遗留不变。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

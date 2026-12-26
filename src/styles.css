@@ -2009,7 +2009,7 @@ kbd {
 }
 
 /* Event trigger emphasis: exactly two flashes, one animation cycle per flash.
-   --event-focus-flash-ms is set from the playback speed (base 420ms at 1x). */
+   --event-focus-flash-ms is set from the playback speed (clamped 120–350ms). */
 @keyframes event-focus-dot-flash {
   0%,
   100% {
@@ -2075,16 +2075,16 @@ kbd {
 }
 
 .key-place-marker.is-focus-flash .key-place-dot {
-  animation: event-focus-dot-flash var(--event-focus-flash-ms, 420ms) ease-in-out 2;
+  animation: event-focus-dot-flash var(--event-focus-flash-ms, 350ms) ease-in-out 2;
 }
 
 .key-place-marker.is-focus-flash .key-place-label {
-  animation: event-focus-label-flash var(--event-focus-flash-ms, 420ms) ease-in-out 2;
+  animation: event-focus-label-flash var(--event-focus-flash-ms, 350ms) ease-in-out 2;
 }
 
 .event-marker.is-focus-flash {
   z-index: 10;
-  animation: event-focus-marker-flash var(--event-focus-flash-ms, 420ms) ease-in-out 2;
+  animation: event-focus-marker-flash var(--event-focus-flash-ms, 350ms) ease-in-out 2;
 }
 
 .event-marker-tooltip {
@@ -4100,6 +4100,16 @@ kbd {
     opacity: 1;
     transform: scale(1.04);
   }
+}
+
+.map-controls button:disabled,
+.map-region-switch button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.map-shell[data-map-interaction-locked='true'] .maplibregl-canvas {
+  cursor: progress;
 }
 
 @media (max-width: 1340px) {

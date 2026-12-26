@@ -1,11 +1,34 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { dateToDayIndex } from '../../src/lib/time';
 import {
   closeAtlas,
   currentWindowText,
+  dataPayload,
   launchAtlas,
   readMainLog,
+  waitForAtlasReady,
   waitForLog,
 } from './atlasApp';
+
+async function seekTimelineToDate(page: Page, date: string): Promise<void> {
+  await page.locator('[data-testid="timeline-slider"]').evaluate((element, nextValue) => {
+    const input = element as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(input, String(nextValue));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, dateToDayIndex(date));
+}
+
+async function dragMapCanvas(page: Page, dx: number, dy = 0, fx = 0.65, fy = 0.75): Promise<void> {
+  const box = await page.locator('[data-testid="map-canvas"]').boundingBox();
+  if (!box) throw new Error('Map canvas has no bounding box');
+  const startX = Math.round(box.x + box.width * fx);
+  const startY = Math.round(box.y + box.height * fy);
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + dx, startY + dy, { steps: 8 });
+  await page.mouse.up();
+}
 
 test('boots offline with the 1700 window, full bundled data, 16 key places and no network dependency', async () => {
   const context = await launchAtlas();
@@ -122,6 +145,8 @@ test('plays, pauses and freezes the window; changes speed/granularity; steps yea
     // This test exercises uninterrupted play/seek controls; event-focus has its own tests.
     await page.locator('[data-testid="event-focus-toggle"]').click();
     await expect(page.locator('[data-testid="event-focus-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+    const root = page.locator('[data-testid="app-root"]');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const initialWindow = await currentWindowText(page);
     await page.keyboard.press('Space');
@@ -154,6 +179,13 @@ test('plays, pauses and freezes the window; changes speed/granularity; steps yea
     const fastDelta = Number(await page.locator('[data-testid="timeline-slider"]').inputValue()) - fastStart;
     expect(slowDelta).toBeGreaterThan(10);
     expect(fastDelta).toBeGreaterThan(slowDelta * 4);
+    // Focus is off: traversing event dates 1600-12-31 etc. must not pause, focus or flash.
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
+    await expect(root).toHaveAttribute('data-last-focused-event', '');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    await expect(page.locator('.is-focus-flash')).toHaveCount(0);
+    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
 
     await page.locator('[data-testid="speed-1"]').click();
     await expect(page.locator('[data-testid="speed-1"]')).toHaveAttribute('aria-pressed', 'true');
@@ -653,88 +685,107 @@ test('offers at least one clickable event for every preset year, even from day g
   }
 });
 
-test('event focus pauses on the next event, zooms to its city, flashes the key place twice, and can be disabled', async () => {
+test('auto focus locks the camera, flashes twice, dwells, auto-resumes and loops into the next event', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
+    const root = page.locator('[data-testid="app-root"]');
     const stage = page.locator('[data-testid="map-stage"]');
-    const toggle = page.locator('[data-testid="event-focus-toggle"]');
     const playToggle = page.locator('[data-testid="play-toggle"]');
+    const toggle = page.locator('[data-testid="event-focus-toggle"]');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
-    const initialZoom = Number(await stage.getAttribute('data-map-zoom'));
-    expect(initialZoom).toBeLessThan(3);
 
-    // 1x playback from 1700 reaches the 1700-05-12 event after about 0.36 s.
     await page.keyboard.press('Space');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
-    await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(root).toHaveAttribute('data-auto-focus-group-ids', 'john-dryden-death');
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1700-05-12 至 1701-05-11',
-    );
-    await expect(page.locator('[data-testid="playback-state"]')).toContainText('已暂停 · 窗口冻结');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'true');
+    await expect(page.locator('[data-testid="map-zoom-in"]')).toBeDisabled();
+    await expect(page.locator('[data-testid="map-view-us"]')).toBeDisabled();
 
+    // A real drag during the flight must not divert or interrupt the camera.
+    await dragMapCanvas(page, 120, 20, 0.65, 0.75);
+
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flashing', { timeout: 2_000 });
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'true');
     const london = page.locator('[data-testid="key-place-london"]');
     await expect(london).toHaveClass(/is-focus-flash/);
     const flash = await london.locator('.key-place-dot').evaluate((element) => {
       const style = getComputedStyle(element);
-      return {
-        name: style.animationName,
-        iterations: style.animationIterationCount,
-        duration: style.animationDuration,
-      };
+      return { name: style.animationName, iterations: style.animationIterationCount, duration: style.animationDuration };
     });
-    expect(flash).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.42s' });
-    await expect(stage).toHaveAttribute('data-last-focus-target', 'key-place');
-    await expect(stage).toHaveAttribute('data-last-focus-event', 'john-dryden-death');
-    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '420');
+    expect(flash).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '1000');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '350');
     await expect(stage).toHaveAttribute('data-last-focus-flash-cycles', '2');
-    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '900');
-    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-0.1278,51.5074');
+    await expect(stage).toHaveAttribute('data-last-focus-camera-kind', 'fly');
+    await expect(stage).toHaveAttribute('data-last-focus-target', 'key-place');
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 3_000 }).toBe('-0.1278,51.5074');
     await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
-    expect(Number(await stage.getAttribute('data-map-zoom'))).toBeGreaterThan(initialZoom);
-    await expect(london).not.toHaveClass(/is-focus-flash/, { timeout: 3_000 });
 
-    // Resuming does not immediately re-trigger the event we are already sitting on.
-    const pausedWindow = await currentWindowText(page);
-    await page.locator('[data-testid="play-toggle"]').click();
+    // Once flight and both flashes end, dwell starts with the map unlocked.
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'dwelling', { timeout: 2_000 });
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    await expect(page.locator('[data-testid="map-zoom-in"]')).toBeEnabled();
+    await expect(london).not.toHaveClass(/is-focus-flash/, { timeout: 1_000 });
+
+    // Dwell ends with an automatic resume; playback reaches the next event.
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle', { timeout: 2_000 });
     await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await page.waitForTimeout(150);
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('[data-testid="play-toggle"]').click();
+    await page.waitForFunction(
+      () => {
+        const element = document.querySelector('[data-testid="app-root"]');
+        return (
+          element?.getAttribute('data-last-focused-event') === 'yale-founded' &&
+          element?.getAttribute('data-auto-focus-phase') !== 'idle'
+        );
+      },
+      null,
+      { timeout: 6_000 },
+    );
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    await expect(root).toHaveAttribute('data-auto-focus-group-ids', 'yale-founded');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'true');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
-    expect(await currentWindowText(page)).not.toBe(pausedWindow);
-    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
-    await expect(stage).toHaveAttribute('data-last-focus-event', 'john-dryden-death');
 
-    // Turning the switch off disables the automatic pause/zoom/flash on later events.
+    // Space during the second emphasis wins immediately: cancel the plan and play now.
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+
+    // Disable further auto emphasis, then verify ordinary pause/drag/zoom controls.
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
-    await page.locator('[data-testid="speed-4"]').click();
+    await page.waitForTimeout(250);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    await playToggle.click();
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    const pausedWindow = await currentWindowText(page);
+    await page.waitForTimeout(400);
+    expect(await currentWindowText(page)).toBe(pausedWindow);
+
     await page.locator('[data-testid="map-reset-view"]').click();
     await expect
       .poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 })
       .toBeLessThan(3);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('Space');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect
-      .poll(() => currentWindowText(page), { timeout: 5_000 })
-      .toMatch(/当前窗口：170[2-9]-/);
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
-    await expect(stage).toHaveAttribute('data-last-focus-event', 'john-dryden-death');
-    await expect(page.locator('[data-testid="key-place-london"]')).not.toHaveClass(/is-focus-flash/);
+    await page.waitForTimeout(150);
+    const centerBeforeDrag = await stage.getAttribute('data-map-center');
+    await dragMapCanvas(page, 110, 0, 0.65, 0.75);
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 3_000 }).not.toBe(centerBeforeDrag);
+    const zoomBeforeButton = Number(await stage.getAttribute('data-map-zoom'));
+    await page.locator('[data-testid="map-zoom-in"]').click();
     await expect
       .poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 3_000 })
-      .toBeLessThan(3);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('Space');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+      .toBeGreaterThan(zoomBeforeButton);
+
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -742,79 +793,283 @@ test('event focus pauses on the next event, zooms to its city, flashes the key p
   }
 });
 
-test('event focus timing follows playback speed and non-key places emphasise their event marker', async () => {
+test('manual play/pause and Space cancel auto-resume without duplicate resumes', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
+    const root = page.locator('[data-testid="app-root"]');
     const stage = page.locator('[data-testid="map-stage"]');
     const playToggle = page.locator('[data-testid="play-toggle"]');
-
-    // 4x: 225 ms camera pan, 105 ms per flash cycle; two cycles still.
-    await page.locator('[data-testid="speed-4"]').click();
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('Space');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'false', { timeout: 3_000 });
-    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
-    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '225');
-    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '105');
-    await expect(stage).toHaveAttribute('data-last-focus-flash-cycles', '2');
-    await expect(stage).toHaveAttribute('data-last-focus-target', 'key-place');
-    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-0.1278,51.5074');
-    await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
-
-    // 0.25x: 3600 ms pan and 1680 ms per flash cycle (3.36 s for both cycles).
-    await page.locator('[data-testid="preset-1939"]').click();
     await page.locator('[data-testid="speed-0.25"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1939-01-01 至 1939-12-31',
-    );
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 6_000 });
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+
+    // Clicking the play button during emphasis cancels the plan and starts playing now.
+    await playToggle.click();
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    const windowAfterTakeover = await currentWindowText(page);
+
+    // Wait beyond the old 0.25x auto-resume deadline (3 s after emphasis began):
+    // a stale timer would pause playback or fire a duplicate resume here.
+    await page.waitForTimeout(3_300);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await currentWindowText(page)).not.toBe(windowAfterTakeover);
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
+
+    // Manual click pause, Space resume, Space pause all behave normally.
+    await playToggle.click();
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    const frozenWindow = await currentWindowText(page);
+    await page.waitForTimeout(400);
+    expect(await currentWindowText(page)).toBe(frozenWindow);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Space');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await page.waitForTimeout(350);
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
-    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText(
-      'United Kingdom declaration of war on Germany (1939)',
-    );
-    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '3600');
-    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '1680');
-    await expect(stage).toHaveAttribute('data-last-focus-flash-cycles', '2');
-    await expect(stage).toHaveAttribute('data-last-focus-event', 'uk-declares-war-1939');
-    const slowFlash = await page.locator('[data-testid="key-place-london"] .key-place-dot').evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { iterations: style.animationIterationCount, duration: style.animationDuration };
-    });
-    expect(slowFlash).toEqual({ iterations: '2', duration: '1.68s' });
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    await page.waitForTimeout(250);
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
 
-    // Stratford-upon-Avon is not a key place: fall back to flashing the event marker.
-    await page.locator('[data-testid="speed-1"]').click();
-    const search = page.locator('[data-testid="search-input"]');
-    await search.fill('Shakespeare');
-    await page.locator('[data-testid="search-result-event-shakespeare-death"]').click();
-    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of William Shakespeare');
-    const fallbackMarker = page.locator('[data-testid="event-marker-shakespeare-death"]');
-    await expect(fallbackMarker).toHaveClass(/is-focus-flash/);
-    const fallbackFlash = await fallbackMarker.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        name: style.animationName,
-        iterations: style.animationIterationCount,
-        duration: style.animationDuration,
+test('a same-day pair is handled as one group, flashes both event markers and the key place, then auto-resumes', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const root = page.locator('[data-testid="app-root"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    const eventIds = ['gettysburg-address', 'gettysburg-cemetery-dedicated'];
+    await seekTimelineToDate(page, '1863-11-18');
+    await expect(page.locator('[data-testid="current-window"]').first()).toContainText('当前窗口：1863-11-18');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
+    await expect(root).toHaveAttribute('data-last-focused-event', 'gettysburg-address');
+    expect(await root.getAttribute('data-handled-event-count')).toBe('2');
+    expect(((await root.getAttribute('data-auto-focus-group-ids')) ?? '').split(',').sort()).toEqual(eventIds);
+    await page.waitForFunction(
+      (ids) => {
+        const element = document.querySelector('[data-testid="app-root"]');
+        return (
+          element?.getAttribute('data-auto-focus-phase') === 'flashing' &&
+          ids.every((id) => document.querySelector(`[data-testid="event-marker-${id}"]`)?.classList.contains('is-focus-flash')) &&
+          document.querySelector('[data-testid="key-place-gettysburg"]')?.classList.contains('is-focus-flash')
+        );
+      },
+      eventIds,
+      { timeout: 2_000, polling: 'raf' },
+    );
+    const animations = await page.evaluate((ids) => {
+      const read = (element: Element | null) => {
+        const target = element?.classList.contains('key-place-marker') ? element.querySelector('.key-place-dot') : element;
+        if (!target) return null;
+        const style = getComputedStyle(target);
+        return { name: style.animationName, iterations: style.animationIterationCount, duration: style.animationDuration };
       };
-    });
-    expect(fallbackFlash).toEqual({ name: 'event-focus-marker-flash', iterations: '2', duration: '0.42s' });
-    await expect(stage).toHaveAttribute('data-last-focus-target', 'event-marker');
-    await expect(stage).toHaveAttribute('data-last-focus-event', 'shakespeare-death');
-    await expect(stage).toHaveAttribute('data-last-focus-place', 'stratford-upon-avon');
-    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '420');
-    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '900');
-    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+      return {
+        events: ids.map((id) => read(document.querySelector(`[data-testid="event-marker-${id}"]`))),
+        place: read(document.querySelector('[data-testid="key-place-gettysburg"]')),
+      };
+    }, eventIds);
+    expect(animations.events).toEqual([
+      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
+      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
+    ]);
+    expect(animations.place).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Gettysburg Address');
+    await expect(stage).toHaveAttribute('data-last-focus-target', 'group');
+    await expect(stage).toHaveAttribute('data-last-focus-camera-kind', 'fly');
+    await expect(stage).toHaveAttribute('data-last-focus-event-ids', eventIds.join(','));
+    await expect(stage).toHaveAttribute('data-last-focus-target-count', '3');
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '1000');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '350');
+
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'dwelling', { timeout: 2_000 });
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 3_000 }).toBe('-77.2311,39.8309');
+    await expect(stage).toHaveAttribute('data-map-zoom', '8.000');
+    const viewGeometry = await page.evaluate((ids) => {
+      const bounds = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+      };
+      const stageRect = bounds(document.querySelector('[data-testid="map-stage"]') as HTMLElement);
+      return {
+        stageRect,
+        markers: ids.map((id) => ({ id, rect: bounds(document.querySelector(`[data-testid="event-marker-${id}"]`) as HTMLElement) })),
+      };
+    }, eventIds);
+    for (const marker of viewGeometry.markers) {
+      expect(marker.rect.left, marker.id).toBeGreaterThanOrEqual(viewGeometry.stageRect.left);
+      expect(marker.rect.right, marker.id).toBeLessThanOrEqual(viewGeometry.stageRect.right);
+      expect(marker.rect.top, marker.id).toBeGreaterThanOrEqual(viewGeometry.stageRect.top);
+      expect(marker.rect.bottom, marker.id).toBeLessThanOrEqual(viewGeometry.stageRect.bottom);
+    }
+
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle', { timeout: 2_000 });
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('same-day events at different cities use fitBounds and flash every marker', async () => {
+  const context = await launchAtlas();
+  const { page, electronApp } = context;
+  try {
+    const payload = dataPayload();
+    const events = payload['events.json'] as Array<Record<string, unknown>>;
+    const moved = events.find((event) => event.id === 'adam-smith-wealth-of-nations');
+    if (!moved) throw new Error('Synthetic fixture event not found');
+    // Test-only data override: put London's Adam Smith event on the same natural
+    // day as Philadelphia's Common Sense so fitBounds has two real coordinates.
+    moved.date_start = '1776-01-10';
+    moved.date_end = null;
+    await electronApp.evaluate(({ ipcMain }, files) => {
+      ipcMain.removeHandler('history-atlas:read-data');
+      ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
+        if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(files, fileName)) {
+          throw new Error('Unsupported data file');
+        }
+        return (files as Record<string, unknown>)[fileName];
+      });
+    }, payload);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAtlasReady(context);
+
+    const root = page.locator('[data-testid="app-root"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    const eventIds = ['adam-smith-wealth-of-nations', 'common-sense'];
+    await seekTimelineToDate(page, '1776-01-09');
+    await expect(page.locator('[data-testid="current-window"]').first()).toContainText('当前窗口：1776-01-09');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
+    await expect(root).toHaveAttribute('data-last-focused-event', 'adam-smith-wealth-of-nations');
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    expect(((await root.getAttribute('data-auto-focus-group-ids')) ?? '').split(',').sort()).toEqual([...eventIds].sort());
+    await page.waitForFunction(
+      (ids) => {
+        const element = document.querySelector('[data-testid="app-root"]');
+        return (
+          element?.getAttribute('data-auto-focus-phase') === 'flashing' &&
+          ids.every((id) => document.querySelector(`[data-testid="event-marker-${id}"]`)?.classList.contains('is-focus-flash')) &&
+          document.querySelector('[data-testid="key-place-london"]')?.classList.contains('is-focus-flash') &&
+          document.querySelector('[data-testid="key-place-philadelphia"]')?.classList.contains('is-focus-flash')
+        );
+      },
+      eventIds,
+      { timeout: 2_000, polling: 'raf' },
+    );
+    const animation = await page.evaluate((ids) => {
+      const read = (figure: Element | null) => {
+        if (!figure) return null;
+        const target = figure.classList.contains('key-place-marker') ? figure.querySelector('.key-place-dot') : figure;
+        if (!target) return null;
+        const style = getComputedStyle(target);
+        return { name: style.animationName, iterations: style.animationIterationCount, duration: style.animationDuration };
+      };
+      return {
+        events: ids.map((id) => read(document.querySelector(`[data-testid="event-marker-${id}"]`))),
+        london: read(document.querySelector('[data-testid="key-place-london"]')),
+        philadelphia: read(document.querySelector('[data-testid="key-place-philadelphia"]')),
+      };
+    }, eventIds);
+    expect(animation.events).toEqual([
+      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
+      { name: 'event-focus-marker-flash', iterations: '2', duration: '0.35s' },
+    ]);
+    expect(animation.london).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    expect(animation.philadelphia).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.35s' });
+    await expect(stage).toHaveAttribute('data-last-focus-target', 'group');
+    await expect(stage).toHaveAttribute('data-last-focus-camera-kind', 'fit');
+    await expect(stage).toHaveAttribute('data-last-focus-target-count', '4');
+    await expect(stage).toHaveAttribute('data-last-focus-event-ids', eventIds.join(','));
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '1000');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '350');
+
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'dwelling', { timeout: 2_000 });
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    const geometry = await page.evaluate((ids) => {
+      const bounds = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+      };
+      const stageRect = bounds(document.querySelector('[data-testid="map-stage"]') as HTMLElement);
+      return {
+        stageRect,
+        markers: ids.map((id) => ({ id, rect: bounds(document.querySelector(`[data-testid="event-marker-${id}"]`) as HTMLElement) })),
+      };
+    }, eventIds);
+    for (const marker of geometry.markers) {
+      expect(marker.rect.left, marker.id).toBeGreaterThanOrEqual(geometry.stageRect.left);
+      expect(marker.rect.right, marker.id).toBeLessThanOrEqual(geometry.stageRect.right);
+      expect(marker.rect.top, marker.id).toBeGreaterThanOrEqual(geometry.stageRect.top);
+      expect(marker.rect.bottom, marker.id).toBeLessThanOrEqual(geometry.stageRect.bottom);
+    }
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle', { timeout: 2_000 });
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('turning event focus off during emphasis releases the camera and cancels auto-resume', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const root = page.locator('[data-testid="app-root"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    const toggle = page.locator('[data-testid="event-focus-toggle"]');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'true');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    await expect(page.locator('[data-testid="map-zoom-in"]')).toBeEnabled();
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    const pausedWindow = await currentWindowText(page);
+    await page.waitForTimeout(2_600);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await currentWindowText(page)).toBe(pausedWindow);
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
+
+    // With the switch still off, the user resumes manually and crosses another
+    // event date with no pause, focus, flash or auto-resume.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect
+      .poll(async () => Number(await page.locator('[data-testid="timeline-slider"]').inputValue()), { timeout: 4_000 })
+      .toBeGreaterThan(dateToDayIndex('1701-10-09'));
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(page.locator('.is-focus-flash')).toHaveCount(0);
+    await playToggle.click();
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

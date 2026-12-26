@@ -7,6 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { AlertTriangle, Home, Minus, Plus, RotateCcw } from 'lucide-react';
 import type { FeatureCollection, Geometry, GeoJsonProperties, LineString } from 'geojson';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { AutoFocusPhase } from '../lib/eventFocus';
 import {
   formatYearMonthDay,
 } from '../lib/time';
@@ -19,11 +20,14 @@ export interface MapFocusTarget {
   zoom?: number;
   nonce: number;
   durationMs?: number;
+  kind?: 'fly' | 'fit';
+  bounds?: [[number, number], [number, number]];
+  padding?: number;
+  maxZoom?: number;
 }
 
 export interface MapFocusPulse {
-  eventId: string;
-  placeId: string;
+  events: Array<{ eventId: string; placeId: string }>;
   nonce: number;
   flashCycleMs: number;
   cycles: number;
@@ -37,6 +41,7 @@ interface AtlasMapProps {
   selectedPlaceId: string | null;
   focusTarget: MapFocusTarget | null;
   focusPulse: MapFocusPulse | null;
+  focusPhase: AutoFocusPhase;
   seedCount: number;
   displayStartDate: string;
   onSelectEvent: (event: HistoryEvent) => void;
@@ -279,11 +284,13 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     selectedPlaceId,
     focusTarget,
     focusPulse,
+    focusPhase,
     seedCount,
     displayStartDate,
     onSelectEvent,
     onSelectPlace,
   } = props;
+  const interactionLocked = focusPhase === 'flying' || focusPhase === 'flashing';
 
   const shellRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -577,9 +584,9 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     }
   }, [selectedEventId, mapReady, windowSignature]);
 
-  // A triggered event flashes its permanent key-place marker twice. For the
-  // 137 events at non-key places, the event's own marker is the fallback so
-  // every trigger still has a visible city emphasis.
+  // A single event flashes its permanent key-place marker (or its own marker
+  // at non-key places). A same-day group flashes every event marker in the
+  // group plus every matching key-place marker, all in the same frame.
   useEffect(() => {
     if (!mapReady) return;
     const clearFlash = (element: HTMLButtonElement) => {
@@ -596,23 +603,71 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     }
     if (!focusPulse) return;
 
-    const keyPlaceElement = placeElementsRef.current.get(focusPulse.placeId);
-    const fallbackEventElement = eventMarkersRef.current.get(focusPulse.eventId)?.element;
-    const target = keyPlaceElement ?? fallbackEventElement;
+    const targets = new Set<HTMLButtonElement>();
+    const isGroup = focusPulse.events.length > 1;
+    for (const item of focusPulse.events) {
+      const eventElement = eventMarkersRef.current.get(item.eventId)?.element;
+      const placeElement = placeElementsRef.current.get(item.placeId);
+      if (isGroup) {
+        if (eventElement) targets.add(eventElement);
+        if (placeElement) targets.add(placeElement);
+      } else if (placeElement) {
+        targets.add(placeElement);
+      } else if (eventElement) {
+        targets.add(eventElement);
+      }
+    }
+    const targetKinds = [
+      ...new Set(
+        [...targets].map((element) =>
+          element.classList.contains('key-place-marker') ? 'key-place' : 'event-marker',
+        ),
+      ),
+    ];
+    const eventIds = [...new Set(focusPulse.events.map((item) => item.eventId))];
+    const placeIds = [...new Set(focusPulse.events.map((item) => item.placeId))];
+    const primaryEventId = focusPulse.events[0]?.eventId ?? '';
+    const primaryPlaceId = focusPulse.events[0]?.placeId ?? '';
     const shell = shellRef.current;
     if (shell) {
-      shell.dataset.lastFocusEvent = focusPulse.eventId;
-      shell.dataset.lastFocusPlace = focusPulse.placeId;
+      shell.dataset.lastFocusEvent = primaryEventId;
+      shell.dataset.lastFocusEventIds = eventIds.join(',');
+      shell.dataset.lastFocusPlace = primaryPlaceId;
+      shell.dataset.lastFocusPlaceIds = placeIds.join(',');
       shell.dataset.lastFocusFlashMs = String(focusPulse.flashCycleMs);
       shell.dataset.lastFocusFlashCycles = String(focusPulse.cycles);
-      shell.dataset.lastFocusTarget = keyPlaceElement ? 'key-place' : fallbackEventElement ? 'event-marker' : 'none';
+      shell.dataset.lastFocusTarget = isGroup
+        ? 'group'
+        : targetKinds.includes('key-place')
+          ? 'key-place'
+          : targetKinds.includes('event-marker')
+            ? 'event-marker'
+            : 'none';
+      shell.dataset.lastFocusTargets = targetKinds.join(',');
+      shell.dataset.lastFocusTargetCount = String(targets.size);
     }
-    if (!target) return;
-    target.dataset.focusFlashNonce = String(focusPulse.nonce);
-    target.dataset.focusFlashCycles = String(focusPulse.cycles);
-    target.style.setProperty('--event-focus-flash-ms', `${focusPulse.flashCycleMs}ms`);
-    target.classList.add('is-focus-flash');
+    for (const target of targets) {
+      target.dataset.focusFlashNonce = String(focusPulse.nonce);
+      target.dataset.focusFlashCycles = String(focusPulse.cycles);
+      target.style.setProperty('--event-focus-flash-ms', `${focusPulse.flashCycleMs}ms`);
+      target.classList.add('is-focus-flash');
+    }
   }, [focusPulse, mapReady, windowSignature, highlightedPlaceIds, selectedPlaceIdValue, attempt]);
+
+  // Auto-focus takes exclusive control of the camera only while flying and
+  // flashing. Call map.stop() both when taking and releasing control: before a
+  // new flight it clears inertia; on an early release it aborts a stale flight.
+  useEffect(() => {
+    if (!mapReady) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const handlers = [map.dragPan, map.scrollZoom, map.boxZoom, map.doubleClickZoom, map.touchZoomRotate];
+    for (const handler of handlers) {
+      if (interactionLocked) handler.disable();
+      else handler.enable();
+    }
+    map.stop();
+  }, [mapReady, interactionLocked]);
 
   useEffect(() => {
     if (!mapReady || !focusTarget) return;
@@ -628,27 +683,47 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const durationMs = focusTarget.durationMs ?? 900;
     shellRef.current?.setAttribute('data-last-focus-pan-ms', String(durationMs));
+    shellRef.current?.setAttribute('data-last-focus-camera-kind', focusTarget.kind ?? 'ease');
     const options = {
       center: [focusTarget.lon, focusTarget.lat] as [number, number],
       zoom: Math.max(map.getZoom(), focusTarget.zoom ?? 5.4),
       essential: true,
     };
-    if (reducedMotion) map.jumpTo(options);
+    if (focusTarget.kind === 'fit' && focusTarget.bounds) {
+      map.fitBounds(focusTarget.bounds, {
+        padding: focusTarget.padding ?? 100,
+        maxZoom: focusTarget.maxZoom ?? 8.5,
+        duration: reducedMotion ? 0 : durationMs,
+        essential: true,
+      });
+      return;
+    }
+    if (reducedMotion) {
+      map.jumpTo(options);
+      return;
+    }
+    if (focusTarget.kind === 'fly') {
+      map.flyTo({ ...options, duration: durationMs });
+      return;
+    }
     // easeTo interpolates the camera's LngLat target directly, so opening the
     // detail panel (and resizing the map) never leaves the target at the old
     // viewport's centre as a pixel-space flyTo path would.
-    else map.easeTo({ ...options, duration: durationMs });
+    map.easeTo({ ...options, duration: durationMs });
   }, [mapReady, focusTarget]);
 
   const zoomIn = () => {
+    if (interactionLocked) return;
     fitModeRef.current = false;
     mapRef.current?.zoomIn({ duration: 260 });
   };
   const zoomOut = () => {
+    if (interactionLocked) return;
     fitModeRef.current = false;
     mapRef.current?.zoomOut({ duration: 260 });
   };
   const resetView = () => {
+    if (interactionLocked) return;
     const map = mapRef.current;
     if (!map) return;
     fitModeRef.current = true;
@@ -662,6 +737,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     });
   };
   const focusRegionalView = (bounds: [[number, number], [number, number]]) => {
+    if (interactionLocked) return;
     const map = mapRef.current;
     if (!map) return;
     fitModeRef.current = false;
@@ -686,6 +762,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       ref={shellRef}
       className={`map-shell ${lowZoom ? 'is-low-zoom' : 'is-high-zoom'}`}
       data-testid="map-stage"
+      data-focus-phase={focusPhase}
+      data-map-interaction-locked={interactionLocked ? 'true' : 'false'}
     >
       <div ref={containerRef} className="map-canvas" data-testid="map-canvas" aria-label="英美历史离线交互地图" />
       <div className="map-vignette" aria-hidden="true" />
@@ -707,14 +785,14 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       </div>
 
       <div className="map-controls" role="group" aria-label="地图视图控制">
-        <button type="button" data-testid="map-zoom-in" aria-label="放大地图" title="放大" onClick={zoomIn}>
+        <button type="button" data-testid="map-zoom-in" aria-label="放大地图" title="放大" onClick={zoomIn} disabled={interactionLocked}>
           <Plus size={18} aria-hidden="true" />
         </button>
-        <button type="button" data-testid="map-zoom-out" aria-label="缩小地图" title="缩小" onClick={zoomOut}>
+        <button type="button" data-testid="map-zoom-out" aria-label="缩小地图" title="缩小" onClick={zoomOut} disabled={interactionLocked}>
           <Minus size={18} aria-hidden="true" />
         </button>
         <span className="map-control-divider" aria-hidden="true" />
-        <button type="button" data-testid="map-reset-view" aria-label="重置为英美及大西洋视图" title="重置视图" onClick={resetView}>
+        <button type="button" data-testid="map-reset-view" aria-label="重置为英美及大西洋视图" title="重置视图" onClick={resetView} disabled={interactionLocked}>
           <Home size={17} aria-hidden="true" />
         </button>
       </div>
@@ -725,6 +803,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           aria-label="切换到英国视角"
           title="英国视角"
           onClick={() => focusRegionalView(UK_BOUNDS)}
+          disabled={interactionLocked}
         >
           英国
         </button>
@@ -734,6 +813,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           aria-label="切换到美国视角"
           title="美国视角"
           onClick={() => focusRegionalView(US_BOUNDS)}
+          disabled={interactionLocked}
         >
           美国
         </button>
@@ -743,6 +823,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           aria-label="切换到跨大西洋视角"
           title="跨大西洋视角"
           onClick={resetView}
+          disabled={interactionLocked}
         >
           跨大西洋
         </button>

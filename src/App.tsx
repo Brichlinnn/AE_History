@@ -11,10 +11,14 @@ import { useTimeline } from './hooks/useTimeline';
 import { loadBundledAtlasData } from './lib/data';
 import {
   EVENT_FOCUS_DEFAULT_ENABLED,
-  EVENT_FOCUS_ZOOM,
-  findTriggeredEvent,
+  EVENT_FOCUS_SINGLE_ZOOM,
+  findTriggeredEventGroup,
+  getAutoFocusSchedule,
   getEventFocusTiming,
+  getPrimaryFocusEvent,
+  planEventGroupFocus,
 } from './lib/eventFocus';
+import type { AutoFocusPhase, EventFocusTiming } from './lib/eventFocus';
 import {
   getPlaceEventCounts,
   selectPlaceEvents,
@@ -22,7 +26,7 @@ import {
   selectWindowEvents,
 } from './lib/filtering';
 import { errorMessage, safeLog } from './lib/telemetry';
-import { dateToDayIndex, getTimelineWindow, presetDateForYear } from './lib/time';
+import { MAX_DAY_INDEX, dateToDayIndex, getTimelineWindow, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
 
 type LoadState =
@@ -35,6 +39,12 @@ type Selection =
   | { kind: 'place'; placeId: string }
   | null;
 
+interface AutoFocusSession {
+  token: number;
+  timing: EventFocusTiming;
+  eventIds: string[];
+}
+
 const EMPTY_EVENTS: HistoryEvent[] = [];
 const EMPTY_PLACES: Place[] = [];
 
@@ -46,10 +56,19 @@ export default function App(): JSX.Element {
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [eventFocusEnabled, setEventFocusEnabled] = useState(EVENT_FOCUS_DEFAULT_ENABLED);
   const [focusPulse, setFocusPulse] = useState<MapFocusPulse | null>(null);
+  const [autoFocusPhase, setAutoFocusPhase] = useState<AutoFocusPhase>('idle');
+  const [lastFocusedEventId, setLastFocusedEventId] = useState<string | null>(null);
+  const [handledEventCount, setHandledEventCount] = useState(0);
+  const [autoFocusGroupIds, setAutoFocusGroupIds] = useState<string[]>([]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const focusNonceRef = useRef(0);
   const lastScannedDayRef = useRef<number | null>(null);
+  const autoFocusTokenRef = useRef(0);
+  const autoFocusTimerRef = useRef<number | null>(null);
+  const autoFocusSessionRef = useRef<AutoFocusSession | null>(null);
+  const handledEventIdsRef = useRef<Set<string>>(new Set());
+  const eventFocusEnabledRef = useRef(eventFocusEnabled);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const aboutOpenRef = useRef(aboutOpen);
   const selectionRef = useRef<Selection>(selection);
@@ -74,6 +93,7 @@ export default function App(): JSX.Element {
   aboutOpenRef.current = aboutOpen;
   selectionRef.current = selection;
   loadStatusRef.current = loadState.status;
+  eventFocusEnabledRef.current = eventFocusEnabled;
 
   useEffect(() => {
     let cancelled = false;
@@ -178,15 +198,118 @@ export default function App(): JSX.Element {
     return nonce;
   }, []);
 
-  const startEventFocus = useCallback(
+  const clearAutoFocusTimer = useCallback(() => {
+    if (autoFocusTimerRef.current !== null) {
+      window.clearTimeout(autoFocusTimerRef.current);
+      autoFocusTimerRef.current = null;
+    }
+  }, []);
+
+  const cancelAutoFocus = useCallback(() => {
+    autoFocusTokenRef.current += 1;
+    clearAutoFocusTimer();
+    const hadSession = autoFocusSessionRef.current !== null;
+    autoFocusSessionRef.current = null;
+    setAutoFocusPhase('idle');
+    if (hadSession) {
+      setFocusPulse(null);
+      setAutoFocusGroupIds([]);
+    }
+  }, [clearAutoFocusTimer]);
+
+  const resetHandledEvents = useCallback(() => {
+    handledEventIdsRef.current = new Set();
+    setHandledEventCount(0);
+    setAutoFocusGroupIds([]);
+  }, []);
+
+  const scheduleAutoFocusStep = useCallback(
+    (token: number, delayMs: number, step: () => void) => {
+      clearAutoFocusTimer();
+      autoFocusTimerRef.current = window.setTimeout(() => {
+        autoFocusTimerRef.current = null;
+        if (autoFocusTokenRef.current !== token) return;
+        step();
+      }, Math.max(0, delayMs));
+    },
+    [clearAutoFocusTimer],
+  );
+
+  const beginAutoFocusGroup = useCallback(
+    (group: HistoryEvent[]) => {
+      const primary = getPrimaryFocusEvent(group);
+      const plan = planEventGroupFocus(group);
+      if (!primary || !plan) return;
+      const orderedGroup = [primary, ...group.filter((event) => event.id !== primary.id)];
+      const timing = getEventFocusTiming(speed);
+      const [flyingPhase, flashingPhase, dwellingPhase] = getAutoFocusSchedule(timing).phases;
+      const token = autoFocusTokenRef.current + 1;
+      autoFocusTokenRef.current = token;
+      clearAutoFocusTimer();
+      autoFocusSessionRef.current = { token, timing, eventIds: orderedGroup.map((event) => event.id) };
+
+      // Record every member of the day before any flight/timer starts. This is
+      // intentionally earlier than auto-resume: a cancelled emphasis is also
+      // already handled and can never retrigger while sitting on its date.
+      for (const event of orderedGroup) handledEventIdsRef.current.add(event.id);
+      setHandledEventCount(handledEventIdsRef.current.size);
+      setLastFocusedEventId(primary.id);
+      setAutoFocusGroupIds(orderedGroup.map((event) => event.id));
+      setAutoFocusPhase('flying');
+      setFocusPulse(null);
+      setSelection({ kind: 'event', eventId: primary.id });
+
+      focusNonceRef.current += 1;
+      const nonce = focusNonceRef.current;
+      setFocusTarget({
+        kind: plan.kind,
+        lat: plan.lat,
+        lon: plan.lon,
+        ...(plan.zoom === undefined ? {} : { zoom: plan.zoom }),
+        ...(plan.bounds === undefined ? {} : { bounds: plan.bounds }),
+        ...(plan.padding === undefined ? {} : { padding: plan.padding }),
+        ...(plan.maxZoom === undefined ? {} : { maxZoom: plan.maxZoom }),
+        nonce,
+        durationMs: timing.flyMs,
+      });
+
+      scheduleAutoFocusStep(token, flyingPhase.endsAtMs, () => {
+        if (autoFocusSessionRef.current?.token !== token) return;
+        setAutoFocusPhase('flashing');
+        setFocusPulse({
+          events: orderedGroup.map((event) => ({ eventId: event.id, placeId: event.place_id })),
+          nonce,
+          flashCycleMs: timing.flashCycleMs,
+          cycles: timing.flashCycles,
+        });
+        scheduleAutoFocusStep(token, flashingPhase.endsAtMs - flashingPhase.startsAtMs, () => {
+          if (autoFocusSessionRef.current?.token !== token) return;
+          setAutoFocusPhase('dwelling');
+          setFocusPulse(null);
+          scheduleAutoFocusStep(token, dwellingPhase.endsAtMs - dwellingPhase.startsAtMs, () => {
+            const session = autoFocusSessionRef.current;
+            if (autoFocusTokenRef.current !== token || session?.token !== token) return;
+            if (!eventFocusEnabledRef.current) return;
+            autoFocusSessionRef.current = null;
+            autoFocusTimerRef.current = null;
+            setAutoFocusPhase('idle');
+            // All event ids were recorded above, before any timer was armed.
+            togglePlay();
+          });
+        });
+      });
+    },
+    [clearAutoFocusTimer, scheduleAutoFocusStep, speed, togglePlay],
+  );
+
+  const startManualEventFocus = useCallback(
     (event: HistoryEvent) => {
       pause();
       const timing = getEventFocusTiming(speed);
-      const nonce = moveMapTo(event.lat, event.lon, EVENT_FOCUS_ZOOM, timing.panMs);
+      const nonce = moveMapTo(event.lat, event.lon, EVENT_FOCUS_SINGLE_ZOOM, timing.flyMs);
       setSelection({ kind: 'event', eventId: event.id });
       setFocusPulse({
-        eventId: event.id,
-        placeId: event.place_id,
+        events: [{ eventId: event.id, placeId: event.place_id }],
         nonce,
         flashCycleMs: timing.flashCycleMs,
         cycles: timing.flashCycles,
@@ -197,41 +320,47 @@ export default function App(): JSX.Element {
 
   const handleSelectEvent = useCallback(
     (event: HistoryEvent) => {
+      cancelAutoFocus();
       if (eventFocusEnabled) {
-        startEventFocus(event);
+        startManualEventFocus(event);
         return;
       }
       setSelection({ kind: 'event', eventId: event.id });
       moveMapTo(event.lat, event.lon, 5.7);
     },
-    [eventFocusEnabled, moveMapTo, startEventFocus],
+    [cancelAutoFocus, eventFocusEnabled, moveMapTo, startManualEventFocus],
   );
 
   const handleSelectPlace = useCallback(
     (place: Place) => {
+      cancelAutoFocus();
       setPlaceScope('all');
       setFocusPulse(null);
       setSelection({ kind: 'place', placeId: place.id });
       moveMapTo(place.lat, place.lon, 6);
     },
-    [moveMapTo],
+    [cancelAutoFocus, moveMapTo],
   );
 
   const handleSearchSelectEvent = useCallback(
     (event: HistoryEvent) => {
+      cancelAutoFocus();
+      resetHandledEvents();
       jumpToDate(event.date_start);
       if (eventFocusEnabled) {
-        startEventFocus(event);
+        startManualEventFocus(event);
         return;
       }
       setSelection({ kind: 'event', eventId: event.id });
       moveMapTo(event.lat, event.lon, 6);
     },
-    [eventFocusEnabled, jumpToDate, moveMapTo, startEventFocus],
+    [cancelAutoFocus, eventFocusEnabled, jumpToDate, moveMapTo, resetHandledEvents, startManualEventFocus],
   );
 
   const handleJumpToYear = useCallback(
     (year: number) => {
+      cancelAutoFocus();
+      resetHandledEvents();
       setGranularity('year');
       const yearStart = presetDateForYear(year);
       const yearWindow = getTimelineWindow(dateToDayIndex(yearStart), 'year');
@@ -255,23 +384,50 @@ export default function App(): JSX.Element {
         })[0];
       jumpToDate(firstEventInYear?.date_start ?? yearStart);
     },
-    [events, jumpToDate, setGranularity],
+    [cancelAutoFocus, events, jumpToDate, resetHandledEvents, setGranularity],
   );
 
   const handleTogglePlay = useCallback(() => {
+    cancelAutoFocus();
     if (!playing) {
+      if (dayIndex >= MAX_DAY_INDEX) resetHandledEvents();
       lastScannedDayRef.current = eventFocusEnabled ? dayIndex : null;
     }
     togglePlay();
-  }, [dayIndex, eventFocusEnabled, playing, togglePlay]);
+  }, [cancelAutoFocus, dayIndex, eventFocusEnabled, playing, resetHandledEvents, togglePlay]);
 
   const handleEventFocusChange = useCallback(
     (enabled: boolean) => {
       setEventFocusEnabled(enabled);
-      lastScannedDayRef.current = enabled && playing ? dayIndex : null;
-      if (!enabled) setFocusPulse(null);
+      if (!enabled) {
+        cancelAutoFocus();
+        setFocusPulse(null);
+        lastScannedDayRef.current = null;
+      } else {
+        lastScannedDayRef.current = playing ? dayIndex : null;
+      }
     },
-    [dayIndex, playing],
+    [cancelAutoFocus, dayIndex, playing],
+  );
+
+  const handleSeek = useCallback(
+    (nextDayIndex: number) => {
+      cancelAutoFocus();
+      resetHandledEvents();
+      lastScannedDayRef.current = null;
+      jumpToDayIndex(nextDayIndex);
+    },
+    [cancelAutoFocus, jumpToDayIndex, resetHandledEvents],
+  );
+
+  const handleStepYear = useCallback(
+    (deltaYears: number) => {
+      cancelAutoFocus();
+      resetHandledEvents();
+      lastScannedDayRef.current = null;
+      stepYears(deltaYears);
+    },
+    [cancelAutoFocus, resetHandledEvents, stepYears],
   );
 
   useEffect(() => {
@@ -287,15 +443,15 @@ export default function App(): JSX.Element {
       lastScannedDayRef.current = dayIndex;
       return;
     }
-    const triggered = findTriggeredEvent(events, previous, dayIndex);
-    if (!triggered) {
+    const group = findTriggeredEventGroup(events, previous, dayIndex, handledEventIdsRef.current);
+    if (group.length === 0) {
       lastScannedDayRef.current = dayIndex;
       return;
     }
-    lastScannedDayRef.current = dateToDayIndex(triggered.date_start);
-    jumpToDate(triggered.date_start);
-    startEventFocus(triggered);
-  }, [dayIndex, eventFocusEnabled, events, jumpToDate, playing, startEventFocus]);
+    lastScannedDayRef.current = dateToDayIndex(group[0].date_start);
+    jumpToDate(group[0].date_start);
+    beginAutoFocusGroup(group);
+  }, [beginAutoFocusGroup, dayIndex, eventFocusEnabled, events, jumpToDate, playing]);
 
   useEffect(() => {
     if (!focusPulse) return;
@@ -304,6 +460,15 @@ export default function App(): JSX.Element {
     }, focusPulse.flashCycleMs * focusPulse.cycles + 80);
     return () => window.clearTimeout(timeout);
   }, [focusPulse]);
+
+  useEffect(
+    () => () => {
+      autoFocusTokenRef.current += 1;
+      clearAutoFocusTimer();
+      autoFocusSessionRef.current = null;
+    },
+    [clearAutoFocusTimer],
+  );
 
   const handleClosePanel = useCallback(() => setSelection(null), []);
   const handleOpenAbout = useCallback(() => setAboutOpen(true), []);
@@ -321,12 +486,15 @@ export default function App(): JSX.Element {
     }
   }, []);
   const handleRetryLoad = useCallback(() => {
+    cancelAutoFocus();
+    resetHandledEvents();
+    setLastFocusedEventId(null);
     setSelection(null);
     setFocusPulse(null);
     lastScannedDayRef.current = null;
     setAboutOpen(false);
     setReloadToken((value) => value + 1);
-  }, []);
+  }, [cancelAutoFocus, resetHandledEvents]);
   const handleRestartApp = useCallback(() => {
     try {
       window.historyAtlas?.restartApp();
@@ -360,7 +528,7 @@ export default function App(): JSX.Element {
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        stepYears(event.key === 'ArrowRight' ? 1 : -1);
+        handleStepYear(event.key === 'ArrowRight' ? 1 : -1);
         return;
       }
       if (event.key === '/') {
@@ -370,7 +538,7 @@ export default function App(): JSX.Element {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleTogglePlay, stepYears]);
+  }, [handleStepYear, handleTogglePlay]);
 
   if (loadState.status === 'loading') {
     return (
@@ -454,7 +622,14 @@ export default function App(): JSX.Element {
   const hasPanel = selectedEvent !== null || selectedPlace !== null;
 
   return (
-    <div className="app-shell" data-testid="app-root">
+    <div
+      className="app-shell"
+      data-testid="app-root"
+      data-auto-focus-phase={autoFocusPhase}
+      data-last-focused-event={lastFocusedEventId ?? ''}
+      data-handled-event-count={handledEventCount}
+      data-auto-focus-group-ids={autoFocusGroupIds.join(',')}
+    >
       <TopBar
         events={events}
         places={places}
@@ -486,6 +661,7 @@ export default function App(): JSX.Element {
             selectedPlaceId={selectedPlace?.id ?? null}
             focusTarget={focusTarget}
             focusPulse={focusPulse}
+            focusPhase={autoFocusPhase}
             seedCount={stats.seedCount}
             displayStartDate={startDate}
             onSelectEvent={handleSelectEvent}
@@ -520,7 +696,7 @@ export default function App(): JSX.Element {
         granularity={granularity}
         eventFocusEnabled={eventFocusEnabled}
         onTogglePlay={handleTogglePlay}
-        onSeek={jumpToDayIndex}
+        onSeek={handleSeek}
         onSpeedChange={setSpeed}
         onGranularityChange={setGranularity}
         onJumpToYear={handleJumpToYear}

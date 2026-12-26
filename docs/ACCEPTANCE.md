@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§15**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能，§15 为含该功能的最终重打包与覆盖安装验证；**最新 exe、安装目录状态以 §15 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§16**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与最终重打包；**最新 exe、安装目录状态以 §16 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -545,3 +545,66 @@ key place coverage: 16 key places; min events=5
 2. 事件聚焦开关仍为会话级（重启回到默认开启），未持久化；如需长期偏好设置可后续实现。
 3. §14.4 所列触发语义边界不变：只在播放向前穿过事件 `date_start` 时触发；同日多事件取最高重要度；不追溯当前点之前已开始的事件；非关键地点回退闪事件圆点。
 4. 数据内容未继续补全：仍 373 条全部 `seed`、`verified=0`；`context_zh`/`significance_zh` 等仍为空默认；历史疆域、地点来源字段与其他 D 级遗留不变，等待人工审核清单。
+
+## 16. 事件自动聚焦 v2：自动恢复、地图接管与同日分组（2026-12-26）
+
+### 16.1 状态机与参数（`src/lib/eventFocus.ts` + `src/App.tsx`）
+
+- 保留 `聚焦` 开关默认开启；自动播放推进到下一个未处理自然日 `date_start` 时，按整组触发：暂停时间轴在该日、打开重要度最高事件档案；随后严格顺序执行 **飞行 → 闪烁（CSS 两次迭代）→ 停留 dwell → 自动恢复播放**，再继续扫描下一组。触发时把整组 id 写入 `handledEventIdsRef`（同日全部成员；主事件写入 `lastFocusedEventId`），早于任何 timer/自动恢复；同一事件在向前自动循环中不会重复触发。
+- 自动强调使用独立 token 链（`autoFocusTokenRef` / `autoFocusTimerRef` / `autoFocusSessionRef`）：每个 timeout 先核对 token，每次新阶段先清理旧 timer；`focusPulse` 另由带 nonce 的 effect timer 清理；卸载、重载、手动操作与切换开关均递增 token/清理 timer。相机效果不依赖 `moveend`/`flyTo` 回调来恢复播放；释放锁时 `map.stop()` 中止遗留动画，因此旧回调不会改相机或重复恢复。
+- **时间参数（1× 基准）：** fly 1000 ms、单次 flash 350 ms × 2、dwell 600 ms（总 2300 ms）。按倍速 n 缩放后 clamp：
+
+| 速度 n | fly = clamp(1000/n, 200, 1500) | flash/次 = clamp(350/n, 120, 350) | dwell = clamp(600/n, 200, 800) | 总时长 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.25× | 1500 ms | 350 ms | 800 ms | 3000 ms |
+| 1× | 1000 ms | 350 ms | 600 ms | 2300 ms |
+| 4× | 250 ms | 120 ms | 200 ms | 690 ms |
+
+- **用户优先：** 自动暂停/强调期间手动点击播放键或按空格，会 `cancelAutoFocus()`（token++、清 timer、停相机动画、释放锁）并立即执行用户的操作；之后旧自动恢复不会再触发。关闭开关同样取消当前聚焦/自动恢复并保持暂停，之后手动播放不再自动聚焦；到终点自动暂停后重新播放或手动时间导航会清空去重集合，开始新的自动循环。
+- **手动交互不变：** 手动点击事件/事件流/搜索事件/关键地点仍沿用原手动行为（聚焦开启时手动事件暂停、900→1000 ms 相机、zoom 7.0、350 ms ×2 闪烁但不自动恢复、不锁地图；关闭时 5.7/6.0 原定位）。任何手动选择/跳转/搜索/关键地点点击会先取消当前自动聚焦计划，避免旧回调抢控制。筛选、关键地点面板与视角切换代码未改。
+
+### 16.2 同日分组与相机控制
+
+- 纯函数 `findTriggeredEventGroup(events, afterDayIndex, throughDayIndex, handledEventIds)` 返回最早未处理自然日（严格 `date_start` 字符串分组）的**全部**未处理事件；`getPrimaryFocusEvent` 只用来选重要度最高的主档案（并列按 date/id），不丢弃同日其他事件。`getPrimaryFocusEvent` / group 去重由 12 个单测覆盖。
+- **`planEventGroupFocus` 相机策略：**
+  - 单事件：`flyTo` 城市中心，zoom **7**。
+  - 同日多事件且经纬跨度均 `< 0.03°`（同坐标/极近）：退化为城市级 `flyTo`，中心取 bbox 中点，zoom **8**；当前数据的 Gettysburg 2 事件即走此路。
+  - 普通同日多城市：`fitBounds` 传 padding **100 px**、maxZoom **8.5**、duration=flyMs；边界向中心扩到最小 **0.08°** 跨度（防止过近抖动），包含全部组坐标。
+  - 宽范围同日组（lon ≥60° 或 lat ≥26°）且全部位于常规地图界 `[-129,24]..[4.5,60]`：`fitBounds` 固定的**大西洋总览**（含 UK/US 全部点），避免以松散坐标把相机拉到尴尬世界视野；界外宽组使用常规 fitBounds。
+  - 同组**所有**事件圆点与对应关键地点标记在同一 effect 帧添加 `is-focus-flash`，各自 `animation-iteration-count:2`；单事件继续走原来的关键地点标记（非关键地点回退为自身事件圆点）。实际 group 的 `data-last-focus-targets` 含 `key-place` 与 `event-marker`。
+- **相机接管锁：** `AtlasMap` 仅当 `focusPhase` 为 `flying`/`flashing` 时禁用 `dragPan`、`scrollZoom`、`boxZoom`、`doubleClickZoom`、`touchZoomRotate`，同时 `map.stop()` 清除惯性/旧动画，缩放/复位/三视角按钮 `disabled`；进入 `dwelling` 立即恢复全部 handlers/按钮并 `map.stop()`（此时飞行早已完成），取消/关闭开关也立即释放并中止飞行。手动聚焦 phase 始终 idle，不触发这层独占锁。
+- 诊断 DOM：`app-root[data-auto-focus-phase]`、`data-last-focused-event`、`data-handled-event-count`、`data-auto-focus-group-ids`；`map-stage[data-map-interaction-locked]`、`data-last-focus-pan-ms`、`data-last-focus-flash-ms`、`data-last-focus-flash-cycles`、`data-last-focus-camera-kind`（fly/fit/ease）、`data-last-focus-event-ids`、`data-last-focus-targets`、`data-last-focus-target-count`。
+
+### 16.3 变更文件与测试结果
+
+- 修改（共 10 个路径，无数据/schema 改动；仍 373 事件 /137 地点 /16 关键地点、`seed=373 / verified=0`）：`src/lib/eventFocus.ts`、`src/App.tsx`、`src/components/AtlasMap.tsx`、`src/components/Timeline.tsx`、`src/styles.css`、`tests/unit/eventFocus.test.ts`、`tests/e2e/atlas.spec.ts`、`README.md`、`docs/ACCEPTANCE.md`、`docs/STATUS.md`。
+- 最终日志 `C:\projects\_tooling\event-focus-v2-release-logs`：`npm run lint` **0**；`npm test` **0**（Vitest **8 文件 / 57 用例**；Playwright Electron **17 用例**，1.3m：13 atlas + 4 resilience）；`npm run build` **0**（Vite 5.4.21 **3.49s**；JS **1,036.53 kB** / gzip 293.86，CSS **125.25 kB** / gzip 22.01，HTML 0.78 kB）；`npm run dist:win` **0**。
+- 新增/更新测试（Playwright）：
+  - `auto focus locks the camera, flashes twice, dwells, auto-resumes and loops into the next event`（9.4s）：1× 从默认 1700 播放，flying 时自动暂停、打开 “Death of John Dryden”、handled=1；真实指针拖地图后仍精确落在 London `-0.1278,51.5074` / zoom7.000；flashing 时 `event-focus-dot-flash` 2×0.35s、pan1000/flash350、locked true；dwelling 时 locked false、按钮恢复、闪烁类移除；自动恢复后 idle+playing，继续命中 **yale-founded**（handled=2）证明循环；第二个强调中用空格取消并立即继续播放；随后关闭开关、手动按钮暂停、重置后真实拖拽与放大按钮均有效。
+  - `manual play/pause and Space cancel auto-resume without duplicate resumes`（8.1s）：0.25× 首次飞行中点击播放按钮 → 立即 idle、playing、解锁；等待 3.3 秒超过旧的 3 秒自动恢复期限后仍 playing、无重复恢复；手动按钮暂停冻结、空格恢复/暂停均正常。
+  - `a same-day pair is handled as one group, flashes both event markers and the key place, then auto-resumes`（4.4s）：真实数据 1863-11-19 的 `gettysburg-address` + `gettysburg-cemetery-dedicated` 整组命中，handled=2、主档案 Gettysburg Address、zoom8.000（同坐标 flyTo 回退）；同帧两个事件圆点与 Gettysburg 关键地点均 2×0.35s 闪烁，两个标记几何均在 map-stage 内；随后 dwelling（解锁）并自动恢复。
+  - `same-day events at different cities use fitBounds and flash every marker`（5.9s）：仅在测试内通过 IPC 把 London 的 `adam-smith-wealth-of-nations` 改到与 Philadelphia 的 `common-sense` 同日（工作区数据未改），驱动真实 MapLibre `fitBounds`；camera-kind=**fit**，两主地点 London/Philadelphia 关键地点 + 两个事件圆点共 4 个目标同帧闪烁 2 次；dwelling 时两事件标记均在 map-stage 视口内，并自动恢复。
+  - `turning event focus off during emphasis releases the camera and cancels auto-resume`（7.1s）：flying 中关闭开关 → 立即 idle/locked false/按钮启用/仍暂停；等待 2.6 秒无自动恢复；随后手动空格恢复，跨过下一事件日期仍持续播放、无新的 focus/flash。
+  - 原 8 个 atlas 用例与 4 个 resilience 用例全部通过；其中播放速度测试在关闭开关状态下跨过事件日期并断言 phase idle、handled=0、无详情、无闪烁，验证关闭时不会暂停/聚焦/闪烁；手动点击/关键地点面板/搜索/筛选/视角切换均继续通过。
+- 单测（`tests/unit/eventFocus.test.ts`）：57 总用例中该文件 12 个，覆盖 timing 与 clamp（含 8×/0.1×/非法 0 与负值）、顺序 schedule 与自动恢复时间边界、自然日整组、handledEventIds 驱动的不重复循环、低重要度同日成员不丢、同坐标/极近坐标回退、普通 fitBounds 最小跨度/padding/maxZoom、跨大西洋 overview bounds。
+
+### 16.4 最终产物、覆盖安装与断网冒烟
+
+- **本轮新最终产物（取代 §15 哈希）**：
+
+| 文件 | 字节 / MiB | 最后写入（Asia/Shanghai） | SHA-256 |
+| --- | ---: | --- | --- |
+| `release/AngloAmericanHistoryAtlas-Setup.exe` | **88,790,930 / 84.68** | 2026-12-26 15:50:10 | `1bbdda35a2b928fc818423f7624177518077d487329812170eac5e77a7f487b9` |
+| `release/AngloAmericanHistoryAtlas-portable.exe` | **88,367,089 / 84.27** | 2026-12-26 15:50:12 | `25e88e46cf19c252fd63f7c72ab85ffc82a3ae61dc162505090c258f285016ce` |
+| `%LOCALAPPDATA%\Programs\AngloAmericanHistoryAtlas\AngloAmericanHistoryAtlas.exe` | **210,221,568** | 2026-12-26 15:50:08 | `7e87ab41ca466bad204aebdc50c1f72767106b03bdfd82d721adf21809a7d708`（与 win-unpacked exe 哈希一致） |
+
+- 两 exe 仍 `NotSigned`、版本 0.1.0；`release/SHA256SUMS.txt` 已刷新为 Setup `1bbd…87b9` / portable `25e8…16ce`。`Setup.exe /S` 静默覆盖退出码 0；`npm run verify:packaged` 对新 win-unpacked 与已安装 exe 均退出码 0（`ok=true,isPackaged=true,events=373,places=137,keyPlaces=16,countryFeatures=177,consoleErrors=0,pageErrors=0`）。
+- **已安装 exe 与 portable 的断网 CDP 冒烟均退出码 0**（进程级失效代理/DNS 阻断，隔离临时 profile；`_tooling/packaged-focus-smoke.mjs`，结果 `_tooling/installed-focus-v2-smoke.json` / `portable-focus-v2-smoke.json`）：初始 1700、16 关键地点、开关默认开；播放命中 `john-dryden-death`（handled=1）→ flying 时 playing=false、锁定地图、缩放按钮禁用（真实拖拽后仍落在 London `-0.1278,51.5074`/zoom7.000）；关键地点 dot 动画 2×0.35s、pan=1000/flash=350/cycles=2/camera=fly；dwelling 时 locked=false、zoom按钮可用、闪烁类消失，随后 **自动恢复 playing=true**；继续自动命中 **yale-founded**（handled=2）；在第二次 flying 时关闭开关 → phase idle、保持暂停、窗口冻结、锁定释放、handled=2；之后空格手动恢复、开关关闭下持续播放，无旧 timer 重复恢复。两路径 console/page errors=0、非本地资源 0、`[network-guard]` 0；数据来自各自 `resources\data`，373 条新 schema 且 events.json SHA-256 `93828ac0…e265` 与工作区一致；退出后子进程/stub 正常退出，无残留测试进程。
+
+### 16.5 已知限制与遗留
+
+- `handledEventIds` 在手动拖动滑块、预设/箭头步进、搜索事件跳转、到终点后重新播放时重置（新播放运行）；单纯暂停/继续或开关 off→on 不重置。自动触发只在该日 `date_start` 从前一点向前穿过时发生，不追溯当前点之前已开始的区间事件；同日整组均记录、主档案仅按重要度选择。
+- 当前周期的 fly/flash/dwell 时长在触发时按当时倍速捕获；强调过程中改变速度只影响下一组。若要中途按新速度重算，可后续扩展为 speed 变化重启当前 schedule（本轮未做）。
+- fitBounds 的近坐标阈值 0.03°、最小跨度 0.08°、padding 100px、maxZoom 8.5、大西洋总览边界为固定策略；跨日期变更线/全球多点组合未做特殊环绕，仍依赖 MapLibre 默认。测试中的跨城市同日组是 IPC fixture，仅用于验证相机路径，真实数据仍只有 Gettysburg 同坐标组。
+- 聚焦开关仍为会话级未持久化；exe 未签名、版本未升、未推送/未重打 Tag/新 Release 未上传（远程 v0.1.0 仍 343 事件资产）；已覆盖本机安装版与本地 release 为最新 v2，但未做系统级禁用网卡（仍是进程级断网）。
+- 数据内容无变更：373 条仍全部 `seed`、`verified=0`；`context_zh`/`significance_zh` 等空默认、历史疆域/地点来源字段等既有遗留保持，等待人工审核清单。

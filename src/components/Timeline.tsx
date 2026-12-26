@@ -128,7 +128,7 @@ export function Timeline({
               aria-label={`事件地点聚焦：${eventFocusEnabled ? '已开启' : '已关闭'}`}
               title={
                 eventFocusEnabled
-                  ? '已开启：播放遇到历史事件时暂停，移近事件城市并让地点闪烁两下（节奏随倍速缩放）。点击关闭。'
+                  ? '已开启：播放命中历史事件时自动暂停、移近并闪烁两下，随后自动继续（强调节奏随倍速缩放）。点击关闭。'
                   : '已关闭：播放经过历史事件时不自动暂停、移近或闪烁。点击开启。'
               }
               onClick={() => onEventFocusChange(!eventFocusEnabled)}
