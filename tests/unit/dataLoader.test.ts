@@ -55,4 +55,42 @@ describe('preload-only bundled data loader', () => {
     vi.stubGlobal('window', {});
     await expect(loadBundledAtlasData()).rejects.toThrow(/预加载数据桥/);
   });
+
+  it('accepts legacy events that omit optional governance metadata', async () => {
+    const data = realData();
+    const optionalFields = [
+      'date_precision',
+      'subcategory',
+      'context_zh',
+      'significance_zh',
+      'key_people',
+      'tags',
+      'related_event_ids',
+      'source_publisher',
+      'verified_at',
+    ];
+    data['events.json'] = (data['events.json'] as Array<Record<string, unknown>>).map((event) => {
+      const legacy = { ...event };
+      for (const field of optionalFields) delete legacy[field];
+      return legacy;
+    });
+    vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data[fileName]) } });
+    const atlas = await loadBundledAtlasData();
+    expect(atlas.events).toHaveLength(373);
+    expect(atlas.events[0]).not.toHaveProperty('date_precision');
+  });
+
+  it('rejects malformed optional governance metadata', async () => {
+    const data = realData();
+    const events = data['events.json'] as Array<Record<string, unknown>>;
+    events[0].date_precision = 'century';
+    vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data[fileName]) } });
+    await expect(loadBundledAtlasData()).rejects.toThrow(/events\.json/);
+
+    const data2 = realData();
+    const events2 = data2['events.json'] as Array<Record<string, unknown>>;
+    events2[0].related_event_ids = 'not-an-array';
+    vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data2[fileName]) } });
+    await expect(loadBundledAtlasData()).rejects.toThrow(/events\.json/);
+  });
 });

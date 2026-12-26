@@ -92,3 +92,19 @@ npm run verify:data
 `data/key_places.json` 与 `data/territories.geojson`；不会改写 `data/countries.geojson`。
 `verify:data` 校验字段类型、日期合法性、坐标一致性、数量底线、关键地点 ≥5 条、13 个预设年份
 各至少 1 条有日期事件、类别覆盖、来源 URL 主机与底图要素存在性。
+
+## 5. Schema 兼容升级与来源复核（2026-12-26）
+
+- 事件新增可选且向后兼容的治理字段：`date_precision`、`subcategory`、`context_zh`、`significance_zh`、
+  `key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`。现有 373 条上默认写入
+  `date_precision:"day"`、`source_publisher:"Wikipedia"`、`verified_at:null`，`subcategory`/`context_zh`/
+  `significance_zh` 为 `null`，三个数组为 `[]`；没有自动生成叙事/人物/关联。旧数据缺少这些可选字段仍能加载。
+- `node tooling/validate-data.mjs`（`npm run verify:data:governance`）新增本地离线治理校验；`npm run verify:data`
+  的产品级结构校验保留并扩展了可选字段/时间精度/伪 verified 检查。字段与核验规则见
+  [DATA_GUIDE.md](DATA_GUIDE.md)。
+- **来源复核**：373 个事件、368 个唯一 URL，全部为 `https://en.wikipedia.org/wiki/...`；空 URL 0、格式非法 0；
+  `source_status` 仍为 seed 373 / verified 0，`verified_at` 非空 0。`source_publisher` 全部为 `Wikipedia`。
+  本机 DNS 可解析 en.wikipedia.org，但抽取 10 个来源 URL 的 HTTPS HEAD 请求均超时（4.5 秒），而对照站点
+  nationalarchives.gov.uk 返回 200：属于本机到 Wikipedia 的链路不可用，不能确认页面实时可访问，也未把任何条目
+  晋级为 verified。`places.json` 137 条没有 `source_url` 字段，本轮不适用 URL 检查。详细规则与快照见
+  [DATA_GUIDE.md](DATA_GUIDE.md) §9。

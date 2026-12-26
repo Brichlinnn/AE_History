@@ -12,6 +12,7 @@ export const EVENT_CATEGORIES = [
 ];
 export const COUNTRY_CODES = ['UK', 'US', 'BOTH', 'OTHER'];
 export const SOURCE_STATUSES = ['verified', 'seed'];
+export const DATE_PRECISIONS = ['day', 'month', 'year', 'era'];
 export const MIN_DATE = '1600-01-01';
 export const MAX_DATE = '2025-12-31';
 export const REQUIRED_KEY_PLACE_IDS = [
@@ -39,6 +40,12 @@ export function isValidDateString(value) {
     date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day
   );
+}
+
+export function isLastDayOfMonth(value) {
+  if (!isValidDateString(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(Date.UTC(year, month, 0)).getUTCDate() === day;
 }
 
 function isNonEmptyString(value) {
@@ -94,6 +101,9 @@ export function validateAtlasData(bundle) {
   }
 
   const eventIds = new Set();
+  const allEventIds = new Set(
+    events.filter((event) => isNonEmptyString(event?.id)).map((event) => event.id),
+  );
   const keyPlaceEventCounts = {};
   const eventYears = [];
   let hasValidDateRange = true;
@@ -146,6 +156,63 @@ export function validateAtlasData(bundle) {
       } catch {
         addError(`${label} source_url is not a valid URL`);
       }
+    }
+    const datePrecision = event.date_precision ?? 'day';
+    if (!DATE_PRECISIONS.includes(datePrecision)) {
+      addError(`${label} has invalid date_precision ${String(event.date_precision)}`);
+    } else if (
+      isValidDateString(event.date_start) &&
+      event.date_start >= MIN_DATE &&
+      event.date_start <= MAX_DATE &&
+      (event.date_end === null ||
+        (isValidDateString(event.date_end) &&
+          event.date_end >= event.date_start &&
+          event.date_end <= MAX_DATE))
+    ) {
+      if (datePrecision === 'month') {
+        if (!event.date_start.endsWith('-01')) addError(`${label} month precision must start on day 01`);
+        if (event.date_end === null) addError(`${label} month precision requires date_end`);
+        else if (!isLastDayOfMonth(event.date_end)) addError(`${label} month precision must end on the last day of a month`);
+      } else if (datePrecision === 'year') {
+        if (!event.date_start.endsWith('-01-01')) addError(`${label} year precision must start on January 1`);
+        if (event.date_end === null) addError(`${label} year precision requires date_end`);
+        else if (!event.date_end.endsWith('-12-31')) addError(`${label} year precision must end on December 31`);
+      } else if (datePrecision === 'era' && event.date_end === null) {
+        addError(`${label} era precision requires date_end`);
+      }
+    }
+    for (const field of ['subcategory', 'context_zh', 'significance_zh', 'source_publisher']) {
+      const value = event[field];
+      if (value !== undefined && value !== null && !isNonEmptyString(value)) {
+        addError(`${label} has invalid ${field}`);
+      }
+    }
+    for (const field of ['key_people', 'tags', 'related_event_ids']) {
+      const value = event[field];
+      if (value === undefined) continue;
+      if (!Array.isArray(value) || value.some((item) => !isNonEmptyString(item))) {
+        addError(`${label} ${field} must be an array of non-empty strings`);
+        continue;
+      }
+      if (new Set(value).size !== value.length) addError(`${label} ${field} contains duplicates`);
+      if (field === 'related_event_ids') {
+        for (const relatedId of value) {
+          if (relatedId === event.id) addError(`${label} cannot reference itself in related_event_ids`);
+          else if (!allEventIds.has(relatedId)) addError(`${label} related_event_ids references unknown event ${relatedId}`);
+        }
+      }
+    }
+    if (event.verified_at !== undefined && event.verified_at !== null && !isValidDateString(event.verified_at)) {
+      addError(`${label} has invalid verified_at ${String(event.verified_at)}`);
+    }
+    if (event.source_status === 'verified') {
+      if (!isNonEmptyString(event.verified_at)) addError(`${label} verified event requires verified_at`);
+      if (!isNonEmptyString(event.source_publisher)) addError(`${label} verified event requires source_publisher`);
+      else if (event.source_publisher.toLowerCase() === 'wikipedia') {
+        addError(`${label} verified event cannot rely on Wikipedia alone`);
+      }
+    } else if (event.source_status === 'seed' && event.verified_at) {
+      addError(`${label} seed event must not carry verified_at`);
     }
     if (typeof event.lat !== 'number' || event.lat < -90 || event.lat > 90) addError(`${label} has invalid lat`);
     if (typeof event.lon !== 'number' || event.lon < -180 || event.lon > 180) addError(`${label} has invalid lon`);
@@ -242,6 +309,17 @@ export function validateAtlasData(bundle) {
     earliest,
     latest,
     countryFeatures: countries?.features?.length ?? 0,
+    optionalFieldCoverage: {
+      datePrecision: events.filter((event) => event?.date_precision !== undefined).length,
+      subcategory: events.filter((event) => isNonEmptyString(event?.subcategory)).length,
+      contextZh: events.filter((event) => isNonEmptyString(event?.context_zh)).length,
+      significanceZh: events.filter((event) => isNonEmptyString(event?.significance_zh)).length,
+      keyPeopleNonEmpty: events.filter((event) => Array.isArray(event?.key_people) && event.key_people.length > 0).length,
+      tagsNonEmpty: events.filter((event) => Array.isArray(event?.tags) && event.tags.length > 0).length,
+      relatedEventIdsNonEmpty: events.filter((event) => Array.isArray(event?.related_event_ids) && event.related_event_ids.length > 0).length,
+      sourcePublisher: events.filter((event) => isNonEmptyString(event?.source_publisher)).length,
+      verifiedAt: events.filter((event) => isNonEmptyString(event?.verified_at)).length,
+    },
   };
   return { ok: errors.length === 0, errors, stats };
 }

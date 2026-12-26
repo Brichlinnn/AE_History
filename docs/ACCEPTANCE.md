@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§11**（§11 为最终冻结基线复验）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§12**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收；§12 未重跑 dist，exe 仍为 §11）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -339,3 +339,67 @@ node scripts/verify-packaged.mjs "$env:LOCALAPPDATA\Programs\AngloAmericanHistor
 4. **D 级低优先级**：低缩放仍隐藏 8 个次要标签（含 5 个英国地点）；地点坐标为地点级代表点/单点（Live Aid 等跨地点事件单落点）；Montgomery bus boycott 英文同名；“大宪章”仍只在 About，不参与搜索；`active_from/active_to` 仍为 null。
 5. **短窗口布局**：1180×760 下筛选条使事件流滚动区仅约 135px；可考虑折叠筛选条或紧凑布局，属可选 UI 优化，本轮按“不重写 UI”不改。
 6. **发布未做**：本轮内容补强尚未推送；GitHub `v0.1.0` Tag/Release 与下载资产仍是旧 343 事件构建；下一批完成历史疆域/核验后再考虑版本号、重新打包并发布新 Release。当前本地冻结产物见 §11.5。
+
+## 12. 数据治理与 schema 兼容升级验收（2026-12-26）
+
+### 12.1 范围与变更
+
+- 起点为内容补强冻结提交 `b45eac4`；本轮**只做数据治理、来源复核、schema/校验链升级**，未新增事件、未修改任何 UI 组件或 Electron 主进程/preload，未运行 `dist:win`、未发布。
+- 相对 `b45eac4` 本阶段共 16 个路径：13 个已跟踪修改 + 3 个新文件（`docs/DATA_GUIDE.md`、`tests/unit/governance.test.ts`、`tooling/validate-data.mjs`）。
+  - 修改：`data/events.json`、`scripts/build-data.mjs`、`scripts/lib/validateData.mjs`、`src/types/historyAtlas.ts`、`src/lib/data.ts`、`tests/unit/dataLoader.test.ts`、`eslint.config.mjs`、`package.json`、`README.md`、`data/README.md`、`docs/DATA_PROVENANCE.md`、`docs/STATUS.md`、`docs/ACCEPTANCE.md`。
+  - 修改的 `src/lib/data.ts` 只增加可选字段的类型守卫；`src/types/historyAtlas.ts` 只增加可选类型；无 UI 渲染或交互变化。
+- 事件数仍 **373**，地点 **137**，关键地点 **16**；UK/US/BOTH/OTHER = 162/191/19/1；`seed=373`、`verified=0`；缺 `source_url=0`；唯一 URL 368。无新事件/无批量随机补写。
+
+### 12.2 新增可选字段与向后兼容
+
+- 新增字段：`date_precision`（`day|month|year|era`）、`subcategory`、`context_zh`、`significance_zh`、`key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`；保留 `title_zh/title_en`、`date_start/date_end`、`category`、`importance`、`summary_zh`、`source_url/source_title`、`source_status` 等原字段。
+- 373 条事件全部显式带新字段：`date_precision:"day"` 373、`source_publisher:"Wikipedia"` 373、`verified_at:null` 373；`subcategory`/`context_zh`/`significance_zh` 373 条全 `null`，三个数组 373 条全 `[]`。这些是“尚未人工编辑”的默认，不是编造的背景、意义、人物或关联。
+- 向后兼容测试：删除全部新可选字段的旧事件 bundle 仍通过 `validateAtlasData` 与 `validateGovernanceData`，并可由 `loadBundledAtlasData` 加载（`tests/unit/governance.test.ts`、`dataLoader.test.ts`）。app loader 对已存在但类型错误的可选字段会拒绝加载。
+- 生成器默认值：`date_precision:"day"`、`subcategory/context_zh/significance_zh:null`、三个数组 `[]`、`source_publisher:"Wikipedia"`、`source_status:"seed"`、`verified_at:null`。第 12 项可选元数据对象可人工覆盖；源数据旧 11 项元组无需改写。
+- 结构防伪规则：`verified` 必须同时有 `verified_at` 与非空 `source_publisher`；`seed` 不得有 `verified_at`；`source_publisher` 为 Wikipedia 的条目不得标 `verified`；关联 id 必须存在且不自引。这些在生成器、核心校验器、治理校验器三处实现/测试。
+- 数据指南见 [`docs/DATA_GUIDE.md`](DATA_GUIDE.md)：来源优先级、核验规则、禁止编造、去重、时间跨度/精度、字段字典、操作步骤与当前来源快照。
+
+### 12.3 来源复核结论
+
+- 373 个事件全部有非空 `source_url`、`source_title`、`source_publisher`；唯一 URL 368；host 全部 `en.wikipedia.org`；空/格式错误 0；`source_status=seed` 373，`verified=0`，`verified_at` 非空 0。没有伪 verified。
+- 本机对 368 个唯一 URL 分层抽 10 条做 HTTPS HEAD（4.5s 超时）：**10/10 超时**；`en.wikipedia.org` DNS 可解析；对照 `https://www.nationalarchives.gov.uk/` HTTP 200。结论：本机到 Wikipedia 的链路不可用，无法确认页面实时可访问；Wikipedia 属可信公共参考但仅 T3，按规则全部保持 seed。详见 DATA_GUIDE §9。
+- `places.json` 137 条没有 `source_url` 字段，因此不存在可批量检查的事件式来源 URL；该来源缺口和坐标精度列为遗留，不在本轮虚构字段。
+
+### 12.4 本地治理校验
+
+`tooling/validate-data.mjs`（`npm run verify:data:governance`）实际输出：
+
+```text
+✓ Data governance validation passed.
+events: 373; places: 137; key_places: 16
+date range: 1600-12-31 .. 2025-11-04
+duplicate ids: events=0, places=0, key_places=0
+source_url: missing=0, invalidFormat=0, unique=368, hosts={"en.wikipedia.org":373}
+source_status: {"seed":373}; seedWithVerifiedAt=0; verifiedMissingVerifiedAt=0
+optional coverage: date_precision=373/373; subcategory=0; context_zh=0; significance_zh=0; key_people(non-empty)=0; tags(non-empty)=0; related_event_ids(non-empty)=0; source_publisher=373; verified_at(non-empty)=0
+key place coverage: 16 key places; min events=5
+```
+
+检查覆盖：事件/地点必填字段、可选字段类型、lat/lon 范围及事件-地点坐标一致、日期有效/1600–2025 范围/先后关系/精度归一化、事件/地点/关键地点重复 id、`source_url` HTTPS 格式/缺失、source_status/verified_at/source_publisher 一致性、related_event_ids 存在且不自引、关键地点 16 项且每项 ≥5 条事件。脚本离线、零网络请求、退出码 0/1；不证明事实或远端页面可达。
+
+### 12.5 最终命令与结果
+
+| 命令 | 退出码 | 结果 |
+| --- | ---: | --- |
+| `npm run data:build` | 0 | Wrote 373 events, 137 places, 16 key places；JSON 带全部新字段 |
+| `node tooling/validate-data.mjs` | 0 | 见 §12.4（全部通过） |
+| `npm run verify:data` | 0 | 原产品级结构/数量/国家类别/13 预设/关键地点/来源底线继续通过 |
+| `npm run lint` | 0 | 0 warning（新增 tooling 纳入 ESLint Node 规则） |
+| `npm test`（首轮） | 1 | Vitest 45/45 通过；E2E 11/12，一个既有 resilience“加载失败→重试恢复”用例失败：`electronApplication.evaluate: Execution context was destroyed, most likely because of a navigation`（`resilience.spec.ts:62`） |
+| `npm test`（立即全量重跑） | 0 | Vitest **45（7 文件）** + Playwright Electron **12**（42.4 s）全部通过 |
+| `npm run build` | 0 | typecheck + Vite 5.4.21（5.32s）+ electron tsc；JS 1,027.98 kB（gzip 290.85）、CSS 123.02 kB（gzip 21.59）、HTML 0.78 kB |
+
+首轮 E2E 失败为既有容错用例的偶发导航竞态，与本次可选字段/校验器改动无关；未改测试/UI，记录为已知 flaky 并在下一批加固。本轮按范围未运行 `npm run dist:win`，因此 `release/` 的 exe 仍是 §11 的上一阶段构建，不含这些新字段；重新打包需后续执行并更新产物哈希。
+
+### 12.6 遗留问题与下一批建议
+
+1. 来源：仍 373 条 seed。在可访问 Wikipedia 或 T0/T1 官方档案的环境做逐条核验，先补 T0/T1 来源；不要仅凭 Wikipedia 晋级。`verified_at` 只在人工核验后写入。
+2. 编辑：`subcategory`、`context_zh`、`significance_zh`、`key_people`、`tags`、`related_event_ids` 当前均为空默认；下一批人工补充高价值条目，禁止批量自动生成所谓“意义/背景”。
+3. places 缺来源/坐标精度字段；历史疆域多边形仍为空；均需后续 schema 设计，不能伪造。
+4. 非 Wikipedia 的可信来源若写入 `source_url`，需调整产品校验 host、外链白名单及 UI 来源显示文案；本轮不重写 UI，故没做。
+5. 原生 resilience E2E 偶发导航上下文销毁（首轮 1 次，重跑通过）；下一批加固等待/重试；同时补重新打包与 Release 流程（本轮未 dist）。

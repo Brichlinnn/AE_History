@@ -35,7 +35,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['electron/**/*.ts', 'scripts/**/*.mjs', '*.config.ts', '*.config.mts', 'eslint.config.mjs'],
+    files: ['electron/**/*.ts', 'scripts/**/*.mjs', 'tooling/**/*.mjs', '*.config.ts', '*.config.mts', 'eslint.config.mjs'],
     languageOptions: {
       globals: { ...globals.node },
     },

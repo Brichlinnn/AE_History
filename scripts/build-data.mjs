@@ -43,6 +43,19 @@ const CATEGORIES = new Set([
   'exploration',
 ]);
 const SOURCE_STATUSES = new Set(['verified', 'seed']);
+const DATE_PRECISIONS = new Set(['day', 'month', 'year', 'era']);
+const OPTIONAL_METADATA_KEYS = new Set([
+  'date_precision',
+  'subcategory',
+  'context_zh',
+  'significance_zh',
+  'key_people',
+  'tags',
+  'related_event_ids',
+  'source_publisher',
+  'source_status',
+  'verified_at',
+]);
 const MIN_DATE = '1600-01-01';
 const MAX_DATE = '2025-12-31';
 
@@ -85,7 +98,9 @@ function buildEvents() {
   const placeById = new Map(placeDefinitions.map((place) => [place.id, place]));
   const seenIds = new Set();
   const events = raw.map(({ tuple, file }) => {
-    if (!Array.isArray(tuple) || tuple.length !== 11) fail(`Invalid tuple in ${file}: ${JSON.stringify(tuple)}`);
+    if (!Array.isArray(tuple) || (tuple.length !== 11 && tuple.length !== 12)) {
+      fail(`Invalid tuple in ${file}: ${JSON.stringify(tuple)}`);
+    }
     const [
       id,
       dateStart,
@@ -98,9 +113,56 @@ function buildEvents() {
       titleEn,
       summaryZh,
       sourceTitle,
-      sourceStatus = 'seed',
     ] = tuple;
     const where = `${file} :: ${String(id)}`;
+    const metadata = tuple.length === 12 ? tuple[11] : {};
+    if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) {
+      fail(`Optional metadata must be an object at ${where}`);
+    }
+    for (const key of Object.keys(metadata)) {
+      if (!OPTIONAL_METADATA_KEYS.has(key)) fail(`Unknown optional metadata key "${key}" at ${where}`);
+    }
+    const optionalText = (field) => {
+      const value = metadata[field];
+      if (value === undefined || value === null) return null;
+      if (typeof value !== 'string' || value.trim().length === 0) {
+        fail(`Invalid optional ${field} at ${where}`);
+      }
+      return value.trim();
+    };
+    const optionalStringList = (field) => {
+      const value = metadata[field];
+      if (value === undefined) return [];
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || item.trim().length === 0)) {
+        fail(`Optional ${field} must be an array of non-empty strings at ${where}`);
+      }
+      const normalized = value.map((item) => item.trim());
+      if (new Set(normalized).size !== normalized.length) {
+        fail(`Optional ${field} contains duplicates at ${where}`);
+      }
+      return normalized;
+    };
+    const datePrecision = metadata.date_precision ?? 'day';
+    if (!DATE_PRECISIONS.has(datePrecision)) fail(`Invalid date_precision at ${where}: ${datePrecision}`);
+    const sourceStatus = metadata.source_status ?? 'seed';
+    const verifiedAt = metadata.verified_at ?? null;
+    if (verifiedAt !== null && !isValidDateString(verifiedAt)) {
+      fail(`Invalid verified_at at ${where}: ${verifiedAt}`);
+    }
+    if (sourceStatus === 'verified' && verifiedAt === null) {
+      fail(`verified event requires verified_at at ${where}`);
+    }
+    if (sourceStatus === 'seed' && verifiedAt !== null) {
+      fail(`seed event must not carry verified_at at ${where}`);
+    }
+    const rawPublisher = metadata.source_publisher ?? 'Wikipedia';
+    if (typeof rawPublisher !== 'string' || rawPublisher.trim().length === 0) {
+      fail(`Invalid source_publisher at ${where}`);
+    }
+    const sourcePublisher = rawPublisher.trim();
+    if (sourceStatus === 'verified' && sourcePublisher === 'Wikipedia') {
+      fail(`Wikipedia alone cannot be the publisher of a verified event at ${where}`);
+    }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) fail(`Invalid id at ${where}`);
     if (seenIds.has(id)) fail(`Duplicate event id: ${id}`);
     seenIds.add(id);
@@ -124,6 +186,7 @@ function buildEvents() {
       id,
       date_start: dateStart,
       date_end: dateEnd,
+      date_precision: datePrecision,
       place_id: placeId,
       lat: place.lat,
       lon: place.lon,
@@ -131,13 +194,29 @@ function buildEvents() {
       title_zh: titleZh,
       title_en: titleEn,
       summary_zh: summaryZh,
+      context_zh: optionalText('context_zh'),
+      significance_zh: optionalText('significance_zh'),
       category,
+      subcategory: optionalText('subcategory'),
       importance,
+      key_people: optionalStringList('key_people'),
+      tags: optionalStringList('tags'),
+      related_event_ids: optionalStringList('related_event_ids'),
       source_url: wikipediaUrl(sourceTitle),
       source_title: sourceTitle,
+      source_publisher: sourcePublisher,
       source_status: sourceStatus,
+      verified_at: verifiedAt,
     };
   });
+
+  const eventIds = new Set(events.map((event) => event.id));
+  for (const event of events) {
+    for (const relatedId of event.related_event_ids) {
+      if (relatedId === event.id) fail(`Event ${event.id} cannot reference itself in related_event_ids`);
+      if (!eventIds.has(relatedId)) fail(`Event ${event.id} references unknown related_event_id ${relatedId}`);
+    }
+  }
 
   events.sort((a, b) => {
     if (a.date_start !== b.date_start) return a.date_start < b.date_start ? -1 : 1;

@@ -83,7 +83,7 @@
 
 五个数据文件由主进程按白名单读取，渲染进程只能通过 `window.historyAtlas.readData(fileName)` 访问：
 
-- `data/events.json`：事件数组，完整包含 `id`、`date_start`、`date_end`、`place_id`、`lat`、`lon`、`country`、`title_zh`、`title_en`、`summary_zh`、`category`、`importance`、`source_url`、`source_title`、`source_status`。
+- `data/events.json`：事件数组，必填基础字段（`id`、`place_id`、`lat`、`lon`、`country`、`title_zh`、`title_en`、`summary_zh`、`category`、`importance`、`source_url`、`source_title`、`source_status`、`date_start`、`date_end`）之外，新增**可选、向后兼容**的治理字段：`date_precision`、`subcategory`、`context_zh`、`significance_zh`、`key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`。当前 373 条全部生成默认值：`date_precision:"day"`、`source_publisher:"Wikipedia"`、`verified_at:null`，其余叙事/分类字段为 `null` 或空数组，待人工编辑；旧格式缺失这些字段仍可加载。
 - `data/places.json`、`data/key_places.json`：地名录与关键地点列表（`active_from` / `active_to` 当前均为 `null`）。
 - `data/countries.geojson`：Natural Earth v5.1.2 原始低分辨率国界（Public Domain，SHA-256 记录于数据来源文档）。
 - `data/territories.geojson`：空 FeatureCollection，预留给未来历史疆域图层。
@@ -130,6 +130,7 @@ npm run verify:packaged  # 用 Playwright 对 release/win-unpacked 内打包后�
 
 - `npm run dev`：启动 Vite 开发服务器并运行 Electron（自定义 CSP 仅在开发命令中允许本地 5173 端口）。
 - `npm run data:build` / `npm run verify:data`：从种子源重建数据 / 校验结构、数量与来源底线。
+- `node tooling/validate-data.mjs`（或 `npm run verify:data:governance`）：本地数据治理校验（必填字段、可选字段类型、坐标/日期范围与精度、重复 id、source_url 格式、来源状态/verified_at 一致性、关键地点覆盖）；离线运行，不验证远端页面是否能打开。
 - `npm run typecheck`：渲染进程与主进程 TypeScript 严格类型检查。
 
 > 受网络限制时，可在运行 npm/构建前设置 `ELECTRON_MIRROR` 与 `ELECTRON_BUILDER_BINARIES_MIRROR` 指向可用的 Electron / electron-builder 二进制镜像。`electron-builder` 的 `winCodeSign`、`nsis` 与 `nsis-resources` 只是构建工具，不随应用运行。
@@ -142,6 +143,7 @@ npm run verify:packaged  # 用 Playwright 对 release/win-unpacked 内打包后�
 ## 已知局限
 
 - 历史事件为 `seed` 演示数据（来源待核）；详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。界面和文档均明确标注。
+- 数据治理、来源优先级、核验与禁止编造规则见 [`docs/DATA_GUIDE.md`](docs/DATA_GUIDE.md)。当前 `verified=0`；新可选字段已存在但绝大多数为 `null`/空数组，不能视为已填充的背景、意义、人物或关联。
 - 底图只含 Natural Earth 低分辨率现代国界与本地经纬网，不含道路、河流、地形瓦片或历史疆域；高缩放时只有矢量国界和事件/地点标记。
 - 搜索范围为地点名/别名、事件中英文标题与少量主题通称别名（不检索摘要正文）；地点面板默认全部时间，当前窗口可切换。
 - 历史疆域多边形仍未补齐：`territories.geojson` 仍为空，地图只有现代底图；英国/美国/跨大西洋视角仅切换相机范围，不代表历史疆界。
@@ -153,6 +155,7 @@ npm run verify:packaged  # 用 Playwright 对 release/win-unpacked 内打包后�
 - [阶段状态](docs/STATUS.md)
 - [验收记录](docs/ACCEPTANCE.md)
 - [数据来源与局限](docs/DATA_PROVENANCE.md)
+- [数据治理指南](docs/DATA_GUIDE.md)
 - [第三方组件声明](THIRD_PARTY_NOTICES.md)
 
 应用代码为本项目原创。第三方组件与数据按各自许可证/公有领域条款使用。

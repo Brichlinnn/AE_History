@@ -324,6 +324,46 @@
 5. 1180×760 下筛选条占左栏高度，事件流滚动区约 135px；可选紧凑布局优化。
 6. 本轮只冻结本地基线，未推送；GitHub v0.1.0 Release 仍是 343 事件的旧构建。下一批完成核验/疆域后可升版本、重新发布，并补做真实系统级断网测试。
 
+## 数据治理与 schema 兼容升级 · 2026-12-26
+
+### 范围
+- 本阶段**不新增事件、不重写 UI、不批量生成内容**：事件仍 **373**、地点 **137**、关键地点 **16**；UK 162 / US 191 / BOTH 19 / OTHER 1；`seed=373`、`verified=0`；缺 `source_url=0`。唯一 URL 368 个，全部 `en.wikipedia.org`。
+- 只升级 schema/生成器/校验链并补充治理文档；UI 组件（`src/App.tsx`、`src/components/*`、`src/styles.css`）与 Electron 主进程/preload 未改动；依赖、版本、`package-lock.json` 未改。
+
+### 本阶段变更文件（相对 b45eac4）
+- 数据/schema：`data/events.json`；`scripts/build-data.mjs`（生成默认治理字段、支持第 12 项可选元数据对象并校验）；`src/types/historyAtlas.ts`（可选字段类型）；`src/lib/data.ts`（仅增加可选字段的兼容类型检查）。
+- 校验：`scripts/lib/validateData.mjs`（可选字段/时间精度/伪 verified 检查）；新增 `tooling/validate-data.mjs`（本地离线治理校验）；`package.json`（新增 `verify:data:governance` 脚本）；`eslint.config.mjs`（tooling 的 Node 全局）。
+- 测试：新增 `tests/unit/governance.test.ts`；`tests/unit/dataLoader.test.ts`（旧格式兼容 + 非法可选字段拒绝）。
+- 文档：新增 `docs/DATA_GUIDE.md`；更新 `README.md`、`data/README.md`、`docs/DATA_PROVENANCE.md`、`docs/ACCEPTANCE.md`（§12）、本文件。
+
+### 新增可选字段（全部向后兼容）
+- 新增：`date_precision`（`day|month|year|era`）、`subcategory`、`context_zh`、`significance_zh`、`key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`；已有 `title_zh/title_en`、`date_start/date_end`、`category`、`importance`、`summary_zh`、`source_url/source_title`、`source_status` 保留。
+- 当前 373 条均带全部新键：`date_precision:"day"` 373；`source_publisher:"Wikipedia"` 373；`verified_at:null` 373。`subcategory`/`context_zh`/`significance_zh` 全为 `null`，`key_people`/`tags`/`related_event_ids` 全为 `[]`（未人工编辑，不冒充已填充内容）。
+- 旧数据缺少全部新字段仍通过旧生成数据校验和 app loader；错误类型（如 `date_precision:"century"`、`related_event_ids` 悬空/自引、`seed` 带 `verified_at`、`verified` 缺 `verified_at`、仅 Wikipedia 的 `verified`）会被拒绝。`scripts/build-data.mjs` 支持旧 11 项元组及可选第 12 项元数据对象。
+- 新指南：`docs/DATA_GUIDE.md`，包含来源优先级（官方档案/公共领域/Wikidata/Wikipedia/OpenHistoricalMap）、核验规则、禁止编造、去重、时间跨度/精度规则、字段字典与变更流程。
+
+### 来源复核与真实性（2026-12-26）
+- 全量事件：373 个、368 个唯一 `source_url`，空/缺失 0、格式非法 0；全部 `https://en.wikipedia.org/wiki/...`（`source_publisher="Wikipedia"`），属可信公共参考但只是 T3；**没有新增或伪标 verified**。
+- 本机抽查 10 个 URL 做 4.5s HTTPS HEAD：10/10 超时；`en.wikipedia.org` DNS 可解析，对照组 `nationalarchives.gov.uk` 返回 200 → 本机到 Wikipedia 链路不可用，无法确认页面实时可访问；全部保持 `seed`、`verified=0`；`verified_at` 非空 0。
+- `places.json` 137 条不含 `source_url` 字段（其坐标/别名来源未在本轮新增），不适用 URL 可达性检查；列为数据治理遗留。
+
+### 本地校验与最终命令
+- `npm run data:build`：0（`Wrote 373 events, 137 places, 16 key places.`）。
+- `node tooling/validate-data.mjs` / `npm run verify:data:governance`：0；`events=373; places=137; key_places=16`；重复 id 全 0；source_url 缺失 0、格式非法 0、唯一 368、host `en.wikipedia.org:373`；`seed=373`；`date_precision=373/373`；最少关键地点事件 5；日期范围 `1600-12-31..2025-11-04`。
+- `npm run verify:data`：0（原产品级结构/覆盖/关键地点/预设年/URL 底线检查继续通过）。
+- `npm run lint`：0（`eslint . --max-warnings=0`，含新 `tooling/validate-data.mjs`）。
+- `npm test`：**首轮** unit 45 通过，E2E 11 通过 + 1 个原有 resilience 用例失败（`electronApplication.evaluate` 执行上下文被导航销毁：`tests/e2e/resilience.spec.ts:62`，加载失败→重试恢复）；**立即全量重跑退出码 0**：Vitest **45（7 文件）** + Playwright Electron **12**（42.4s）。该失败与本次 schema/UI 无关，列为既有 E2E 偶发（flaky）待加固，不能宣称零波动。
+- `npm run build`：0；Vite 5.4.21 `5.32s`；产物 JS **1,027.98 kB**（gzip 290.85），CSS 123.02 kB（gzip 21.59），HTML 0.78 kB；新增 schema 元数据使 JS 略增。
+- 本轮**未运行 `npm run dist:win`**，未重新生成/签名 exe；`release/` 中仍是上一阶段冻结的 Setup/Portable（旧数据快照不含新字段，UI 行为相同）。按本轮“只做治理/兼容升级”要求仅重跑 lint/test/build。
+
+### 遗留与下一批
+1. 全部 373 条仍 `seed`；需在能访问 Wikipedia 或 T0/T1 的网络环境逐条核验后，仅对人工确认条目填写 `verified_at` 并改 `verified`；Wikipedia 单独不得晋级（规则与校验器已落实）。本阶段没有增加任何 `verified`。
+2. `subcategory`、`context_zh`、`significance_zh`、`key_people`、`tags`、`related_event_ids` 仍是空默认，需编辑分批人工补充，禁止批量模型生成或填随机值。
+3. `places.json` 尚无 `source_url`/坐标精度元数据；历史疆域 `territories.geojson` 仍为空；后续单独 schema 阶段处理。
+4. 新增非 Wikipedia 的 T0/T1 来源需要随后 UI 阶段调整外链白名单/详情来源文案；本轮只做 schema 与本地校验，不扩宿主。
+5. 既有 resilience 重试恢复 E2E 首轮偶发失败，下一批可加固导航等待/上下文重建；本轮未改 UI/测试行为，只记录并重跑通过。
+6. 未推送、未运行 dist:win / Release 重建；发布需在后续阶段重新打包并更新验收哈希。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

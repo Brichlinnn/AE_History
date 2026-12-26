@@ -21,5 +21,11 @@
   「含演示数据，来源待核」。2026-12-26 内容审计补强新增 30 条事件（仍全部为 `seed`），主要补齐
   英国关键地点、1807 年废奴贸易法、工业革命/冷战/反恐条目与历史覆盖空档；新增来源页同样未直接打开核验。
 - `scripts/sources/` 是可读的种子源文件；`npm run data:build` 重新生成事件、地点、关键地点和空疆域文件，
-  `npm run verify:data` 做结构、数量、覆盖和来源底线校验。
+  `npm run verify:data` 做结构、数量、覆盖和来源底线校验；`node tooling/validate-data.mjs` 做字段/坐标/日期/
+  URL 格式/重复 id/关键地点覆盖的本地治理校验。
+- 事件新增向后兼容的可选字段：`date_precision`、`subcategory`、`context_zh`、`significance_zh`、`key_people[]`、
+  `tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`。当前 373 条均为 `date_precision:"day"`、
+  `source_publisher:"Wikipedia"`、`source_status:"seed"`、`verified_at:null`；`subcategory`/`context_zh`/
+  `significance_zh` 为 `null`，`key_people`/`tags`/`related_event_ids` 为 `[]`（尚未人工编辑）。旧数据缺少这些
+  可选字段仍被 schema 接受。治理规则见 [docs/DATA_GUIDE.md](../docs/DATA_GUIDE.md)。
 - 详见 [docs/DATA_PROVENANCE.md](../docs/DATA_PROVENANCE.md)。

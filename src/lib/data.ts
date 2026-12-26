@@ -25,6 +25,16 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
+const DATE_PRECISIONS = ['day', 'month', 'year', 'era'];
+
+function isOptionalNullableString(value: unknown): boolean {
+  return value === undefined || value === null || isString(value);
+}
+
+function isOptionalStringArray(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every((item) => isString(item)));
+}
+
 function isFeatureCollection(value: unknown): boolean {
   return isRecord(value) && value.type === 'FeatureCollection' && Array.isArray(value.features);
 }
@@ -46,7 +56,17 @@ function isHistoryEvent(value: unknown): value is HistoryEvent {
     isFiniteNumber(value.importance) &&
     isString(value.source_url) &&
     isString(value.source_title) &&
-    (value.source_status === 'verified' || value.source_status === 'seed')
+    (value.source_status === 'verified' || value.source_status === 'seed') &&
+    (value.date_precision === undefined ||
+      (typeof value.date_precision === 'string' && DATE_PRECISIONS.includes(value.date_precision))) &&
+    isOptionalNullableString(value.subcategory) &&
+    isOptionalNullableString(value.context_zh) &&
+    isOptionalNullableString(value.significance_zh) &&
+    isOptionalStringArray(value.key_people) &&
+    isOptionalStringArray(value.tags) &&
+    isOptionalStringArray(value.related_event_ids) &&
+    isOptionalNullableString(value.source_publisher) &&
+    isOptionalNullableString(value.verified_at)
   );
 }
 
