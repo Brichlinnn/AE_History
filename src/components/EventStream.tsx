@@ -6,12 +6,15 @@ import {
   MapPin,
   MousePointerClick,
 } from 'lucide-react';
-import { categoryLabel } from '../lib/format';
-import type { HistoryEvent, Place } from '../types/historyAtlas';
+import { useState } from 'react';
+import { CATEGORY_LABELS, categoryLabel, importanceLabel } from '../lib/format';
+import { filterStreamEvents, type StreamFilters } from '../lib/filtering';
+import type { EventCategory, HistoryEvent, Place } from '../types/historyAtlas';
 import { CountryChip, ImportanceMeter } from './Badges';
 import { Legend } from './Legend';
 
 const EMPTY_STATE_YEARS = [1600, 1776, 1863, 1940, 2001, 2025];
+const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS) as Array<[EventCategory, string]>;
 
 interface EventStreamProps {
   events: HistoryEvent[];
@@ -32,9 +35,18 @@ export function EventStream({
   onSelectEvent,
   onJumpToYear,
 }: EventStreamProps): JSX.Element {
-  const ukCount = events.filter((event) => event.country === 'UK').length;
-  const usCount = events.filter((event) => event.country === 'US').length;
-  const bothCount = events.filter((event) => event.country === 'BOTH').length;
+  const [filters, setFilters] = useState<StreamFilters>({
+    country: 'ALL',
+    category: 'ALL',
+    importance: 'ALL',
+  });
+  const filteredEvents = filterStreamEvents(events, filters);
+  const hasActiveFilters =
+    filters.country !== 'ALL' || filters.category !== 'ALL' || filters.importance !== 'ALL';
+  const resetFilters = () => setFilters({ country: 'ALL', category: 'ALL', importance: 'ALL' });
+  const ukCount = filteredEvents.filter((event) => event.country === 'UK').length;
+  const usCount = filteredEvents.filter((event) => event.country === 'US').length;
+  const bothCount = filteredEvents.filter((event) => event.country === 'BOTH').length;
 
   return (
     <aside className="stream-panel" aria-label="当前国家事件流">
@@ -45,8 +57,8 @@ export function EventStream({
         </div>
         <div className="stream-heading-row">
           <h2>当前国家事件流</h2>
-          <span className="stream-total" title="当前窗口内英国、美国及英美共有事件数">
-            {events.length}
+          <span className="stream-total" title="当前窗口与筛选条件下的英美事件数">
+            {filteredEvents.length}
           </span>
         </div>
         <div className="stream-window" data-testid="stream-window">
@@ -68,6 +80,82 @@ export function EventStream({
             <span className="count-dot both" aria-hidden="true" />
             英美共有 <strong>{bothCount}</strong>
           </span>
+        </div>
+        <div className="stream-filters" data-testid="stream-filters" role="group" aria-label="筛选当前国家事件流">
+          <label className="stream-filter">
+            <span>国家</span>
+            <select
+              data-testid="stream-filter-country"
+              aria-label="按国家筛选"
+              value={filters.country}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  country: event.target.value as StreamFilters['country'],
+                }))
+              }
+            >
+              <option value="ALL">全部</option>
+              <option value="UK">英国 UK</option>
+              <option value="US">美国 US</option>
+              <option value="BOTH">英美共有</option>
+            </select>
+          </label>
+          <label className="stream-filter">
+            <span>类别</span>
+            <select
+              data-testid="stream-filter-category"
+              aria-label="按类别筛选"
+              value={filters.category}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  category: event.target.value as StreamFilters['category'],
+                }))
+              }
+            >
+              <option value="ALL">全部</option>
+              {CATEGORY_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="stream-filter">
+            <span>重要度</span>
+            <select
+              data-testid="stream-filter-importance"
+              aria-label="按重要度筛选"
+              value={filters.importance}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  importance:
+                    event.target.value === 'ALL'
+                      ? 'ALL'
+                      : (Number(event.target.value) as HistoryEvent['importance']),
+                }))
+              }
+            >
+              <option value="ALL">全部</option>
+              {[5, 4, 3].map((value) => (
+                <option key={value} value={value}>
+                  {value} · {importanceLabel(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="stream-filter-clear"
+              data-testid="stream-filter-clear"
+              onClick={resetFilters}
+            >
+              清除
+            </button>
+          )}
         </div>
         <div className="stream-sort-note">
           <ListFilter size={12} strokeWidth={1.9} aria-hidden="true" />
@@ -99,10 +187,26 @@ export function EventStream({
               </div>
             </div>
           </div>
+        ) : filteredEvents.length === 0 ? (
+          <div className="stream-empty" data-testid="stream-filter-empty">
+            <div className="empty-compass" aria-hidden="true">
+              <ListFilter size={32} strokeWidth={1.35} />
+            </div>
+            <h3>当前筛选下没有匹配事件</h3>
+            <p>当前时间窗口有 {events.length} 条事件，但没有同时符合所选国家、类别与重要度的事件。</p>
+            <button
+              type="button"
+              className="empty-year-button"
+              data-testid="stream-filter-clear-empty"
+              onClick={resetFilters}
+            >
+              清除筛选
+            </button>
+          </div>
         ) : (
           <>
             <ol className="stream-list" data-testid="stream-list">
-              {events.map((event) => {
+              {filteredEvents.map((event) => {
                 const place = placeById.get(event.place_id);
                 const isSelected = event.id === selectedEventId;
                 return (

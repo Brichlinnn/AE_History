@@ -102,6 +102,23 @@
     "source_status": "seed"
   },
   {
+    "id": "pocahontas-rolfe-marriage",
+    "date_start": "1614-04-05",
+    "date_end": null,
+    "place_id": "jamestown",
+    "lat": 37.2089,
+    "lon": -76.7778,
+    "country": "US",
+    "title_zh": "波卡洪塔斯与约翰·罗尔夫结婚",
+    "title_en": "Pocahontas marries John Rolfe",
+    "summary_zh": "波瓦坦酋长之女波卡洪塔斯与英国殖民者约翰·罗尔夫在詹姆斯敦结为夫妻；这段联姻暂时缓和了殖民者与波瓦坦联盟的关系，罗尔夫随后推广烟草种植。",
+    "category": "society",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Pocahontas",
+    "source_title": "Pocahontas",
+    "source_status": "seed"
+  },
+  {
     "id": "shakespeare-death",
     "date_start": "1616-04-23",
     "date_end": null,
@@ -544,6 +561,23 @@
     "source_status": "seed"
   },
   {
+    "id": "treaty-of-breda-1667",
+    "date_start": "1667-07-31",
+    "date_end": null,
+    "place_id": "breda",
+    "lat": 51.5719,
+    "lon": 4.7683,
+    "country": "UK",
+    "title_zh": "《布雷达条约》签署",
+    "title_en": "Treaty of Breda (1667) signed",
+    "summary_zh": "英格兰与荷兰在布雷达签署和约，结束第二次英荷战争；条约确认英国保留新阿姆斯特丹（后改名纽约），并解决双方在贸易与殖民地方面的争端。",
+    "category": "treaty",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Treaty_of_Breda_(1667)",
+    "source_title": "Treaty of Breda (1667)",
+    "source_status": "seed"
+  },
+  {
     "id": "newton-lucasian",
     "date_start": "1669-10-29",
     "date_end": null,
@@ -626,6 +660,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Habeas_Corpus_Act_1679",
     "source_title": "Habeas Corpus Act 1679",
+    "source_status": "seed"
+  },
+  {
+    "id": "ashmolean-museum-opens",
+    "date_start": "1683-05-24",
+    "date_end": null,
+    "place_id": "oxford",
+    "lat": 51.752,
+    "lon": -1.2577,
+    "country": "UK",
+    "title_zh": "阿什莫林博物馆向公众开放",
+    "title_en": "Ashmolean Museum opens",
+    "summary_zh": "牛津大学阿什莫林博物馆于1683年向公众开放，以伊莱亚斯·阿什莫尔捐赠的收藏为基础，是世界上最早的大学博物馆之一。",
+    "category": "culture",
+    "importance": 3,
+    "source_url": "https://en.wikipedia.org/wiki/Ashmolean_Museum",
+    "source_title": "Ashmolean Museum",
     "source_status": "seed"
   },
   {
@@ -816,6 +867,23 @@
     "source_status": "seed"
   },
   {
+    "id": "peace-of-utrecht-1713",
+    "date_start": "1713-04-11",
+    "date_end": null,
+    "place_id": "utrecht",
+    "lat": 52.0907,
+    "lon": 5.1214,
+    "country": "UK",
+    "title_zh": "《乌得勒支和约》签署",
+    "title_en": "Peace of Utrecht signed",
+    "summary_zh": "法国与英国等参战方在乌得勒支签署一系列和约，结束西班牙王位继承战争；英国获得直布罗陀与北美部分领地，欧洲均势格局由此重塑。",
+    "category": "treaty",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Peace_of_Utrecht",
+    "source_title": "Peace of Utrecht",
+    "source_status": "seed"
+  },
+  {
     "id": "boston-inoculation",
     "date_start": "1721-06-26",
     "date_end": null,
@@ -1003,6 +1071,23 @@
     "source_status": "seed"
   },
   {
+    "id": "great-fire-boston-1760",
+    "date_start": "1760-03-20",
+    "date_end": null,
+    "place_id": "boston",
+    "lat": 42.3601,
+    "lon": -71.0589,
+    "country": "US",
+    "title_zh": "波士顿大火",
+    "title_en": "Great Boston Fire of 1760",
+    "summary_zh": "波士顿康希尔一间住宅起火，火势迅速蔓延并烧毁数百座建筑；这场大火是殖民时期波士顿最严重的火灾之一，推动了当地建筑与消防规章的调整。",
+    "category": "disaster",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Great_Boston_Fire_of_1760",
+    "source_title": "Great Boston Fire of 1760",
+    "source_status": "seed"
+  },
+  {
     "id": "george-iii-accession",
     "date_start": "1760-10-25",
     "date_end": null,
@@ -1051,6 +1136,40 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Stamp_Act_Congress",
     "source_title": "Stamp Act Congress",
+    "source_status": "seed"
+  },
+  {
+    "id": "bristol-old-vic-opens",
+    "date_start": "1766-05-30",
+    "date_end": null,
+    "place_id": "bristol",
+    "lat": 51.4545,
+    "lon": -2.5879,
+    "country": "UK",
+    "title_zh": "布里斯托皇家剧院开幕",
+    "title_en": "Theatre Royal, Bristol opens",
+    "summary_zh": "布里斯托皇家剧院以《良缘难结》首演开幕，后来成为英国持续运营历史最悠久的剧院之一，今称 Bristol Old Vic。",
+    "category": "culture",
+    "importance": 3,
+    "source_url": "https://en.wikipedia.org/wiki/Bristol_Old_Vic",
+    "source_title": "Bristol Old Vic",
+    "source_status": "seed"
+  },
+  {
+    "id": "cook-first-voyage-departs",
+    "date_start": "1768-08-26",
+    "date_end": null,
+    "place_id": "plymouth-uk",
+    "lat": 50.3755,
+    "lon": -4.1427,
+    "country": "UK",
+    "title_zh": "库克首次太平洋航行启程",
+    "title_en": "First voyage of James Cook departs Plymouth",
+    "summary_zh": "詹姆斯·库克指挥“努力号”从普利茅斯启航，前往塔希提观测金星凌日并探索南方大陆；此行随后测绘新西兰海岸并抵达澳大利亚东岸。",
+    "category": "exploration",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/First_voyage_of_James_Cook",
+    "source_title": "First voyage of James Cook",
     "source_status": "seed"
   },
   {
@@ -1411,6 +1530,23 @@
     "source_status": "seed"
   },
   {
+    "id": "new-york-manumission-society-founded",
+    "date_start": "1785-01-25",
+    "date_end": null,
+    "place_id": "new-york",
+    "lat": 40.7128,
+    "lon": -74.006,
+    "country": "US",
+    "title_zh": "纽约释奴会成立",
+    "title_en": "New York Manumission Society is founded",
+    "summary_zh": "纽约的慈善家与废奴支持者成立纽约释奴会，推动逐步解放被奴役者、保护自由黑人并反对绑架自由黑人；约翰·杰伊成为首任会长。",
+    "category": "society",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/New_York_Manumission_Society",
+    "source_title": "New York Manumission Society",
+    "source_status": "seed"
+  },
+  {
     "id": "annapolis-convention",
     "date_start": "1786-09-11",
     "date_end": null,
@@ -1615,6 +1751,23 @@
     "source_status": "seed"
   },
   {
+    "id": "uk-slave-trade-act-1807",
+    "date_start": "1807-03-25",
+    "date_end": null,
+    "place_id": "london",
+    "lat": 51.5074,
+    "lon": -0.1278,
+    "country": "UK",
+    "title_zh": "英国《废除奴隶贸易法案》获御准",
+    "title_en": "Slave Trade Act 1807 receives royal assent",
+    "summary_zh": "英国议会通过《废除奴隶贸易法案》，自1807年5月1日起禁止英国臣民参与大西洋奴隶贸易；法案并未立即废除奴隶制本身，英国殖民地奴隶制直到1833年法案才被废除。",
+    "category": "rights",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Slave_Trade_Act_1807",
+    "source_title": "Slave Trade Act 1807",
+    "source_status": "seed"
+  },
+  {
     "id": "fulton-steamboat",
     "date_start": "1807-08-17",
     "date_end": null,
@@ -1646,6 +1799,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Act_Prohibiting_Importation_of_Slaves",
     "source_title": "Act Prohibiting Importation of Slaves",
+    "source_status": "seed"
+  },
+  {
+    "id": "richmond-theatre-fire",
+    "date_start": "1811-12-26",
+    "date_end": null,
+    "place_id": "richmond",
+    "lat": 37.5407,
+    "lon": -77.436,
+    "country": "US",
+    "title_zh": "里士满剧院大火",
+    "title_en": "Richmond Theatre fire",
+    "summary_zh": "里士满剧院在演出结束后发生大火，木制建筑迅速坍塌，造成约72人死亡；这是当时美国最严重的城市灾难之一，也促使多地改进剧院的消防与疏散设计。",
+    "category": "disaster",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Richmond_Theatre_fire",
+    "source_title": "Richmond Theatre fire",
     "source_status": "seed"
   },
   {
@@ -1768,6 +1938,23 @@
     "source_status": "seed"
   },
   {
+    "id": "stockton-darlington-railway-opens",
+    "date_start": "1825-09-27",
+    "date_end": null,
+    "place_id": "stockton-on-tees",
+    "lat": 54.5705,
+    "lon": -1.3284,
+    "country": "UK",
+    "title_zh": "斯托克顿—达灵顿铁路通车",
+    "title_en": "Stockton and Darlington Railway opens",
+    "summary_zh": "斯托克顿—达灵顿铁路正式通车，机车“Locomotion No. 1”牵引首列车队；它通常被视为世界上第一条公开运营的蒸汽铁路，成为工业革命交通转型的象征。",
+    "category": "economy",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Stockton_and_Darlington_Railway",
+    "source_title": "Stockton and Darlington Railway",
+    "source_status": "seed"
+  },
+  {
     "id": "erie-canal-opens",
     "date_start": "1825-10-26",
     "date_end": null,
@@ -1802,6 +1989,23 @@
     "source_status": "seed"
   },
   {
+    "id": "maxwell-born",
+    "date_start": "1831-06-13",
+    "date_end": null,
+    "place_id": "edinburgh",
+    "lat": 55.9533,
+    "lon": -3.1883,
+    "country": "UK",
+    "title_zh": "詹姆斯·克拉克·麦克斯韦出生",
+    "title_en": "James Clerk Maxwell is born",
+    "summary_zh": "物理学家詹姆斯·克拉克·麦克斯韦出生于爱丁堡；他后来提出电磁场方程组，并预言电磁波的存在。",
+    "category": "science",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/James_Clerk_Maxwell",
+    "source_title": "James Clerk Maxwell",
+    "source_status": "seed"
+  },
+  {
     "id": "nat-turner-rebellion",
     "date_start": "1831-08-21",
     "date_end": null,
@@ -1833,6 +2037,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Bristol_riots",
     "source_title": "Bristol riots",
+    "source_status": "seed"
+  },
+  {
+    "id": "second-voyage-beagle-departs",
+    "date_start": "1831-12-27",
+    "date_end": null,
+    "place_id": "plymouth-uk",
+    "lat": 50.3755,
+    "lon": -4.1427,
+    "country": "UK",
+    "title_zh": "“小猎犬号”第二次航行启程",
+    "title_en": "Second voyage of HMS Beagle departs Plymouth",
+    "summary_zh": "查尔斯·达尔文随罗伯特·菲茨罗伊船长指挥的“小猎犬号”从普利茅斯启航，展开近五年的环球考察；沿途观察为《物种起源》的自然选择思想奠定基础。",
+    "category": "exploration",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Second_voyage_of_HMS_Beagle",
+    "source_title": "Second voyage of HMS Beagle",
     "source_status": "seed"
   },
   {
@@ -1921,6 +2142,23 @@
     "source_status": "seed"
   },
   {
+    "id": "grand-national-first-running",
+    "date_start": "1839-02-26",
+    "date_end": null,
+    "place_id": "liverpool",
+    "lat": 53.4084,
+    "lon": -2.9916,
+    "country": "UK",
+    "title_zh": "首届英国全国障碍赛马在安特里举行",
+    "title_en": "First Grand National is run at Aintree",
+    "summary_zh": "首届英国全国障碍赛马在利物浦安特里赛马场举行，Lottery 在骑师 Jem Mason 策骑下夺冠；此后成为英国最著名的障碍赛马赛事。",
+    "category": "culture",
+    "importance": 3,
+    "source_url": "https://en.wikipedia.org/wiki/Grand_National",
+    "source_title": "Grand National",
+    "source_status": "seed"
+  },
+  {
     "id": "uniform-penny-post",
     "date_start": "1840-01-10",
     "date_end": null,
@@ -1935,6 +2173,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Penny_Post",
     "source_title": "Penny Post",
+    "source_status": "seed"
+  },
+  {
+    "id": "ss-great-britain-launched",
+    "date_start": "1843-07-19",
+    "date_end": null,
+    "place_id": "bristol",
+    "lat": 51.4545,
+    "lon": -2.5879,
+    "country": "UK",
+    "title_zh": "“大不列颠号”在布里斯托下水",
+    "title_en": "SS Great Britain is launched in Bristol",
+    "summary_zh": "伊桑巴德·金德姆·布鲁内尔设计的铁壳蒸汽远洋轮“大不列颠号”在布里斯托下水，后来成为第一艘以螺旋桨横渡大西洋的客轮。",
+    "category": "science",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/SS_Great_Britain",
+    "source_title": "SS Great Britain",
     "source_status": "seed"
   },
   {
@@ -2448,6 +2703,23 @@
     "source_status": "seed"
   },
   {
+    "id": "gettysburg-cemetery-dedicated",
+    "date_start": "1863-11-19",
+    "date_end": null,
+    "place_id": "gettysburg",
+    "lat": 39.8309,
+    "lon": -77.2311,
+    "country": "US",
+    "title_zh": "葛底斯堡国家公墓落成",
+    "title_en": "Gettysburg National Cemetery is dedicated",
+    "summary_zh": "安葬联邦军阵亡者的葛底斯堡国家公墓举行落成典礼，林肯总统在仪式上发表简短演说，即后来闻名的《葛底斯堡演说》。",
+    "category": "society",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Gettysburg_National_Cemetery",
+    "source_title": "Gettysburg National Cemetery",
+    "source_status": "seed"
+  },
+  {
     "id": "shermans-march",
     "date_start": "1864-11-16",
     "date_end": null,
@@ -2720,6 +2992,23 @@
     "source_status": "seed"
   },
   {
+    "id": "cavendish-laboratory-opens",
+    "date_start": "1874-06-16",
+    "date_end": null,
+    "place_id": "cambridge",
+    "lat": 52.2053,
+    "lon": 0.1218,
+    "country": "UK",
+    "title_zh": "卡文迪许实验室正式启用",
+    "title_en": "Cavendish Laboratory opens",
+    "summary_zh": "剑桥大学卡文迪许实验室正式开放，以亨利·卡文迪许命名；它后来孕育了电子发现、中子发现与DNA结构研究等成果。",
+    "category": "science",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Cavendish_Laboratory",
+    "source_title": "Cavendish Laboratory",
+    "source_status": "seed"
+  },
+  {
     "id": "telephone-patent",
     "date_start": "1876-03-07",
     "date_end": null,
@@ -2802,6 +3091,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Brooklyn_Bridge",
     "source_title": "Brooklyn Bridge",
+    "source_status": "seed"
+  },
+  {
+    "id": "oed-first-fascicle",
+    "date_start": "1884-02-01",
+    "date_end": null,
+    "place_id": "oxford",
+    "lat": 51.752,
+    "lon": -1.2577,
+    "country": "UK",
+    "title_zh": "《牛津英语词典》首分册出版",
+    "title_en": "First fascicle of the Oxford English Dictionary is published",
+    "summary_zh": "詹姆斯·默里主编的《牛津英语词典》首分册出版，仅收录到单词“ant”附近；这一巨型词典项目此后持续数十年才完成。",
+    "category": "culture",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Oxford_English_Dictionary",
+    "source_title": "Oxford English Dictionary",
     "source_status": "seed"
   },
   {
@@ -2907,6 +3213,23 @@
     "source_status": "seed"
   },
   {
+    "id": "liverpool-fc-founded",
+    "date_start": "1892-06-03",
+    "date_end": null,
+    "place_id": "liverpool",
+    "lat": 53.4084,
+    "lon": -2.9916,
+    "country": "UK",
+    "title_zh": "利物浦足球俱乐部成立",
+    "title_en": "Liverpool F.C. is founded",
+    "summary_zh": "约翰·霍尔丁与支持者在与埃弗顿决裂后创建利物浦足球俱乐部，俱乐部于6月3日获贸易委员会正式注册，主场设在安菲尔德。",
+    "category": "culture",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Liverpool_F.C.",
+    "source_title": "Liverpool F.C.",
+    "source_status": "seed"
+  },
+  {
     "id": "columbian-exposition",
     "date_start": "1893-05-01",
     "date_end": null,
@@ -2941,6 +3264,23 @@
     "source_status": "seed"
   },
   {
+    "id": "gettysburg-military-park-established",
+    "date_start": "1895-02-11",
+    "date_end": null,
+    "place_id": "gettysburg",
+    "lat": 39.8309,
+    "lon": -77.2311,
+    "country": "US",
+    "title_zh": "葛底斯堡国家军事公园设立",
+    "title_en": "Gettysburg National Military Park is established",
+    "summary_zh": "美国国会批准设立葛底斯堡国家军事公园，以保护战场遗址与公墓；它后来成为美国最受关注的内战纪念地之一。",
+    "category": "culture",
+    "importance": 3,
+    "source_url": "https://en.wikipedia.org/wiki/Gettysburg_National_Military_Park",
+    "source_title": "Gettysburg National Military Park",
+    "source_status": "seed"
+  },
+  {
     "id": "plessy-v-ferguson",
     "date_start": "1896-05-18",
     "date_end": null,
@@ -2972,6 +3312,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/Spanish%E2%80%93American_War",
     "source_title": "Spanish–American War",
+    "source_status": "seed"
+  },
+  {
+    "id": "second-boer-war-begins",
+    "date_start": "1899-10-11",
+    "date_end": null,
+    "place_id": "pretoria",
+    "lat": -25.7479,
+    "lon": 28.2293,
+    "country": "UK",
+    "title_zh": "第二次布尔战争爆发",
+    "title_en": "Second Boer War begins",
+    "summary_zh": "布尔共和国南非共和国与奥兰治自由邦在最后通牒被拒后对英国开战，第二次布尔战争爆发；英军最终获胜，但战争暴露了英军的严重不足并引发国际批评。",
+    "category": "war",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Second_Boer_War",
+    "source_title": "Second Boer War",
     "source_status": "seed"
   },
   {
@@ -3060,6 +3417,23 @@
     "source_status": "seed"
   },
   {
+    "id": "entente-cordiale",
+    "date_start": "1904-04-08",
+    "date_end": null,
+    "place_id": "london",
+    "lat": 51.5074,
+    "lon": -0.1278,
+    "country": "UK",
+    "title_zh": "英法签署《挚诚协定》",
+    "title_en": "Entente Cordiale is signed",
+    "summary_zh": "英国与法国在伦敦签署一系列协定，解决在埃及、摩洛哥、纽芬兰与西非等地的殖民争端，结束两国长期敌对，为后来的英法协约关系奠定基础。",
+    "category": "treaty",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Entente_Cordiale",
+    "source_title": "Entente Cordiale",
+    "source_status": "seed"
+  },
+  {
     "id": "sf-earthquake-1906",
     "date_start": "1906-04-18",
     "date_end": null,
@@ -3142,6 +3516,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/People's_Budget",
     "source_title": "People's Budget",
+    "source_status": "seed"
+  },
+  {
+    "id": "terra-nova-expedition-departs",
+    "date_start": "1910-06-01",
+    "date_end": null,
+    "place_id": "london",
+    "lat": 51.5074,
+    "lon": -0.1278,
+    "country": "UK",
+    "title_zh": "“特拉诺瓦号”南极探险启程",
+    "title_en": "Terra Nova Expedition departs London",
+    "summary_zh": "罗伯特·福尔肯·斯科特率领的英国南极探险队乘“特拉诺瓦号”从伦敦启程；探险队于1912年1月抵达南极点，但斯科特一行在返程途中遇难。",
+    "category": "exploration",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Terra_Nova_Expedition",
+    "source_title": "Terra Nova Expedition",
     "source_status": "seed"
   },
   {
@@ -3825,6 +4216,23 @@
     "source_status": "seed"
   },
   {
+    "id": "cocoanut-grove-fire",
+    "date_start": "1942-11-28",
+    "date_end": null,
+    "place_id": "boston",
+    "lat": 42.3601,
+    "lon": -71.0589,
+    "country": "US",
+    "title_zh": "波士顿椰子林夜总会火灾",
+    "title_en": "Cocoanut Grove fire",
+    "summary_zh": "波士顿椰子林夜总会发生火灾，造成近500人死亡，是当时美国最严重的夜总会火灾；事故推动了全国范围改善紧急出口、自动喷淋与公共场所消防规范。",
+    "category": "disaster",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Cocoanut_Grove_nightclub_fire",
+    "source_title": "Cocoanut Grove nightclub fire",
+    "source_status": "seed"
+  },
+  {
     "id": "chicago-pile-1",
     "date_start": "1942-12-02",
     "date_end": null,
@@ -4097,6 +4505,40 @@
     "source_status": "seed"
   },
   {
+    "id": "edsac-first-program",
+    "date_start": "1949-05-06",
+    "date_end": null,
+    "place_id": "cambridge",
+    "lat": 52.2053,
+    "lon": 0.1218,
+    "country": "UK",
+    "title_zh": "EDSAC 运行首批程序",
+    "title_en": "EDSAC runs its first program",
+    "summary_zh": "剑桥大学数学实验室建造的 EDSAC 运行了首批程序；它是世界上最早投入日常使用的存储程序电子计算机之一。",
+    "category": "science",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/EDSAC",
+    "source_title": "EDSAC",
+    "source_status": "seed"
+  },
+  {
+    "id": "korean-war-begins",
+    "date_start": "1950-06-25",
+    "date_end": null,
+    "place_id": "seoul",
+    "lat": 37.5665,
+    "lon": 126.978,
+    "country": "BOTH",
+    "title_zh": "朝鲜战争爆发",
+    "title_en": "Korean War begins",
+    "summary_zh": "朝鲜人民军越过三八线向南进攻，朝鲜战争爆发；美国与英国等联合国军随后介入支援韩国，战争于1953年以停战协定告终。",
+    "category": "war",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Korean_War",
+    "source_title": "Korean War",
+    "source_status": "seed"
+  },
+  {
     "id": "elizabeth-ii-accession",
     "date_start": "1952-02-06",
     "date_end": null,
@@ -4315,6 +4757,23 @@
     "importance": 5,
     "source_url": "https://en.wikipedia.org/wiki/Inauguration_of_John_F._Kennedy",
     "source_title": "Inauguration of John F. Kennedy",
+    "source_status": "seed"
+  },
+  {
+    "id": "berlin-wall-built",
+    "date_start": "1961-08-13",
+    "date_end": null,
+    "place_id": "berlin",
+    "lat": 52.52,
+    "lon": 13.405,
+    "country": "BOTH",
+    "title_zh": "柏林墙开始修建",
+    "title_en": "Berlin Wall is built",
+    "summary_zh": "东德当局在柏林一夜之间设置路障并开始修建柏林墙，切断东柏林与西柏林的往来；它成为冷战分裂与对峙的象征，直至1989年11月被开放。",
+    "category": "politics",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+    "source_title": "Berlin Wall",
     "source_status": "seed"
   },
   {
@@ -5083,6 +5542,23 @@
     "source_status": "seed"
   },
   {
+    "id": "soviet-union-dissolved",
+    "date_start": "1991-12-26",
+    "date_end": null,
+    "place_id": "moscow",
+    "lat": 55.7558,
+    "lon": 37.6173,
+    "country": "OTHER",
+    "title_zh": "苏联正式解体",
+    "title_en": "Dissolution of the Soviet Union",
+    "summary_zh": "苏联最高苏维埃共和国院通过宣言，确认苏联作为国家与政治主体终止存在；俄罗斯联邦继承其联合国安理会席位与核武库，冷战由此结束。",
+    "category": "politics",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/Dissolution_of_the_Soviet_Union",
+    "source_title": "Dissolution of the Soviet Union",
+    "source_status": "seed"
+  },
+  {
     "id": "la-riots",
     "date_start": "1992-04-29",
     "date_end": null,
@@ -5287,6 +5763,23 @@
     "source_status": "seed"
   },
   {
+    "id": "us-invasion-afghanistan-2001",
+    "date_start": "2001-10-07",
+    "date_end": null,
+    "place_id": "kabul",
+    "lat": 34.5553,
+    "lon": 69.2075,
+    "country": "BOTH",
+    "title_zh": "美军与英军对阿富汗发动军事行动",
+    "title_en": "United States invasion of Afghanistan begins",
+    "summary_zh": "在9·11袭击后，美国与英国部队对阿富汗塔利班政权和基地组织目标发动空袭，开启持续近二十年的阿富汗战争；反恐战争由此进一步扩大。",
+    "category": "war",
+    "importance": 5,
+    "source_url": "https://en.wikipedia.org/wiki/United_States_invasion_of_Afghanistan",
+    "source_title": "United States invasion of Afghanistan",
+    "source_status": "seed"
+  },
+  {
     "id": "iraq-war-2003",
     "date_start": "2003-03-20",
     "date_end": null,
@@ -5420,6 +5913,23 @@
     "importance": 4,
     "source_url": "https://en.wikipedia.org/wiki/2012_Summer_Olympics",
     "source_title": "2012 Summer Olympics",
+    "source_status": "seed"
+  },
+  {
+    "id": "curiosity-lands-mars",
+    "date_start": "2012-08-06",
+    "date_end": null,
+    "place_id": "pasadena",
+    "lat": 34.1478,
+    "lon": -118.1445,
+    "country": "US",
+    "title_zh": "“好奇号”火星车着陆火星",
+    "title_en": "Curiosity lands on Mars",
+    "summary_zh": "美国国家航空航天局“好奇号”火星车在盖尔陨石坑着陆，任务控制与着陆确认设在帕萨迪纳的喷气推进实验室；它开展长期火星地质与宜居环境探测。",
+    "category": "exploration",
+    "importance": 4,
+    "source_url": "https://en.wikipedia.org/wiki/Curiosity_(rover)",
+    "source_title": "Curiosity (rover)",
     "source_status": "seed"
   },
   {

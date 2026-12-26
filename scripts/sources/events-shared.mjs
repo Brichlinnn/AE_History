@@ -20,4 +20,10 @@ export const sharedEvents = [
   ["nato-founded", "1949-04-04", null, "washington-dc", "BOTH", "treaty", 5, "北大西洋公约组织成立", "NATO", "美国、英国、加拿大等12国在华盛顿签署《北大西洋公约》，建立集体防御组织；公约规定对任一成员国的武装攻击即视为对全体成员国的攻击。", "NATO"],
   ["live-aid", "1985-07-13", null, "london", "BOTH", "culture", 4, "“拯救生命”慈善演唱会", "Live Aid", "为埃塞俄比亚饥荒筹款的“拯救生命”演唱会在伦敦温布利球场与美国费城约翰·F·肯尼迪体育场同时举行，全球约15亿观众收看，筹得约1.5亿英镑。", "Live Aid"],
   ["iraq-war-2003", "2003-03-20", null, "baghdad", "BOTH", "war", 4, "伊拉克战争爆发", "Iraq War", "美国与英国等国组成的联军未经联合国安理会新授权，对萨达姆·侯赛因政权发动军事打击，巴格达遭空袭；美军于4月9日攻入巴格达。", "Iraq War"],
+
+  // ── Content-gap additions (audit 2026-12-26): all remain seed until their source articles are checked. ──
+  ["korean-war-begins", "1950-06-25", null, "seoul", "BOTH", "war", 5, "朝鲜战争爆发", "Korean War begins", "朝鲜人民军越过三八线向南进攻，朝鲜战争爆发；美国与英国等联合国军随后介入支援韩国，战争于1953年以停战协定告终。", "Korean War"],
+  ["berlin-wall-built", "1961-08-13", null, "berlin", "BOTH", "politics", 5, "柏林墙开始修建", "Berlin Wall is built", "东德当局在柏林一夜之间设置路障并开始修建柏林墙，切断东柏林与西柏林的往来；它成为冷战分裂与对峙的象征，直至1989年11月被开放。", "Berlin Wall"],
+  ["soviet-union-dissolved", "1991-12-26", null, "moscow", "OTHER", "politics", 5, "苏联正式解体", "Dissolution of the Soviet Union", "苏联最高苏维埃共和国院通过宣言，确认苏联作为国家与政治主体终止存在；俄罗斯联邦继承其联合国安理会席位与核武库，冷战由此结束。", "Dissolution of the Soviet Union"],
+  ["us-invasion-afghanistan-2001", "2001-10-07", null, "kabul", "BOTH", "war", 5, "美军与英军对阿富汗发动军事行动", "United States invasion of Afghanistan begins", "在9·11袭击后，美国与英国部队对阿富汗塔利班政权和基地组织目标发动空袭，开启持续近二十年的阿富汗战争；反恐战争由此进一步扩大。", "United States invasion of Afghanistan"],
 ];

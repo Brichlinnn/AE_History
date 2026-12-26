@@ -4,8 +4,8 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `events.json` | 343 条英美历史事件种子；字段与 `src/types/historyAtlas.ts` 一致 |
-| `places.json` | 129 个地点（其中 16 个为关键地点），事件坐标直接取自此处 |
+| `events.json` | 373 条英美历史事件种子；字段与 `src/types/historyAtlas.ts` 一致 |
+| `places.json` | 137 个地点（其中 16 个为关键地点），事件坐标直接取自此处 |
 | `key_places.json` | 16 个关键地点及 `active_from` / `active_to`（当前均为 `null`） |
 | `countries.geojson` | Natural Earth 1:110m Admin 0 Countries（177 个要素，现代国界） |
 | `territories.geojson` | 空 FeatureCollection，保留给未来历史疆域图层 |
@@ -17,8 +17,9 @@
   上游仓库为 `https://github.com/nvkelso/natural-earth-vector`，SHA-256 为
   `6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f`。Natural Earth 数据属于公有领域。
 - 事件：依据公开历史常识整理，来源为各英文 Wikipedia 条目；构建网络无法连接 `en.wikipedia.org`，
-  因此全部 343 条事件的 `source_status` 均为 `seed`（演示数据、来源待核），界面角落会显示
-  「含演示数据，来源待核」。
+  因此全部 373 条事件的 `source_status` 均为 `seed`（演示数据、来源待核），界面角落会显示
+  「含演示数据，来源待核」。2026-12-26 内容审计补强新增 30 条事件（仍全部为 `seed`），主要补齐
+  英国关键地点、1807 年废奴贸易法、工业革命/冷战/反恐条目与历史覆盖空档；新增来源页同样未直接打开核验。
 - `scripts/sources/` 是可读的种子源文件；`npm run data:build` 重新生成事件、地点、关键地点和空疆域文件，
   `npm run verify:data` 做结构、数量、覆盖和来源底线校验。
 - 详见 [docs/DATA_PROVENANCE.md](../docs/DATA_PROVENANCE.md)。

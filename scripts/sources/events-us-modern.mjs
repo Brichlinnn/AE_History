@@ -93,4 +93,8 @@ export const usModernEvents = [
   ["la-wildfires-2025", "2025-01-07", null, "los-angeles", "US", "disaster", 5, "洛杉矶山火爆发", "January 2025 Southern California wildfires", "在极度干燥与强圣安娜风助推下，洛杉矶地区帕利塞兹、伊顿等多处山火同时爆发，烧毁逾万栋建筑，数十万人被迫疏散，成为加州史上损失最严重的火灾之一。", "2025 California wildfires"],
   ["trump-inauguration-2025", "2025-01-20", null, "washington-dc", "US", "politics", 5, "唐纳德·特朗普就任第47任总统", "Second inauguration of Donald Trump", "唐纳德·特朗普在国会大厦圆形大厅宣誓就任美国第47任总统，因严寒天气典礼改在室内举行；他是美国历史上第二位非连续两届任职的总统。", "Second inauguration of Donald Trump"],
   ["nyc-mayor-2025", "2025-11-04", null, "new-york", "US", "politics", 4, "佐赫兰·马姆达尼当选纽约市长", "2025 New York City mayoral election", "民主社会主义者佐赫兰·马姆达尼在纽约市长选举中击败前州长安德鲁·科莫等对手，成为纽约市首位穆斯林及南亚裔市长。", "Mayoralty of Zohran Mamdani"],
+
+  // ── Content-gap additions (audit 2026-12-26): all remain seed until their source articles are checked. ──
+  ["cocoanut-grove-fire", "1942-11-28", null, "boston", "US", "disaster", 4, "波士顿椰子林夜总会火灾", "Cocoanut Grove fire", "波士顿椰子林夜总会发生火灾，造成近500人死亡，是当时美国最严重的夜总会火灾；事故推动了全国范围改善紧急出口、自动喷淋与公共场所消防规范。", "Cocoanut Grove nightclub fire"],
+  ["curiosity-lands-mars", "2012-08-06", null, "pasadena", "US", "exploration", 4, "“好奇号”火星车着陆火星", "Curiosity lands on Mars", "美国国家航空航天局“好奇号”火星车在盖尔陨石坑着陆，任务控制与着陆确认设在帕萨迪纳的喷气推进实验室；它开展长期火星地质与宜居环境探测。", "Curiosity (rover)"],
 ];

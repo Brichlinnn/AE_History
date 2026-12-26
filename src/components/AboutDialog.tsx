@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, Database, Keyboard, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Database, ExternalLink, Keyboard, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { AppInfo } from '../types/historyAtlas';
 import { BrandMark } from './BrandMark';
@@ -18,6 +18,7 @@ interface AboutDialogProps {
   appInfo: AppInfo | null;
   stats: AboutStats;
   onClose: () => void;
+  onOpenSource: (url: string) => Promise<boolean>;
 }
 
 const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
@@ -28,7 +29,9 @@ const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
   { keys: ['↑', '↓', 'Enter'], label: '在搜索结果中选择并跳转' },
 ];
 
-export function AboutDialog({ open, appInfo, stats, onClose }: AboutDialogProps): JSX.Element | null {
+const MAGNA_CARTA_URL = 'https://en.wikipedia.org/wiki/Magna_Carta';
+
+export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: AboutDialogProps): JSX.Element | null {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -121,6 +124,31 @@ export function AboutDialog({ open, appInfo, stats, onClose }: AboutDialogProps)
                 : '本安装中的事件均已标记为已核验；仍建议在引用前核对原始来源。'}
             </p>
           </div>
+
+          <section className="about-section about-background-reading" data-testid="background-reading">
+            <h3>
+              <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
+              背景阅读 · 时间轴之外
+            </h3>
+            <p>
+              <strong>《大宪章》（1215）</strong>早于本应用 1600–2025 年的主时间轴，因此不伪装成带日期的地图事件；
+              它作为英国宪政传统的前史放在这里阅读。它与时间轴中的《权利请愿书》（1628）及《1689年权利法案》前后相承。
+            </p>
+            <a
+              className="about-background-link"
+              data-testid="background-magna-carta"
+              href={MAGNA_CARTA_URL}
+              onClick={(event) => {
+                event.preventDefault();
+                void onOpenSource(MAGNA_CARTA_URL);
+              }}
+            >
+              <span>
+                <strong>Magna Carta</strong> · 大宪章（1215）— 公开背景条目
+              </span>
+              <ExternalLink size={15} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+          </section>
 
           <div className="about-columns">
             <section className="about-section">

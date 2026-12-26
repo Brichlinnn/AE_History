@@ -219,6 +219,111 @@
 - `resources/app-update.yml` 与 `release/latest.yml` 为 electron-builder 自动生成的更新元数据；应用代码没有启用自动更新，不产生运行时网络请求（E2E 离线检查通过）。
 - 从未推送过 exe 到 Git 历史；v0.1.0 Release 资产单独上传，源压缩包由 GitHub 自动生成。
 
+## 内容缺口审计（只读）· 2026-12-26
+
+### 范围与变更文件
+- 新增 `docs/CONTENT_AUDIT.md`：内容缺口审计报告与最小修复计划（覆盖矩阵、关键事件、16 个关键地点、数据质量、时间轴、交互、历史地图、A–D 分级）。
+- 更新 `docs/STATUS.md`：本节。
+- **未改 UI、业务代码、数据或已发布验收产物；未重新提交、打 Tag、发布 Release 或推送。** 只读临时统计/探针脚本位于项目外的 `C:\projects\_tooling\`（不进入仓库）。
+
+### 执行的只读检查
+- 解析 `data/events.json`、`places.json`、`key_places.json`、`countries.geojson`、`territories.geojson`，计算时代×国家×类别矩阵、预设窗口、密度、重复/缺失/来源统计与关键词检查。
+- 以 Playwright `_electron` + 隔离临时 profile 只读运行 `release/win-unpacked/AngloAmericanHistoryAtlas.exe`（即 v0.1.0 基线）：初始 1700 窗口、16 个关键地点位置/标签、16 个地点的中英文搜索、英国 7 个地点面板与范围切换、13 个预设、月/日粒度、空状态建议、真实事件标记点击命中/放大后详情字段。
+- 人工核对 20 条固定随机种子抽样事件的日期/地点合理性；代码核对地图、搜索、筛选、详情与时间轴逻辑。未重新执行完整 `npm test`（v0.1.0 验收基线另见 `docs/ACCEPTANCE.md`），只读运行无崩溃或错误屏。
+
+### 审计结果摘要
+- **分级：A 级 0 项；B 级 4 项；C 级 8 项；D 级 4 项。** 无稳定/验收阻断。
+- **矩阵**：343 条事件，UK 144 / US 183 / BOTH 16 / OTHER 0；8×4×10 = 320 格仅 122 格非零。treaty 缺 3 个时代、disaster 缺 3 个时代、exploration 缺 4 个时代；`OTHER` 全部为 0；1991–2025 `war` 仅 1 条（伊拉克）。
+- **最优先 B-01**：默认 1700 首屏唯一事件点 `john-dryden-death` 被 `key-place-cambridge` 按钮遮挡（zoom 2.470；圆内采样仅 9% 命中事件点），直接点击超时，放大到 zoom 4.470 才可打开详情；详情字段本身完整。最小修复：提高 `.event-marker` z-index 并加首屏点击回归。
+- **B 级其余**：事件流没有国家/类别/重要度筛选（B-02）；1600 预设年窗口 0 条、日/月粒度稀疏、日粒度空状态点 1776 仍是空的 1 天窗口（B-03）；“光荣革命/工业革命/美国内战/二战/民权运动/冷战/反恐”等通称标题搜索 0 命中（B-04）。
+- **关键事件**：1707 联合法案、独立宣言、美国宪法、光荣革命、具体的一战/二战/民权事件均有可点击条目；缺失《大宪章》背景、英国 1807 年废除奴隶贸易法、工业革命命名总览；冷战无朝鲜战争/越南战争/柏林墙/苏联解体，2001 后无阿富汗战争等；2025 年有 4 条（全部 seed）。
+- **关键地点**：16/16 在初始视野；16/16 中英文可搜；英国 7 个逐一面板验证，全部 91/4/5/3/3/3/3 条与数据一致，`全部时间/当前窗口` 切换有效。初始低缩放隐藏 8 个标签（含 Manchester、Liverpool、Bristol、Oxford、Cambridge 5 个英国地点；圆点仍可点，悬停/聚焦显示）。
+- **数据质量**：缺 source_url 0；`seed=343, verified=0`；所有 URL 为 en.wikipedia.org 格式；无完全重复事件（343 个不同 date_start）；20 条抽样日期/地点均无明显不合理，5 条为城市中心代表点/单一落点，不能当精确场馆坐标；未发现明显编造，但不等于来源核验。
+- **现代占比**：1991–2025 44 条（12.8%）总体不高；2020–2025 18 条（5.25%，只占 1.4% 时间）密度约为全期 3.7 倍，记为近期偏密而非总体过高。201/426 个年份无事件，最长空档 1708–1720。
+- **历史地图**：仅 177 个现代国家边界；`territories.geojson` 为 0 要素；无历史疆域/领土变化；无英国/美国/跨大西洋视角切换（仅缩放/缩小/重置 3 个控件）。
+
+### 已知问题 / 后续
+- 该轮审计 16 项缺口当时均**只报告、未修复**；逐项最小修复方案、涉及文件和验证方法见 `docs/CONTENT_AUDIT.md` §8。其后同一日期已按用户指示实施 B/C 补强（见下节与 `docs/CONTENT_AUDIT.md` §9）。
+
+## 内容审计补强（B/C 级）· 2026-12-26
+
+### 变更文件
+- 数据源：`scripts/sources/events-uk.mjs`（+18）、`events-us-early.mjs`（+6）、`events-us-modern.mjs`（+2）、`events-shared.mjs`（+4）、`places.mjs`（新增 8 个地点）；由 `node scripts/build-data.mjs` 重新生成 `data/events.json`（373）、`data/places.json`（137）；`data/key_places.json` 仍 16 项。
+- 校验：`scripts/lib/validateData.mjs`（关键地点最低事件数 3→5；每个预设年份至少有 1 条有日期事件）；`scripts/verify-packaged.mjs`（373/137 断言）。
+- 交互/逻辑：`src/lib/filtering.ts`（`filterStreamEvents`、主题别名合并）；新增 `src/lib/topicAliases.ts`；`src/components/EventStream.tsx`（国家/类别/重要度三维筛选、筛选空态、清除）；`src/App.tsx`（`handleJumpToYear` 恢复年粒度并避开 1600 闰年空窗；传递 About 外链回调）；`src/components/Timeline.tsx`（预设 title 文案）；`src/components/AtlasMap.tsx` + `src/styles.css`（英国/美国/跨大西洋视角按钮；事件标记 z-index 4→6；筛选条/About 背景/视角按钮样式）；`src/components/AboutDialog.tsx`（《大宪章》背景阅读与外链）。
+- 测试：`tests/unit/filtering.test.ts`（+2：三维筛选、通称别名）；`tests/unit/data.test.ts`（+2：别名 id 完整性、预设年缺失缺陷；计数与 ≥5 断言）；`tests/unit/dataLoader.test.ts`（373/137）；`tests/e2e/atlas.spec.ts`（数量更新 373/137/London 94/Boston 15，新增 3 个用例：首屏事件点+稀疏年份+筛选；视角+通称+大宪章背景；13 预设有事件）。
+- 文档与截图：`README.md`、`docs/DATA_PROVENANCE.md`、`data/README.md`、`docs/CONTENT_AUDIT.md`（§9 修复后记）、`docs/ACCEPTANCE.md`（§10 内容补强验收）、`docs/STATUS.md`（本节）；重新生成 `docs/screenshots/01`–`07`，新增 `09-stream-filters.png`，08 沿用。
+
+### 执行命令与结果（内容补强后最终构建）
+- `npm run verify:data`：退出码 0——373 事件 / 137 地点 / 16 关键地点 / 177 国界要素；UK 162、US 191、BOTH 19、OTHER 1；seed 373、verified 0；13 个预设年份均有事件。
+- `npm run lint`：退出码 0（0 warning）。
+- `npm test`：退出码 0——Vitest **6 文件 / 38 用例**；Playwright Electron **12 用例**（44.3s，含新增 3 个）。
+- `npm run build`：退出码 0——Vite `3.78s`；JS 1,027.58 kB（gzip 290.71 kB）、CSS 123.02 kB（gzip 21.59 kB）。
+- `npm run dist:win`：退出码 0——electron-builder 26.0.20，产出新安装包与便携版。
+- `npm run verify:packaged`：退出码 0（unpacked：`events=373, places=137, keyPlaces=16, countryFeatures=177, consoleErrors=0, pageErrors=0`）；对 `/S` 重装（退出码 0）后的已安装 exe 运行 `node scripts/verify-packaged.mjs` 同样退出码 0。
+- 便携版烟测：`Atlas data loaded {"events":373,"places":137,"keyPlaces":16}` / `Offline map ready`，窗口「英美历史地图」Responding=true；最终离线交互验证见下方冻结验收。
+- 本轮未修改依赖或版本：`package.json`/`package-lock.json` 保持 0.1.0，沿用此前干净 `npm ci` 环境；未运行 `npm ci`。
+
+### 验收结果摘要
+- **事件/地点**：373 事件、137 地点。关键地点：London 94、Edinburgh 5、Manchester 5、Liverpool 5、Bristol 5、Boston 15、New York 19、Philadelphia 7、Washington D.C. 43、Chicago 5、Los Angeles 7、San Francisco 6、Oxford 5、Cambridge 5、Jamestown 5、Gettysburg 5——**16/16 ≥5**。
+- **覆盖矩阵**：8 时代 × 10 类别 **80/80 全部非零**（修复前有整格空档）；8×4×10 320 格非零从 122 提升至 **136**；空年从 201 降至 **186**。新增 30 条事件全部既有 `source_url`又有`source_status=seed`。
+- **缺失关键事件**：已新增英国 1807《废除奴隶贸易法案》、斯托克顿—达灵顿铁路（工业革命线索）、朝鲜战争、柏林墙、苏联解体（OTHER）、阿富汗战争；《大宪章》以 About 背景卡片（非时间轴事件）呈现。
+- **B 级交互**：B-01 默认 1700 事件点可点击（z-index 6，E2E 通过）；B-02 事件流三维筛选（仅作用事件流）；B-03 日粒度空状态/1600 闰年预设跳转修复，13 预设逐个验证均 ≥1 条可点击；B-04 通称别名搜索。
+- **视角 / 历史疆域**：地图左下新增英国/美国/跨大西洋三视角按钮，E2E 验证中心范围与复位；历史疆域种子本轮未实现，`territories.geojson` 仍为空（按用户允许的“至少视角切换”完成，未伪造边界）。
+- **最新本地 exe（冻结基线，未发布）**：
+  - `release/AngloAmericanHistoryAtlas-Setup.exe`：88,785,275 字节，SHA-256 `37e770a5ec98fc26d68905a7e6737f97433db64465ccd856c95b1657e879382b`
+  - `release/AngloAmericanHistoryAtlas-portable.exe`：88,361,436 字节，SHA-256 `5d67264143ebe0135d6da93c063b276dbcea1d7f0f0f91c48d6d9a7316509007`
+  - `app.asar` 1,181,884 字节，内部 `package.json` 版本 0.1.0；两个 exe 仍为 `NotSigned`。
+
+### 已知问题 / 后续
+- 来源核验仍未完成：全部 373 条 `seed`、`verified=0`；Wikipedia 页面仍不可达，新增 30 条只经通用搜索辅助核对日期，未打开来源文章逐条核验。不要将 seed 当已核验史料。
+- 历史疆域多边形没有补齐（仅三视角）；C-08 部分仍开放。
+- D 级未做：低缩放仍隐藏 8 个次要标签（含 5 个英国关键地点）；地点级代表点/单一落点；同名英文标题与 `active_from/active_to`。
+- 2020–2025 仍 18 条（373 的 4.8%）；1991–2025 47 条（12.6%）；早期仍稀疏，320 格中仅 136 非零（OTHER 仅 1 条）。筛选只影响事件流，不影响地图与地点面板。
+- **未重新发布**：GitHub `v0.1.0` Tag/Release 及两个下载资产仍对应提交 `21dd712` 的 343 事件旧构建；本轮改动尚未推送、重打 Tag 或上传 Release。最新验收详见 `docs/ACCEPTANCE.md` §10–§11。
+
+## 基线冻结验收（最终复验）· 2026-12-26
+
+### 范围与变更
+- 冻结本轮 B/C 补强后的代码与数据；**未继续新增内容**。相对 `21dd712`：32 个已跟踪文件 + 3 个新文件（`docs/CONTENT_AUDIT.md`、`src/lib/topicAliases.ts`、`docs/screenshots/09-stream-filters.png`），共 35 个路径；另有被忽略的 `release/` 重新打包。完整逐文件清单与统计表见 `docs/ACCEPTANCE.md` §11.1–§11.2。
+- 数据统计（上一版 → 冻结）：事件 343 → **373**；UK 144 → **162**、US 183 → **191**、BOTH 16 → **19**、OTHER 0 → **1**；地点 129 → **137**；关键地点仍 16、最低事件数 3 → **5**；seed 343 → **373**、verified **0 → 0**；缺 `source_url` **0 → 0**。8 时代 × 10 类别非零 **80/80**；320 全格非零 122 → **136**；有事件年份 225 → **240**、空年 201 → **186**。
+- 16 个关键地点事件数：London 94、Edinburgh 5、Manchester 5、Liverpool 5、Bristol 5、Boston 15、New York 19、Philadelphia 7、Washington, D.C. 43、Chicago 5、Los Angeles 7、San Francisco 6、Oxford 5、Cambridge 5、Jamestown 5、Gettysburg 5（全部 ≥5）。
+
+### 最终冻结命令（退出码全 0）
+- `npm run verify:data`：0（373/137/16/177；所有关键地点 ≥5；13 个预设年均有事件）。
+- `npm run lint`：0（0 warning）。
+- `npm test`：0——Vitest **38** + Playwright Electron **12**（44.3 s）。
+- `npm run build`：0（Vite 3.78s）。
+- `npm run dist:win`：0，exe 重新生成（见下方哈希）。
+- `npm run verify:packaged`：0（373/137/16/177，0 错误）；`Setup.exe /S` 非管理员静默重装退出码 0；已安装 exe 的 `verify-packaged` 退出码 0。
+- 便携版断网交互验收：0（见下）。
+
+### B 级修复与新增功能逐项结论
+- **B-01 通过**：默认 1700 唯一事件点 `john-dryden-death` 直接点击成功打开详情（不再被 Cambridge 关键地点按钮遮挡）；事件标记 z-index 6。
+- **B-03 通过**：日粒度空状态点 1776 → 年窗口 `1776-01-01..1776-12-30` 5 条；日粒度点 1600 → `1600-12-31..1601-12-30` 1 条 East India Company；全部 13 个预设逐个从日粒度点选均有 ≥1 条并可开详情。
+- **B-04 通过**：光荣革命/美国内战/冷战/反恐/废除奴隶贸易/工业革命等通称均返回对应事件；通称字面不再需要出现在标题中。
+- **B-02 通过**：1776 窗口筛选 UK→1、US→4、US+war→2、再选重要度 5→0（筛选空态），清除恢复 5；过滤仅作用于事件流。
+- 新筛选、三视角切换（英国/美国/跨大西洋）、“全部时间/当前窗口”（London 94 ↔ 1 ↔ 94）均通过；12 个 E2E 包括原 9 个回归。**历史疆域种子仍未补齐**：`territories.geojson` 0 要素，按用户允许的备选完成了三视角切换。
+- 断网便携版：因账户非管理员未禁用系统网卡，改为进程级阻断（失效代理 `127.0.0.1:9`、DNS `MAP * ~NOTFOUND`、禁用后台网络）。便携版实际启动后：初始 1700 窗口/1 条事件/16 关键地点；地图缩放 2.470→3.470；1776 预设窗口正常、播放约 450ms 后暂停并冻结窗口推进；搜索 Boston Tea Party 打开详情并跳转 1773-12-16；London 地点面板 94/1/94；0 console/page error，非本地资源 0，日志无 `[network-guard]`，正常退出无残留。**限制：未做系统级拔网线/禁网卡测试。**
+
+### source_url / verified 真实性
+- 373 条全部有非空 `source_url`、`source_title`、`source_status`；缺 `source_url` 0；格式/主机校验通过；**seed 373、verified 0，无伪 verified**。
+- 新增 30 条全部 seed；通用搜索索引核对标题时发现并修正了两处规范条目标题（`Great_Boston_Fire_of_1760`、`Cocoanut_Grove_nightclub_fire`），重新生成数据并复验。
+- 本机至 Wikipedia/Wikimedia API 仍连接超时，无法完成全部 URL 的 HTTP 200 可达性测试；因此“无不可达 URL”不能在本机最终确认。下一批需在可访问网络环境做 URL/标题/内容核验，再逐条晋级 verified。
+
+### 最终本地 exe（冻结，未推送/未发布）
+- Setup：**88,785,275** 字节，SHA-256 `37e770a5ec98fc26d68905a7e6737f97433db64465ccd856c95b1657e879382b`
+- Portable：**88,361,436** 字节，SHA-256 `5d67264143ebe0135d6da93c063b276dbcea1d7f0f0f91c48d6d9a7316509007`
+- 两 exe `NotSigned`；`release/SHA256SUMS.txt` 已同步为上述两个值。重新打包会改变 NSIS 字节级哈希，以上是冻结时磁盘上的实际产物。
+
+### 遗留问题与下一批建议
+1. 历史疆域多边形仍是空种子：下一批补 2–3 个有 `valid_from/valid_to`、明确为示意/seed 的快照与窗口切换测试。
+2. 来源核验仍是 0 verified：下一批先做 373 条 URL/标题可达性检查，再按重要度逐条核验前 20 条，禁止批量晋级。
+3. 320 格仍有 184 个零格（OTHER 仅 1、BOTH 19、1991–2025 纯 UK/US war=0 等）：下一批补 15–20 条零格/跨大西洋条目；2020–2025 新增保持冻结。
+4. D 级未做：低缩放隐藏 8 个次要标签、地点级代表点/单一落点、Montgomery bus boycott 英文同名、`active_from/active_to` 全 null；大宪章只作为 About 背景。
+5. 1180×760 下筛选条占左栏高度，事件流滚动区约 135px；可选紧凑布局优化。
+6. 本轮只冻结本地基线，未推送；GitHub v0.1.0 Release 仍是 343 事件的旧构建。下一批完成核验/疆域后可升版本、重新发布，并补做真实系统级断网测试。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

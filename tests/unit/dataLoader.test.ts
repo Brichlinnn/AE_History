@@ -25,8 +25,8 @@ describe('preload-only bundled data loader', () => {
     const atlas = await loadBundledAtlasData();
     expect(readData).toHaveBeenCalledTimes(5);
     expect(readData.mock.calls.map((call) => call[0])).toEqual(files);
-    expect(atlas.events).toHaveLength(343);
-    expect(atlas.places).toHaveLength(129);
+    expect(atlas.events).toHaveLength(373);
+    expect(atlas.places).toHaveLength(137);
     expect(atlas.keyPlaces).toHaveLength(16);
     expect(atlas.countries.type).toBe('FeatureCollection');
     expect(atlas.territories.type).toBe('FeatureCollection');

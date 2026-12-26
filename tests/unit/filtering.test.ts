@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_STREAM_FILTERS,
   compareByImportance,
   eventIntersectsWindow,
+  filterStreamEvents,
   getPlaceEventCounts,
   normalizeSearchText,
   searchAtlas,
@@ -78,6 +80,33 @@ describe('current-country stream', () => {
     expect(stream.map((event) => event.importance)).toEqual([5, 5, 4]);
     expect([...stream].sort(compareByImportance).map((event) => event.id)).toEqual(stream.map((event) => event.id));
   });
+
+  it('filters stream events by country, category and importance', () => {
+    const categorizedEvents = events.map((event) =>
+      event.id === 'later' ? { ...event, category: 'war' as const } : event,
+    );
+    expect(filterStreamEvents(events, { ...ALL_STREAM_FILTERS, country: 'OTHER' }).map((event) => event.id)).toEqual([
+      'other-country',
+    ]);
+    expect(
+      filterStreamEvents(categorizedEvents, { ...ALL_STREAM_FILTERS, category: 'war' }).map(
+        (event) => event.id,
+      ),
+    ).toEqual(['later']);
+    expect(
+      filterStreamEvents(events, { ...ALL_STREAM_FILTERS, importance: 5 }).map((event) => event.id),
+    ).toEqual(['range-spanning', 'later', 'other-country']);
+    expect(
+      filterStreamEvents(categorizedEvents, {
+        country: 'US',
+        category: 'war',
+        importance: 5,
+      }).map((event) => event.id),
+    ).toEqual(['later']);
+    expect(
+      filterStreamEvents(categorizedEvents, { country: 'UK', category: 'war', importance: 5 }),
+    ).toEqual([]);
+  });
 });
 
 describe('place year lists', () => {
@@ -138,5 +167,38 @@ describe('search', () => {
     expect(limited.events).toHaveLength(1);
     expect(limited.totalEvents).toBe(2);
     expect(limited.totalPlaces).toBe(1);
+  });
+
+  it('finds concrete events through canonical topic aliases', () => {
+    const topicEvents = [
+      makeEvent({
+        id: 'glorious-revolution',
+        date_start: '1688-11-05',
+        place_id: 'london',
+        importance: 5,
+        title_en: 'William of Orange lands at Brixham',
+        title_zh: '奥兰治亲王威廉在布里克瑟姆登陆',
+      }),
+      makeEvent({
+        id: 'bill-of-rights-1689',
+        date_start: '1689-12-16',
+        place_id: 'london',
+        importance: 5,
+        title_en: 'Bill of Rights 1689',
+        title_zh: '《1689年权利法案》获御准',
+      }),
+      makeEvent({
+        id: 'unrelated',
+        date_start: '1700-01-01',
+        place_id: 'london',
+        title_en: 'Unrelated',
+        title_zh: '无关事件',
+      }),
+    ];
+    const zh = searchAtlas('光荣革命', topicEvents, []);
+    expect(zh.events.map((event) => event.id)).toEqual(['bill-of-rights-1689', 'glorious-revolution']);
+    expect(zh.totalEvents).toBe(2);
+    const en = searchAtlas('Glorious Revolution', topicEvents, []);
+    expect(en.events.map((event) => event.id)).toEqual(['bill-of-rights-1689', 'glorious-revolution']);
   });
 });

@@ -44,6 +44,14 @@ const HOME_BOUNDS: [[number, number], [number, number]] = [
   [-129, 24],
   [4.5, 60],
 ];
+const UK_BOUNDS: [[number, number], [number, number]] = [
+  [-11.5, 49.6],
+  [2.7, 61.0],
+];
+const US_BOUNDS: [[number, number], [number, number]] = [
+  [-125.5, 24.0],
+  [-66.5, 49.5],
+];
 const LOW_ZOOM_THRESHOLD = 4.5;
 const PRIORITY_PLACE_IDS = new Set([
   'london',
@@ -598,6 +606,19 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       essential: true,
     });
   };
+  const focusRegionalView = (bounds: [[number, number], [number, number]]) => {
+    const map = mapRef.current;
+    if (!map) return;
+    fitModeRef.current = false;
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    map.fitBounds(bounds, {
+      padding: 40,
+      duration: reducedMotion ? 0 : 650,
+      essential: true,
+    });
+  };
   const retryMap = () => {
     safeLog('info', 'map', 'User requested a map reload');
     setAttempt((value) => value + 1);
@@ -640,6 +661,35 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         <span className="map-control-divider" aria-hidden="true" />
         <button type="button" data-testid="map-reset-view" aria-label="重置为英美及大西洋视图" title="重置视图" onClick={resetView}>
           <Home size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="map-region-switch" role="group" aria-label="地理视角切换">
+        <button
+          type="button"
+          data-testid="map-view-uk"
+          aria-label="切换到英国视角"
+          title="英国视角"
+          onClick={() => focusRegionalView(UK_BOUNDS)}
+        >
+          英国
+        </button>
+        <button
+          type="button"
+          data-testid="map-view-us"
+          aria-label="切换到美国视角"
+          title="美国视角"
+          onClick={() => focusRegionalView(US_BOUNDS)}
+        >
+          美国
+        </button>
+        <button
+          type="button"
+          data-testid="map-view-atlantic"
+          aria-label="切换到跨大西洋视角"
+          title="跨大西洋视角"
+          onClick={resetView}
+        >
+          跨大西洋
         </button>
       </div>
 

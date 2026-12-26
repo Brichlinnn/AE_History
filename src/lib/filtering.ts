@@ -1,4 +1,5 @@
-import type { HistoryEvent, Place } from '../types/historyAtlas';
+import type { CountryCode, EventCategory, HistoryEvent, Place } from '../types/historyAtlas';
+import { TOPIC_ALIASES } from './topicAliases';
 
 export function eventIntersectsWindow(event: HistoryEvent, windowStart: string, windowEnd: string): boolean {
   const eventEnd = event.date_end ?? event.date_start;
@@ -26,6 +27,27 @@ export function selectStreamEvents(events: HistoryEvent[], windowStart: string, 
   return selectWindowEvents(events, windowStart, windowEnd)
     .filter((event) => event.country !== 'OTHER')
     .sort(compareByImportance);
+}
+
+export interface StreamFilters {
+  country: 'ALL' | CountryCode;
+  category: 'ALL' | EventCategory;
+  importance: 'ALL' | HistoryEvent['importance'];
+}
+
+export const ALL_STREAM_FILTERS: StreamFilters = {
+  country: 'ALL',
+  category: 'ALL',
+  importance: 'ALL',
+};
+
+export function filterStreamEvents(events: HistoryEvent[], filters: StreamFilters): HistoryEvent[] {
+  return events.filter(
+    (event) =>
+      (filters.country === 'ALL' || event.country === filters.country) &&
+      (filters.category === 'ALL' || event.category === filters.category) &&
+      (filters.importance === 'ALL' || event.importance === filters.importance),
+  );
 }
 
 export function selectPlaceEvents(
@@ -89,6 +111,15 @@ export function searchAtlas(
   const placeLimit = limits.places ?? 6;
   const eventLimit = limits.events ?? 8;
 
+  const topicEventIds = new Set<string>();
+  for (const alias of TOPIC_ALIASES) {
+    const matched = alias.phrases.some((phrase) => {
+      const normalized = normalizeSearchText(phrase);
+      return normalized === query || normalized.startsWith(query);
+    });
+    if (matched) for (const eventId of alias.eventIds) topicEventIds.add(eventId);
+  }
+
   const matchedPlaces = places
     .map((place) => ({
       place,
@@ -104,7 +135,8 @@ export function searchAtlas(
   const matchedEvents = events
     .map((event) => ({
       event,
-      score: matchScore([event.title_zh, event.title_en], query),
+      score:
+        matchScore([event.title_zh, event.title_en], query) ?? (topicEventIds.has(event.id) ? 0 : null),
     }))
     .filter((entry): entry is { event: HistoryEvent; score: number } => entry.score !== null)
     .sort((a, b) => {

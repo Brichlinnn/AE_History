@@ -75,8 +75,8 @@ try {
     };
   });
   assert.equal(info.application.packaged, true);
-  assert.equal(info.events, 343);
-  assert.equal(info.places, 129);
+  assert.equal(info.events, 373);
+  assert.equal(info.places, 137);
   assert.equal(info.keyPlaces, 16);
   assert.equal(info.countries, 177);
   assert.deepEqual(consoleErrors, []);

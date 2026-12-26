@@ -16,7 +16,7 @@ import {
   selectWindowEvents,
 } from './lib/filtering';
 import { errorMessage, safeLog } from './lib/telemetry';
-import { presetDateForYear } from './lib/time';
+import { dateToDayIndex, getTimelineWindow, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
 
 type LoadState =
@@ -188,9 +188,30 @@ export default function App(): JSX.Element {
 
   const handleJumpToYear = useCallback(
     (year: number) => {
-      jumpToDate(presetDateForYear(year));
+      setGranularity('year');
+      const yearStart = presetDateForYear(year);
+      const yearWindow = getTimelineWindow(dateToDayIndex(yearStart), 'year');
+      const hasEventInYearWindow = events.some(
+        (event) =>
+          event.date_start <= yearWindow.endDate &&
+          (event.date_end ?? event.date_start) >= yearWindow.startDate,
+      );
+      if (hasEventInYearWindow) {
+        jumpToDate(yearStart);
+        return;
+      }
+      // A leap year's inclusive 365-day window ends on Dec 30. If that would
+      // hide every event in the year (e.g. 1600), land on the year's first
+      // dated event so preset years always lead to something clickable.
+      const firstEventInYear = events
+        .filter((event) => event.date_start.startsWith(`${year}-`))
+        .sort((a, b) => {
+          if (a.date_start !== b.date_start) return a.date_start < b.date_start ? -1 : 1;
+          return b.importance - a.importance;
+        })[0];
+      jumpToDate(firstEventInYear?.date_start ?? yearStart);
     },
-    [jumpToDate],
+    [events, jumpToDate, setGranularity],
   );
 
   const handleClosePanel = useCallback(() => setSelection(null), []);
@@ -423,6 +444,7 @@ export default function App(): JSX.Element {
           latest: stats.latest,
         }}
         onClose={handleCloseAbout}
+        onOpenSource={handleOpenSource}
       />
     </div>
   );

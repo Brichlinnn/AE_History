@@ -98,4 +98,12 @@ export const usEarlyEvents = [
   ["plessy-v-ferguson", "1896-05-18", null, "washington-dc", "US", "rights", 5, "普莱西诉弗格森案判决", "Plessy v. Ferguson", "美国最高法院以“隔离但平等”为由维持路易斯安那州种族隔离铁路法律，为南方吉姆·克劳制度提供宪法依据，直到1954年才被推翻。", "Plessy v. Ferguson"],
   ["spanish-american-war", "1898-04-25", null, "washington-dc", "US", "war", 4, "美国对西班牙宣战", "Spanish–American War", "在“缅因号”战舰爆炸与舆论压力下，美国国会通过对西班牙宣战决议；战争持续数月，美国夺取古巴、波多黎各、关岛与菲律宾。", "Spanish–American War"],
   ["mckinley-assassination", "1901-09-06", null, "buffalo", "US", "politics", 4, "麦金莱总统遇刺", "Assassination of William McKinley", "威廉·麦金莱总统在纽约州布法罗泛美博览会音乐厅与公众握手时被无政府主义者利昂·乔尔戈什枪击，八天后去世；西奥多·罗斯福继任总统。", "Assassination of William McKinley"],
+
+  // ── Content-gap additions (audit 2026-12-26): all remain seed until their source articles are checked. ──
+  ["pocahontas-rolfe-marriage", "1614-04-05", null, "jamestown", "US", "society", 4, "波卡洪塔斯与约翰·罗尔夫结婚", "Pocahontas marries John Rolfe", "波瓦坦酋长之女波卡洪塔斯与英国殖民者约翰·罗尔夫在詹姆斯敦结为夫妻；这段联姻暂时缓和了殖民者与波瓦坦联盟的关系，罗尔夫随后推广烟草种植。", "Pocahontas"],
+  ["great-fire-boston-1760", "1760-03-20", null, "boston", "US", "disaster", 4, "波士顿大火", "Great Boston Fire of 1760", "波士顿康希尔一间住宅起火，火势迅速蔓延并烧毁数百座建筑；这场大火是殖民时期波士顿最严重的火灾之一，推动了当地建筑与消防规章的调整。", "Great Boston Fire of 1760"],
+  ["new-york-manumission-society-founded", "1785-01-25", null, "new-york", "US", "society", 4, "纽约释奴会成立", "New York Manumission Society is founded", "纽约的慈善家与废奴支持者成立纽约释奴会，推动逐步解放被奴役者、保护自由黑人并反对绑架自由黑人；约翰·杰伊成为首任会长。", "New York Manumission Society"],
+  ["richmond-theatre-fire", "1811-12-26", null, "richmond", "US", "disaster", 4, "里士满剧院大火", "Richmond Theatre fire", "里士满剧院在演出结束后发生大火，木制建筑迅速坍塌，造成约72人死亡；这是当时美国最严重的城市灾难之一，也促使多地改进剧院的消防与疏散设计。", "Richmond Theatre fire"],
+  ["gettysburg-cemetery-dedicated", "1863-11-19", null, "gettysburg", "US", "society", 4, "葛底斯堡国家公墓落成", "Gettysburg National Cemetery is dedicated", "安葬联邦军阵亡者的葛底斯堡国家公墓举行落成典礼，林肯总统在仪式上发表简短演说，即后来闻名的《葛底斯堡演说》。", "Gettysburg National Cemetery"],
+  ["gettysburg-military-park-established", "1895-02-11", null, "gettysburg", "US", "culture", 3, "葛底斯堡国家军事公园设立", "Gettysburg National Military Park is established", "美国国会批准设立葛底斯堡国家军事公园，以保护战场遗址与公墓；它后来成为美国最受关注的内战纪念地之一。", "Gettysburg National Military Park"],
 ];

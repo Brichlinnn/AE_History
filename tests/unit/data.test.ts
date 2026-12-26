@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateAtlasData } from '../../scripts/lib/validateData.mjs';
+import { TOPIC_ALIASES } from '../../src/lib/topicAliases';
 
 const root = path.resolve(__dirname, '..', '..');
 function readJson(fileName: string): unknown {
@@ -24,12 +25,13 @@ describe('bundled atlas dataset', () => {
     const result = validateAtlasData(bundle);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.stats.totalEvents).toBe(343);
-    expect(result.stats.totalPlaces).toBe(129);
+    expect(result.stats.totalEvents).toBe(373);
+    expect(result.stats.totalPlaces).toBe(137);
     expect(result.stats.keyPlaces).toBe(16);
-    expect(result.stats.countryCounts.UK).toBe(144);
-    expect(result.stats.countryCounts.US).toBe(183);
-    expect(result.stats.countryCounts.BOTH).toBe(16);
+    expect(result.stats.countryCounts.UK).toBe(162);
+    expect(result.stats.countryCounts.US).toBe(191);
+    expect(result.stats.countryCounts.BOTH).toBe(19);
+    expect(result.stats.countryCounts.OTHER).toBe(1);
     expect(result.stats.countryCounts.UK).toBeGreaterThanOrEqual(80);
     expect(result.stats.countryCounts.US).toBeGreaterThanOrEqual(80);
     expect(result.stats.earliest).toBe('1600-12-31');
@@ -50,12 +52,21 @@ describe('bundled atlas dataset', () => {
       'los-angeles',
       'san-francisco',
     ]) {
-      expect(result.stats.keyPlaceEventCounts[required]).toBeGreaterThanOrEqual(3);
+      expect(result.stats.keyPlaceEventCounts[required]).toBeGreaterThanOrEqual(5);
     }
-    for (const count of Object.values(result.stats.keyPlaceEventCounts) as number[]) expect(count).toBeGreaterThanOrEqual(3);
-    expect(result.stats.seedCount).toBe(343);
+    for (const count of Object.values(result.stats.keyPlaceEventCounts) as number[]) expect(count).toBeGreaterThanOrEqual(5);
+    expect(result.stats.seedCount).toBe(373);
     expect(result.stats.verifiedCount).toBe(0);
     expect(result.stats.countryFeatures).toBe(177);
+  });
+
+  it('keeps every topic alias pointing at a real bundled event', () => {
+    const eventIds = new Set((readJson('events.json') as Array<{ id: string }>).map((event) => event.id));
+    for (const alias of TOPIC_ALIASES) {
+      expect(alias.phrases.length).toBeGreaterThan(0);
+      expect(alias.eventIds.length).toBeGreaterThan(0);
+      for (const id of alias.eventIds) expect(eventIds.has(id), id).toBe(true);
+    }
   });
 
   it('keeps every event tied to a public Wikipedia URL, a known place and matching coordinates', () => {
@@ -96,13 +107,25 @@ describe('bundled atlas dataset', () => {
     expect(result.errors.some((error: string) => error.includes('invalid lat'))).toBe(true);
   });
 
-  it('reports a key place that has fewer than three events', () => {
+  it('reports a key place that has fewer than five events', () => {
     const bundle = loadBundle();
     const result = validateAtlasData({
       ...bundle,
       events: bundle.events.filter((event) => event.place_id !== 'liverpool'),
     });
     expect(result.ok).toBe(false);
-    expect(result.errors.some((error: string) => error.includes('liverpool') && error.includes('at least 3 events'))).toBe(true);
+    expect(result.errors.some((error: string) => error.includes('liverpool') && error.includes('at least 5 events'))).toBe(true);
+  });
+
+  it('reports a preset year with no dated events', () => {
+    const bundle = loadBundle();
+    const result = validateAtlasData({
+      ...bundle,
+      events: (bundle.events as Array<Record<string, unknown>>).filter(
+        (event) => !String(event.date_start).startsWith('1600-'),
+      ),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((error: string) => error.includes('preset year 1600'))).toBe(true);
   });
 });

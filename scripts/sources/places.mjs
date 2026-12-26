@@ -150,4 +150,14 @@ export const places = [
   { id: 'plains-ga', name_zh: '普莱恩斯（佐治亚州）', name_en: 'Plains, Georgia', lat: 32.0330, lon: -84.3930, key_place: false, aliases: ['普莱恩斯', 'Plains, Georgia'] },
   { id: 'palestine-tx', name_zh: '巴勒斯坦（得克萨斯州）', name_en: 'Palestine, Texas', lat: 31.7621, lon: -95.6308, key_place: false, aliases: ['巴勒斯坦', 'Palestine, Texas'] },
   { id: 'ho-chi-minh-city', name_zh: '胡志明市（原西贡）', name_en: 'Ho Chi Minh City (Saigon)', lat: 10.8231, lon: 106.6297, key_place: false, aliases: ['西贡', '胡志明市', 'Saigon', 'Ho Chi Minh City'] },
+
+  // ── Content-gap gazetteer additions (audit 2026-12-26) ───────────────────
+  { id: 'stockton-on-tees', name_zh: '斯托克顿（蒂斯河畔）', name_en: 'Stockton-on-Tees', lat: 54.5705, lon: -1.3284, key_place: false, aliases: ['斯托克顿', 'Stockton-on-Tees', 'Stockton'] },
+  { id: 'seoul', name_zh: '首尔', name_en: 'Seoul', lat: 37.5665, lon: 126.9780, key_place: false, aliases: ['首尔', '서울', 'Seoul'] },
+  { id: 'kabul', name_zh: '喀布尔', name_en: 'Kabul', lat: 34.5553, lon: 69.2075, key_place: false, aliases: ['喀布尔', 'Kabul'] },
+  { id: 'breda', name_zh: '布雷达', name_en: 'Breda', lat: 51.5719, lon: 4.7683, key_place: false, aliases: ['布雷达', 'Breda'] },
+  { id: 'utrecht', name_zh: '乌得勒支', name_en: 'Utrecht', lat: 52.0907, lon: 5.1214, key_place: false, aliases: ['乌得勒支', 'Utrecht'] },
+  { id: 'pretoria', name_zh: '比勒陀利亚', name_en: 'Pretoria', lat: -25.7479, lon: 28.2293, key_place: false, aliases: ['比勒陀利亚', 'Pretoria'] },
+  { id: 'pasadena', name_zh: '帕萨迪纳', name_en: 'Pasadena, California', lat: 34.1478, lon: -118.1445, key_place: false, aliases: ['帕萨迪纳', 'Pasadena'] },
+  { id: 'moscow', name_zh: '莫斯科', name_en: 'Moscow', lat: 55.7558, lon: 37.6173, key_place: false, aliases: ['莫斯科', 'Moscow'] },
 ];

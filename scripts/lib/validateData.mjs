@@ -28,6 +28,7 @@ export const REQUIRED_KEY_PLACE_IDS = [
   'los-angeles',
   'san-francisco',
 ];
+export const PRESET_YEARS = [1600, 1707, 1776, 1801, 1815, 1861, 1865, 1914, 1939, 1945, 1963, 2001, 2025];
 
 export function isValidDateString(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -176,6 +177,9 @@ export function validateAtlasData(bundle) {
   for (const century of ['160', '170', '180', '190', '200']) {
     if (!centuriesCovered.has(century)) addError(`No events in the ${century}0s`);
   }
+  for (const year of PRESET_YEARS) {
+    if (!eventYears.includes(String(year))) addError(`No events for preset year ${year}`);
+  }
 
   const keyIds = new Set();
   for (const entry of keyPlacesSafe) {
@@ -208,7 +212,7 @@ export function validateAtlasData(bundle) {
   if (keyIds.size < 12) addError('At least 12 key places are required');
   for (const id of keyIds) {
     const count = keyPlaceEventCounts[id] ?? 0;
-    if (count < 3) addError(`Key place ${id} must have at least 3 events; found ${count}`);
+    if (count < 5) addError(`Key place ${id} must have at least 5 events; found ${count}`);
   }
 
   if (!countries || countries.type !== 'FeatureCollection' || !Array.isArray(countries.features)) {

@@ -48,8 +48,8 @@ test('boots offline with the 1700 window, full bundled data, 16 key places and n
       };
     });
     expect(bridgeInfo).toEqual({
-      events: 343,
-      places: 129,
+      events: 373,
+      places: 137,
       keyPlaces: 16,
       countries: 177,
       territories: 0,
@@ -102,7 +102,7 @@ test('boots offline with the 1700 window, full bundled data, 16 key places and n
     expect(context.consoleErrors).toEqual([]);
     const log = readMainLog(context);
     expect(log).toContain('Atlas data loaded');
-    expect(log).toContain('"events":343');
+    expect(log).toContain('"events":373');
     expect(log).toContain('Offline map ready');
     expect(log).not.toContain('[network-guard]');
 
@@ -287,21 +287,21 @@ test('searches events and places, switches place scope, and opens details from m
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
-    // Place search: all 91 London events, ascending, current-window filter, and item-to-event navigation.
+    // Place search: all 94 London events, ascending, current-window filter, and item-to-event navigation.
     await search.fill('London');
     await expect(page.locator('[data-testid="search-result-place-london"]')).toBeVisible();
     await page.locator('[data-testid="search-result-place-london"]').click();
     await expect(page.locator('[data-testid="place-title-en"]')).toHaveText('London');
     await expect(page.locator('[data-testid="place-title-zh"]')).toHaveText('伦敦');
     const allItems = page.locator('[data-testid="place-event-item"]');
-    await expect(allItems).toHaveCount(91);
+    await expect(allItems).toHaveCount(94);
     const allDates = await allItems.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-date') ?? ''));
     expect(allDates).toEqual([...allDates].sort());
     await page.locator('[data-testid="place-scope-current"]').click();
     await expect(allItems).toHaveCount(0);
     await expect(page.locator('[data-testid="place-empty"]')).toBeVisible();
     await page.locator('[data-testid="place-scope-all"]').click();
-    await expect(allItems).toHaveCount(91);
+    await expect(allItems).toHaveCount(94);
     await allItems.first().click();
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('East India Company receives its royal charter');
     await page.keyboard.press('Escape');
@@ -312,7 +312,7 @@ test('searches events and places, switches place scope, and opens details from m
     await expect(page.locator('[data-testid="search-result-place-boston"]')).toBeVisible();
     await page.locator('[data-testid="search-result-place-boston"]').click();
     await expect(page.locator('[data-testid="place-title-en"]')).toHaveText('Boston');
-    await expect(allItems).toHaveCount(13);
+    await expect(allItems).toHaveCount(15);
     await page.locator('[data-testid="place-scope-current"]').click();
     const bostonDates = await allItems.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-date') ?? ''));
     expect(bostonDates).toEqual(['1773-12-16', '1774-06-01']);
@@ -384,8 +384,8 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
     const dialog = page.locator('[data-testid="about-dialog"]');
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('关于这座地图');
-    await expect(dialog).toContainText('343');
-    await expect(dialog).toContainText('129');
+    await expect(dialog).toContainText('373');
+    await expect(dialog).toContainText('137');
     await expect(dialog).toContainText('Natural Earth');
     await expect(dialog).toContainText('含演示数据');
     await expect(dialog).toContainText(context.userDataDir);
@@ -449,6 +449,201 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
     });
 
     expect(context.pageErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('keeps the default event marker clickable, repairs sparse presets, and filters the event stream', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    // B-01: the only event dot on the 1700 first screen must not be hidden behind Cambridge.
+    const marker = page.locator('[data-testid="event-marker-john-dryden-death"]');
+    await expect(marker).toBeVisible();
+    await marker.click({ timeout: 3_000 });
+    await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(page.locator('[data-testid="detail-title-zh"]')).toHaveText('约翰·德莱顿逝世');
+    await expect(page.locator('[data-testid="event-detail"]')).toContainText('1700-05-12');
+    await expect(page.locator('[data-testid="event-detail"]')).toContainText('伦敦');
+    await expect(page.locator('[data-testid="source-link"]')).toHaveAttribute(
+      'href',
+      'https://en.wikipedia.org/wiki/John_Dryden',
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+
+    // B-03: a year suggestion from the day-granularity empty state escapes the 1-day window.
+    await page.locator('[data-testid="granularity-day"]').click();
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      '当前窗口：1700-01-01 至 1700-01-01',
+    );
+    await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
+    await page.locator('[data-testid="stream-empty"] .empty-year-button', { hasText: '1776' }).click();
+    await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      '当前窗口：1776-01-01 至 1776-12-30',
+    );
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
+
+    // B-03: the 1600 preset lands on its first dated event instead of an empty leap-year window.
+    await page.locator('[data-testid="granularity-day"]').click();
+    await page.locator('[data-testid="preset-1600"]').click();
+    await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      '当前窗口：1600-12-31 至 1601-12-30',
+    );
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="stream-item"]')).toContainText(
+      'East India Company receives its royal charter',
+    );
+
+    // B-02: filters apply only to the current stream; 1776 has 4 US + 1 UK events.
+    await page.locator('[data-testid="preset-1776"]').click();
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
+    const country = page.locator('[data-testid="stream-filter-country"]');
+    const category = page.locator('[data-testid="stream-filter-category"]');
+    const importance = page.locator('[data-testid="stream-filter-importance"]');
+    await country.selectOption('UK');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="stream-item"]')).toContainText('The Wealth of Nations');
+    await country.selectOption('US');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(4);
+    await category.selectOption('war');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(2);
+    await importance.selectOption('5');
+    await expect(page.locator('[data-testid="stream-filter-empty"]')).toBeVisible();
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(0);
+    await page.locator('[data-testid="stream-filter-clear-empty"]').click();
+    await expect(country).toHaveValue('ALL');
+    await expect(category).toHaveValue('ALL');
+    await expect(importance).toHaveValue('ALL');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('switches regional map views, resolves canonical topics, and opens the Magna Carta background link', async () => {
+  const context = await launchAtlas();
+  const { page, electronApp } = context;
+  try {
+    const stage = page.locator('[data-testid="map-stage"]');
+    const initialCenter = await stage.getAttribute('data-map-center');
+    const initialZoom = Number(await stage.getAttribute('data-map-zoom'));
+    expect(initialCenter).toBeTruthy();
+    expect(initialZoom).toBeLessThan(3);
+
+    await page.locator('[data-testid="map-view-uk"]').click();
+    await expect
+      .poll(async () => {
+        const [lon, lat] = ((await stage.getAttribute('data-map-center')) ?? '').split(',').map(Number);
+        return lon > -15 && lon < 5 && lat > 49 && lat < 61;
+      }, { timeout: 5_000 })
+      .toBe(true);
+    expect(Number(await stage.getAttribute('data-map-zoom'))).toBeGreaterThan(initialZoom);
+
+    await page.locator('[data-testid="map-view-us"]').click();
+    await expect
+      .poll(async () => {
+        const [lon, lat] = ((await stage.getAttribute('data-map-center')) ?? '').split(',').map(Number);
+        return lon > -130 && lon < -60 && lat > 24 && lat < 51;
+      }, { timeout: 5_000 })
+      .toBe(true);
+
+    await page.locator('[data-testid="map-view-atlantic"]').click();
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe(initialCenter);
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 5_000 }).toBeCloseTo(
+      initialZoom,
+      1,
+    );
+
+    // B-04: canonical umbrella terms resolve to concrete events through the topic alias layer.
+    const search = page.locator('[data-testid="search-input"]');
+    await search.fill('光荣革命');
+    await expect(page.locator('[data-testid="search-result-event-glorious-revolution"]')).toBeVisible();
+    await expect(page.locator('[data-testid="search-result-event-bill-of-rights-1689"]')).toBeVisible();
+    await search.fill('美国内战');
+    await expect(page.locator('[data-testid="search-result-event-fort-sumter"]')).toBeVisible();
+    await expect(page.locator('[data-testid="search-result-event-lee-surrenders"]')).toBeVisible();
+    await search.fill('冷战');
+    await expect(page.locator('[data-testid="search-result-event-truman-doctrine"]')).toBeVisible();
+    await expect(page.locator('[data-testid="search-result-event-soviet-union-dissolved"]')).toBeVisible();
+    await search.fill('反恐');
+    await expect(page.locator('[data-testid="search-result-event-us-invasion-afghanistan-2001"]')).toBeVisible();
+    await search.fill('废除奴隶贸易');
+    await expect(page.locator('[data-testid="search-result-event-uk-slave-trade-act-1807"]')).toBeVisible();
+    await search.fill('工业革命');
+    await expect(page.locator('[data-testid="search-result-event-stockton-darlington-railway-opens"]')).toBeVisible();
+    await search.fill('');
+
+    // C-03: the out-of-range Magna Carta background lives in About and opens through the bridge.
+    await electronApp.evaluate(({ shell }) => {
+      const protectedGlobal = globalThis as unknown as {
+        __atlasAuditOriginalOpenExternal?: typeof shell.openExternal;
+        __atlasAuditOpenedUrls?: string[];
+      };
+      protectedGlobal.__atlasAuditOriginalOpenExternal = shell.openExternal;
+      protectedGlobal.__atlasAuditOpenedUrls = [];
+      shell.openExternal = async (url: string) => {
+        protectedGlobal.__atlasAuditOpenedUrls?.push(url);
+        return true;
+      };
+    });
+    await page.locator('[data-testid="about-button"]').click();
+    const dialog = page.locator('[data-testid="about-dialog"]');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('[data-testid="background-reading"]')).toContainText('《大宪章》');
+    const backgroundLink = page.locator('[data-testid="background-magna-carta"]');
+    await expect(backgroundLink).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Magna_Carta');
+    await backgroundLink.click();
+    await expect
+      .poll(() =>
+        electronApp.evaluate(() => {
+          const protectedGlobal = globalThis as unknown as { __atlasAuditOpenedUrls?: string[] };
+          return protectedGlobal.__atlasAuditOpenedUrls ?? [];
+        }),
+      )
+      .toEqual(['https://en.wikipedia.org/wiki/Magna_Carta']);
+    await waitForLog(context, /Opened source in the system browser/);
+    await electronApp.evaluate(({ shell }) => {
+      const protectedGlobal = globalThis as unknown as {
+        __atlasAuditOriginalOpenExternal?: typeof shell.openExternal;
+      };
+      if (protectedGlobal.__atlasAuditOriginalOpenExternal) {
+        shell.openExternal = protectedGlobal.__atlasAuditOriginalOpenExternal;
+      }
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('offers at least one clickable event for every preset year, even from day granularity', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    for (const year of [1600, 1707, 1776, 1801, 1815, 1861, 1865, 1914, 1939, 1945, 1963, 2001, 2025]) {
+      await page.locator('[data-testid="granularity-day"]').click();
+      await page.locator(`[data-testid="preset-${year}"]`).click();
+      await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
+      const items = page.locator('[data-testid="stream-item"]');
+      await expect.poll(() => items.count(), { timeout: 2_000 }).toBeGreaterThan(0);
+      await items.first().click();
+      await expect(page.locator('[data-testid="detail-panel"]')).toBeVisible();
+      await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    }
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
   } finally {
     await closeAtlas(context);
   }

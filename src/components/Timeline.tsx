@@ -176,7 +176,7 @@ export function Timeline({
               data-testid={`preset-${year}`}
               className={`preset-chip ${currentYear === String(year) ? 'is-active' : ''}`}
               aria-pressed={currentYear === String(year)}
-              title={`跳转到 ${year}-01-01 并暂停`}
+              title={`跳转到 ${year} 年并暂停`}
               onClick={() => onJumpToYear(year)}
             >
               {year}
