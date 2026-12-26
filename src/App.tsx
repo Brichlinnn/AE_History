@@ -714,6 +714,7 @@ export default function App(): JSX.Element {
             focusPulse={focusPulse}
             focusPhase={autoFocusPhase}
             mapLayers={mapLayers}
+            keyboardPanEnabled={!aboutOpen}
             seedCount={stats.seedCount}
             displayStartDate={startDate}
             onSelectEvent={handleSelectEvent}

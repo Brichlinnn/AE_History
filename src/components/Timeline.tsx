@@ -238,6 +238,12 @@ export function Timeline({
             <kbd>←</kbd>
             <kbd>→</kbd> 前后一年
           </span>
+          <span data-testid="shortcut-wasd-hint">
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd> 移动地图
+          </span>
           <span>
             <kbd>Esc</kbd> 关闭面板
           </span>

@@ -1,6 +1,6 @@
 # AngloAmericanHistoryAtlas — 阶段状态
 
-> 项目：英美历史地图（`C:\projects\uk-us-history-atlas`）  
+> 项目：英美历史地图（`C:\projects\uk-us-history-atlas`）
 > 最近更新：2026-12-26（Asia/Shanghai）
 
 ## 阶段 0 · 环境盘点与目录准备 — 已完成
@@ -530,6 +530,22 @@
 ### 已知限制
 1. 英国内部区域是示意：Wales–England 用近似 Dee–Severn 线，非精确行政界；内部层 `fill_opacity0` 只画细边/高层级标签，不计入主多边形统计，不替代主权 UK 填充。极宽 zoom1.292 仅17标签（荷兰、葡萄牙等让位），但19主权多边形全渲染；默认1753 zoom2.292显示21标签含荷兰/伊比利亚/北欧。高zoom主标签让位给内部标签/城市不表示政权消失；矩形碰撞/标签位置为近似。
 2. 相机默认更偏欧洲使最西到-123°；完整美国仍由 US view 提供；`UK/US` bounds、自动聚焦 flyTo/fitBounds、地图交互未改。未变更事件/地点数据与其它既有功能限制（未签名exe、未推送/未重打Tag/Release、离线验证进程级等）。docs DATA_GUIDE §12 的 v2 数字/旧缩放说明已由 §13 明确标注取代；ACCEPTANCE §21 为本轮最终哈希/验收。
+
+## 键盘 WASD 平移地图视角 · 2026-12-26
+
+### 实现
+- 新增 `src/lib/mapKeyboardPan.ts` 纯 helper：`wasdKeyFromCode`（只认 `event.code` 的 KeyW/KeyA/KeyS/KeyD）、`isEditableTarget`、`resolveWasdKeyDown`/`resolveWasdKeyUp`、`normalizeWasdVector`、`clampWasdFrameDelta`、`getWasdPanDelta`、`pressedWasdKeysAttribute`。**W=北(dy<0)、S=南、A=西、D=东**；恒定 **600 屏幕 px/秒**，W+D 等斜向归一化；dt 上限100ms；`repeat` 与 Alt/Ctrl/Meta chord 忽略，不处理 `event.key`（CapsLock/Shift/中文输入法状态兼容），未加可选 Shift 加速；Shift+方向仍按600px/s工作。
+- `AtlasMap` 新增 `keyboardPanEnabled`（App传 `!aboutOpen`）和 WASD effect：`wasdPressedRef` Set + 单一 requestAnimationFrame loop；非repeat keydown 添加方向，`map.panBy([dx,dy],{duration:0})` 每帧按实际 dt 积分；从空集合起按新键时 `map.stop()`；松完最后键 cancelAnimationFrame、idle；`data-wasd-pressed` / `data-wasd-loop` / `data-wasd-speed=600` 诊断。输入隔离：`document.activeElement` 是 input/textarea/select/contentEditable 时不 preventDefault、不加入并清空已有；`focusin` 到可编辑也清空；keyup 总移除。cleanup：自动聚焦 `interactionLocked`（flying/flashing）或 aboutOpen 时 effect cleanup 清空Set/cancel rAF/移监听，`interactionLockedRef` 帧内再守门；系统 repeat 在解锁后不会恢复旧按住键（需新 keydown）；window blur、document visibilitychange hidden、地图组件卸载/mapReady false/attempt 重建都清空；`userPaused`/初始暂停/focus off 可正常平移。未改时间轴/自动聚焦/闪烁/暂停锁定/合并/筛选/搜索/详情/图层开关和数据。
+- UI：Timeline footer 新增 `shortcut-wasd-hint`（W A S D 移动地图，1480×940不溢出），About 快捷键表新增 WASD 平移说明并更新 note，README 快捷键表加入 WASD；未重写 UI。
+
+### 验证与产物
+- 单测新增 `tests/unit/mapKeyboardPan.test.ts` 4例（event.code映射+Set、输入/锁定清空、可编辑目标识别、方向/斜向/速度/帧率积分/dt clamp），总计 **13文件/99用例** 通过。Playwright 新增 `tests/e2e/mapKeyboardPan.spec.ts` 2例（14.1s/6.3s）：初始 userPaused 下持续W（无 repeat）移动/松键rAF idle/停止；D/A/S方向、Shift、W+D 像素位移比0.76–1.24；搜索框实际键入 wasd 保留文本且地图不动；筛选select聚焦不动；About打开不动；window blur清空停rAF；按住W触发自动聚焦后飞/闪锁定期清Set/rAF、dwell解锁仍旧W未漂移且repeat忽略、新按D可正常移动。先前 atlas22 + resilience4 全通过。
+- 全量 `_tooling/historymap-v4-release-logs`：lint 0；test 0（Vitest **13/99**，Playwright **28（atlas22+mapKeyboardPan2+resilience4）**，2.8m）；build 0（Vite3.48s；JS1,060.42kB/gzip301.64；CSS133.48kB/gzip23.76）；dist:win 0；typecheck 0；无数据改动（66 features/121,961顶点/242 countries）。
+- 断网CDP：`packaged-history-smoke.mjs` 扩展 WASD，最终安装/portable 均0：startup **2,160 / 4,743ms**；初始1700 21 labels；W180ms 安装版中心45.4309→55.6357（KeyW/running），松开后56.0419（''/idle）；portable 45.4309→55.4309→55.8345；搜索框输入wasd值正确且中心不变；1654 early22、earlyOverlaps0/ukOverlaps0、modern off→on→off、reload全off0labels、errors0/nonlocal0/guard0/packaged true/exited。安装/portable pause/focus smokes最终版仍全通过（无回归）。
+- 最终产物：Setup **89,628,721 bytes**，21:24:48，SHA-256 `b884c40f33b77e4236446ac8a9db2db695b91e7a97795403d42e80bc06d15468`；portable **89,204,982 bytes**，21:24:49，SHA-256 `7738ed6adf6e4d62159482c2fa7313dd0dc07ce41c8336d6bf814521a4f5c928`；安装 exe **210,221,568 bytes**，21:24:44，SHA-256 `769b47d1d1237c24656e016cc2c84b50a0accb3c9b9b5c55d674b6eeeda5a85c`（=win-unpacked）；SHA256SUMS刷新；Setup /S覆盖安装0；verify:packaged unpacked/installed 0（373/137/16/242，errors0）；v0.1.0/NotSigned。截图01/10刷新含footer WASD hint。
+
+### 已知限制
+- 恒定600px/s，无Shift加速、无惯性/缓动；dt clamp100ms（休眠恢复不跳屏，极低帧率<10fps实际速度会低于600）；物理键位按event.code（非字符布局），中文输入法/大小写不影响。输入/可编辑/About/自动聚焦锁定时不生效并清Set/rAF；无blur/visibility而丢失keyup的系统异常可能保留按键，正常失焦/隐藏/卸载/focusin均清理。不新增重绑/速度设置UI；既有快捷键/自动聚焦/播放三态/数据/离线规则无改；未push/未新建Tag/Release、未签名exe等沿用。
 
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例

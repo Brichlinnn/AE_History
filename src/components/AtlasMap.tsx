@@ -25,6 +25,16 @@ import {
 } from '../lib/historicalMap';
 import type { MapLayerState } from '../lib/mapLayerPreferences';
 import {
+  WASD_PAN_SPEED_PX_PER_SECOND,
+  getWasdPanDelta,
+  isEditableTarget,
+  pressedWasdKeysAttribute,
+  resolveWasdKeyDown,
+  resolveWasdKeyUp,
+  wasdKeyFromCode,
+  type WasdKeyCode,
+} from '../lib/mapKeyboardPan';
+import {
   formatYearMonthDay,
 } from '../lib/time';
 import { errorMessage, safeLog } from '../lib/telemetry';
@@ -58,6 +68,7 @@ interface AtlasMapProps {
   focusPulse: MapFocusPulse | null;
   focusPhase: AutoFocusPhase;
   mapLayers: MapLayerState;
+  keyboardPanEnabled?: boolean;
   seedCount: number;
   displayStartDate: string;
   onSelectEvent: (event: HistoryEvent) => void;
@@ -331,6 +342,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     focusPulse,
     focusPhase,
     mapLayers,
+    keyboardPanEnabled = true,
     seedCount,
     displayStartDate,
     onSelectEvent,
@@ -338,10 +350,13 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     onOpenSource,
   } = props;
   const interactionLocked = focusPhase === 'flying' || focusPhase === 'flashing';
+  const interactionLockedRef = useRef(interactionLocked);
+  interactionLockedRef.current = interactionLocked;
 
   const shellRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const wasdPressedRef = useRef<Set<WasdKeyCode>>(new Set());
   const eventMarkersRef = useRef<globalThis.Map<string, EventMarkerEntry>>(new globalThis.Map());
   const placeMarkersRef = useRef<Marker[]>([]);
   const placeElementsRef = useRef<globalThis.Map<string, HTMLButtonElement>>(new globalThis.Map());
@@ -548,6 +563,131 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       if (mapRef.current === map) mapRef.current = null;
     };
   }, [data, attempt]);
+
+  // WASD view panning: a Set of pressed KeyboardEvent.code values drives one
+  // requestAnimationFrame loop with delta-time integration. No key repeats are
+  // needed. Inputs/modals suppress it; automatic-focus camera lock clears and
+  // cancels the loop immediately; blur/hidden/unmount also release everything.
+  useEffect(() => {
+    const map = mapRef.current;
+    const shell = shellRef.current;
+    const pressed = wasdPressedRef.current;
+    if (!mapReady || !map || interactionLocked || !keyboardPanEnabled) {
+      pressed.clear();
+      if (shell) {
+        shell.dataset.wasdPressed = '';
+        shell.dataset.wasdLoop = 'idle';
+      }
+      return;
+    }
+    let frame: number | null = null;
+    let lastTime: number | null = null;
+    if (shell) {
+      shell.dataset.wasdSpeed = String(WASD_PAN_SPEED_PX_PER_SECOND);
+      shell.dataset.wasdLoop = 'idle';
+    }
+
+    const syncShell = () => {
+      if (shell) shell.dataset.wasdPressed = pressedWasdKeysAttribute(pressed);
+    };
+    const stopLoop = () => {
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+      }
+      lastTime = null;
+      if (shell) shell.dataset.wasdLoop = 'idle';
+    };
+    const clearPressed = () => {
+      pressed.clear();
+      stopLoop();
+      syncShell();
+    };
+    const animate = (now: number) => {
+      frame = null;
+      if (pressed.size === 0 || interactionLockedRef.current || !mapRef.current) {
+        lastTime = null;
+        if (shell) shell.dataset.wasdLoop = 'idle';
+        return;
+      }
+      if (lastTime !== null) {
+        const [dx, dy] = getWasdPanDelta(pressed, now - lastTime);
+        if (dx !== 0 || dy !== 0) {
+          try {
+            map.panBy([dx, dy], { duration: 0 });
+          } catch (error) {
+            safeLog('warn', 'map', 'WASD map pan failed', { message: errorMessage(error) });
+            clearPressed();
+            return;
+          }
+        }
+      }
+      lastTime = now;
+      frame = requestAnimationFrame(animate);
+    };
+    const ensureLoop = () => {
+      if (frame !== null) return;
+      lastTime = null;
+      frame = requestAnimationFrame(animate);
+      if (shell) shell.dataset.wasdLoop = 'running';
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !wasdKeyFromCode(event.code)) return;
+      const wasEmpty = pressed.size === 0;
+      const result = resolveWasdKeyDown(pressed, event.code, {
+        locked: interactionLockedRef.current,
+        editable: isEditableTarget(document.activeElement),
+        repeat: event.repeat,
+        modified: event.altKey || event.ctrlKey || event.metaKey,
+      });
+      pressed.clear();
+      for (const key of result.pressed) pressed.add(key);
+      if (!result.handled) {
+        if (pressed.size === 0) stopLoop();
+        syncShell();
+        return;
+      }
+      event.preventDefault();
+      if (wasEmpty && pressed.size > 0) {
+        try {
+          map.stop();
+        } catch {
+          // Disposal race: the next frame checks mapRef and exits.
+        }
+      }
+      if (pressed.size > 0) ensureLoop();
+      syncShell();
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (!wasdKeyFromCode(event.code)) return;
+      const next = resolveWasdKeyUp(pressed, event.code);
+      pressed.clear();
+      for (const key of next) pressed.add(key);
+      if (pressed.size === 0) stopLoop();
+      syncShell();
+    };
+    const handleBlur = () => clearPressed();
+    const handleVisibility = () => {
+      if (document.hidden) clearPressed();
+    };
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isEditableTarget(event.target)) clearPressed();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    document.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('focusin', handleFocusIn);
+    syncShell();
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      document.removeEventListener('focusin', handleFocusIn);
+      clearPressed();
+    };
+  }, [attempt, interactionLocked, keyboardPanEnabled, mapReady]);
 
   // All possible historical labels are local DOM markers: no glyph PBF, font
   // file or online tile is ever requested. Visibility is driven by year, zoom

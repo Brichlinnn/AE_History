@@ -24,6 +24,7 @@ interface AboutDialogProps {
 const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
   { keys: ['Space'], label: '暂停 / 继续时间流动；事件聚焦暂停时转为锁定当前事件，不自动继续' },
   { keys: ['←', '→'], label: '向前或向后跳转一年（自动暂停）' },
+  { keys: ['W', 'A', 'S', 'D'], label: '平移地图视角：北 / 西 / 南 / 东（按住连续移动，松开即停）' },
   { keys: ['Esc'], label: '关闭右侧详情面板；有对话框时先关闭对话框' },
   { keys: ['/'], label: '聚焦顶部搜索框' },
   { keys: ['↑', '↓', 'Enter'], label: '在搜索结果中选择并跳转' },
@@ -187,7 +188,9 @@ export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: Abo
                   </div>
                 ))}
               </dl>
-              <p className="shortcut-note">在搜索框内输入时，空格与方向键保留给文本编辑和结果选择。</p>
+              <p className="shortcut-note">
+                在搜索框、筛选下拉或可编辑区域输入时，空格、方向键与 WASD 保留给控件本身；自动聚焦接管相机期间 WASD 暂停。
+              </p>
             </section>
           </div>
 

@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§21**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与重打包，§17 为强调标记定位与重合渲染 bug 修复，§18 为自动聚焦系统暂停与用户暂停冲突修复，§19 为历史疆域/动态周边标注/关键地点年代过滤初版与重打包，§20 为历史地图几何/底图配色/标签/标记系统重构与重打包，§21 为取消多边形 zoom 隐藏、1845 连续覆盖、英国内部层级与提示降噪修复/最终重打包，**取代 §19/§20 的旧哈希与旧缩放策略**；**最新 exe、安装目录状态以 §21 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§22**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与重打包，§17 为强调标记定位与重合渲染 bug 修复，§18 为自动聚焦系统暂停与用户暂停冲突修复，§19 为历史疆域/动态周边标注/关键地点年代过滤初版与重打包，§20 为历史地图几何/底图配色/标签/标记系统重构与重打包，§21 为取消多边形 zoom 隐藏、1845 连续覆盖、英国内部层级与提示降噪修复/重打包，§22 为键盘 WASD 平移地图视角及最终重打包，**取代 §19/§20/§21 的旧哈希**；**最新 exe、安装目录状态以 §22 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -827,3 +827,36 @@ key place coverage: 16 key places; min events=5
 - 内部UK区域的 Wales–England 为近似 Dee–Severn 线（真实50m海岸，但陆界/爱尔兰内部边界为示意）；`layer_role:"internal"` 不计入主多边形统计，不提供额外不透明填充；它们不保证是精确历史省界/国界。1845年爱尔兰全岛属于UK，1922+ 用 Northern Ireland 替换 Ireland；该示意与历史现实仍是 seed。
 - 极宽总览 zoom1.292 为有限像素将 city markers/labels 折叠且部分挤压的荷兰/葡萄牙标签让位，但所有19主权 fill/outline 仍渲染，不是把区域删掉；默认 zoom2.292 1753 显示完整21标签含荷兰等。主权标签 >5.0、内部标签5.05–10.5 是标签密度层级；关闭 labels 才全无标签；高 zoom 国家标签退出不表示政权消失。1753默认相机最西-123°，美国全境仍由 US view 保留；自动聚焦/同日 fitBounds 等原有相机逻辑未改。
 - 空 territories 的低干扰说明只在左栏图例可见（图例折叠时需展开，图例可滚动）；正常1600–2025数据不触发，不得再出现顶部遮挡浮层。未改 events/places/key_places 数据语义；未重写UI；未新增运行时网络/瓦片/字体/glyph/API或依赖。未创建Tag/Release/未push；未签名exe与进程级离线验证等既有局限沿用。
+
+## 22. 键盘 WASD 平移地图视角（2026-12-26）
+
+### 22.1 行为与实现
+
+- **映射**：仅用 `KeyboardEvent.code` 判断 `KeyW/KeyA/KeyS/KeyD`（辅助函数 `wasdKeyFromCode`）；W 屏幕向上（北，`dy<0`）、S 向下（南）、A 向左（西）、D 向右（东）。不看 `event.key`，所以 CapsLock、Shift、中文输入法图例/组合状态不会改变物理键映射。测试 Shift+W 也正常；未额外实现 Shift 加速（规格可选），Shift 下速度仍600px/s。Ctrl/Alt/Meta 组合键不处理、不 preventDefault（保留浏览器/应用组合键）。
+- **纯 helper** `src/lib/mapKeyboardPan.ts`：`WASD_KEY_CODES`、`WASD_PAN_SPEED_PX_PER_SECOND=600`、`WASD_MAX_FRAME_DELTA_MS=100`；`wasdKeyFromCode`、`isEditableTarget`、`resolveWasdKeyDown`（返回新 `pressed` Set + handled）、`resolveWasdKeyUp`、`normalizeWasdVector`、`clampWasdFrameDelta`、`getWasdPanDelta`、`pressedWasdKeysAttribute`。可直接 Node 单测。
+- **持续平移**：`AtlasMap` 的 `wasdPressedRef` Set + 一个 rAF loop。只对首次非 repeat keydown 添加键（`event.repeat` 一律忽略）；同一时间最多一个 rAF；每帧 `dt=now-lastTime`（上限100ms，避免挂起恢复跳变），`getWasdPanDelta` 按 **600 屏幕像素/秒 × dt/1000** 积分并通过 `map.panBy([dx,dy], { duration:0 })` 更新。W+D 等斜向把方向向量归一化，合成位移幅度仍为600px/s；相反键 W+S/A+D 相互抵消归零。按任意新方向时若此前无按键，先 `map.stop()` 结束残留 flyTo/惯性。松开最后一个键、失焦、隐藏、锁定等都会 `cancelAnimationFrame` 并将 `data-wasd-loop` 置 idle，无按键时不调度 rAF。
+- **rAF/UI 状态诊断**：`map-stage` 新增 `data-wasd-pressed`（规范顺序 `KeyW,KeyA,KeyS,KeyD` 子集，空为 ""）、`data-wasd-loop`（`running`/`idle`）、`data-wasd-speed="600"`；它们只用于测试/可访问诊断，不改变界面布局。
+- **输入隔离**：`isEditableTarget(document.activeElement)` 识别 `INPUT`、`TEXTAREA`、`SELECT`、带 `contenteditable` 非 false 的元素、`isContentEditable` 及 `closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')`。在搜索框、筛选下拉（实际 `select`）或任何 contentEditable 输入时，keydown 返回 handled=false：**不 preventDefault，不加入 Set，并清空已有按键/rAF**；keyup 则无论焦点在哪都从 Set 移除，避免松键丢失。另有 `focusin` 可编辑目标时立即清除平移，防止按住地图键后点入输入框漂移。
+- **自动聚焦协调**：`interactionLocked = focusPhase==='flying' || focusPhase==='flashing'` 为已有强制接管状态。WASD effect 依赖 `interactionLocked`/`keyboardPanEnabled`：一旦锁定，effect cleanup 清空 Set、取消 rAF、移除/重绑键盘监听，并以 `interactionLockedRef` 在帧内再守门；不调用 map.stop 阻止正在开始的 flyTo/fitBounds。锁定后的系统 key-repeat 因 `event.repeat` 被忽略，解锁后不会因旧按键恢复漂移；必须松开后新的 keydown（或新按键）才重新平移。`userPaused`、初始暂停、关闭自动聚焦（focusPhase idle）时 `interactionLocked=false`，WASD 正常工作；About 打开时 App 传 `keyboardPanEnabled={!aboutOpen}`，同样清空并禁用。
+- **状态清理**：window `blur`、`document.visibilitychange` 且 `document.hidden`、`focusin` 到可编辑目标、地图组件卸载、`mapReady=false`/数据重载/效果重建的 cleanup 都执行 clearPressed（清 Set、cancel rAF、清 `data-wasd-pressed`、置 idle）；MapLibre map.remove 生命周期也在 effect cleanup 后无残留监听/rAF。
+- **UI 提示**：底部 Timeline `.shortcut-hints` 新增 `data-testid="shortcut-wasd-hint"`：`W A S D 移动地图`（1480×940 实测不溢出）；AboutDialog 快捷键列表新增 `W A S D` “平移地图视角：北 / 西 / 南 / 东（按住连续移动，松开即停）”，note 改为“在搜索框、筛选下拉或可编辑区域输入时，空格、方向键与 WASD 保留给控件本身；自动聚焦接管相机期间 WASD 暂停。”；README 键盘快捷键表也加入 WASD。不改多余 UI 结构或样式布局。
+- **未改**：时间轴/自动聚焦/闪烁/相机锁 fitBounds/播放三态/暂停锁定/15km marker 合并/同日聚合/筛选/搜索/详情/图层开关/数据与离线加载逻辑。只新增 mapKeyboardPan helper、AtlasMap effect/props 接线、App `keyboardPanEnabled`、两处快捷键提示、测试与文档。
+
+### 22.2 单测与 Playwright/断网冒烟
+
+- **Vitest**：新增 `tests/unit/mapKeyboardPan.test.ts` **4 用例**：① event.code 映射 + pressed Set 增删/canonical attr；② repeat/修饰键忽略 + locked/editable 清空且 handled=false；③ INPUT/TEXTAREA/SELECT/contentEditable/嵌套 closest 的识别；④ 四向/斜向归一化、W+S/A+D 抵消、600px/s 与 700 参数映射、16ms+24ms 与40ms积分一致、dt clamp100ms/NaN/负值/空键零位移。总计 **13 文件 / 99 用例全过**。
+- **Playwright** 新增 `tests/e2e/mapKeyboardPan.spec.ts` **2 用例（14.1s / 6.3s）**：
+  1. `WASD pans by event.code continuously, stops on keyup, normalizes diagonals and yields to editable inputs`：初始 `data-playback-mode=userPaused`（证明手动暂停下可用）；footer/About 提示含 WASD；About 打开按 W 地图不动；单次 keydown W（无系统重复）持续移动并中途采样递增，松开后 `data-wasd-pressed=''`、`data-wasd-loop='idle'`、后续中心稳定；D/A/S 方向符号及正交轴；Shift 下仍移动；W 与 W+D 320ms 屏幕像素位移比在0.76–1.24（不出现√2加速）；搜索框实际键入 `wasd` 值正确且地图中心不变；筛选 `select` 聚焦按 W 地图不动；按住 W 后派发 `window blur` 清空 Set、rAF idle、松键后不继续漂移。
+  2. `WASD stops and clears when auto-focus takes the camera, then works again once unlocked`：先真实按住 W 平移，再按 Space 启动自动播放并在同一按住状态触发 John Dryden 自动聚焦；`data-auto-focus-phase=flying` + `interactionLocked=true` 时 `data-wasd-pressed=''`、`data-wasd-loop='idle'`；到达 London center -0.1278,51.5074 / zoom7，dwell 解锁后物理 W 仍按住但地图不漂移；派发 `repeat:true` keydown 也不恢复平移；松开旧 W 后新按 D 能正常东移。原 atlas 22 与 resilience 4 全过。
+- **全量结果**（`_tooling/historymap-v4-release-logs`）：`npm run lint` **0**；`npm test` **0** — Vitest **13文件/99用例**、Playwright **28用例（atlas22 + mapKeyboardPan2 + resilience4）全过，2.8m**；`npm run build` **0**（Vite **3.48s**；JS **1,060.42 kB/gzip301.64**，CSS **133.48 kB/gzip23.76**，HTML0.78）；`npm run dist:win` **0**。typecheck 0。无历史数据改动（仍66 features/121,961顶点/242 countries，verify:data仍通过）。
+- **离线打包 CDP 冒烟**（`_tooling/packaged-history-smoke.mjs` 已扩展 WASD）：最终已安装/portable 均 exit0：启动 **2,160 / 4,743ms**；初始 1700 21 labels；`wasdBefore=-47.5000,45.4309`，安装版按住 W180ms `held=-47.5000,55.6357 / KeyW / running`，松开后 `after=-47.5000,56.0419 / '' / idle`；portable 同类（45.4309→55.4309→55.8345）；搜索框输入 `wasd` 值正确且中心不变；随后1654 early22 labels、earlyOverlaps0/ukOverlaps0、现代参考 off→on→off、reload三开关off0labels、errors0/nonlocal0/network-guard0、packaged:true、child exited。`packaged-pause-smoke` 与 `packaged-focus-smoke` 也已对最终安装/portable 通过（自动恢复/冻结/再继续/快速双事件/三态/关闭开关无回归；初始 keyPlaceCount11）。
+
+### 22.3 最终产物
+
+- Setup **89,628,721 bytes（85.48 MiB）**，2026-12-26 21:24:48，SHA-256 `b884c40f33b77e4236446ac8a9db2db695b91e7a97795403d42e80bc06d15468`；portable **89,204,982 bytes（85.07 MiB）**，21:24:49，SHA-256 `7738ed6adf6e4d62159482c2fa7313dd0dc07ce41c8336d6bf814521a4f5c928`；安装 exe **210,221,568 bytes**，21:24:44，SHA-256 `769b47d1d1237c24656e016cc2c84b50a0accb3c9b9b5c55d674b6eeeda5a85c`（= win-unpacked exe）。`release/SHA256SUMS.txt` 已刷新；Setup `/S` 覆盖安装退出码0；`npm run verify:packaged` unpacked/已安装均0（373/137/16/242，errors0）；版本0.1.0、NotSigned。
+
+### 22.4 已知限制
+
+- 平移速度固定 **600 屏幕像素/秒**，不实现可选 Shift 加速；`dt` 上限100ms：若标签页/进程 suspend 后恢复最大只补一帧100ms距离，避免跳屏（极低帧率<10fps 时实际速度会低于600）；无惯性/缓动，松键立即硬停；这符合“平滑持续、松键即停”的确定性相机控制。仅屏幕轴北/西/南/东；地图本身 `dragRotate:false`，无旋转航向问题。
+- 使用 `event.code` 的物理 W/A/S/D 位置，按规格而非字符 layout；中文输入法/大小写状态不影响。输入隔离检查 `document.activeElement` 及 contentEditable 祖先/自身；若应用焦点在可编辑控件内，WASD 完全不抢占字符输入；在 About 模态打开时同样禁用。若系统在无 blur/visibility 的情况下丢失 keyup 可能保留按下状态，但正常窗口失焦、隐藏、卸载与焦点进输入框都有清理；鼠标拖拽、MapLibre 原生键盘缩放/方向键仍按原配置禁用/保留。
+- 不新增可设置速度/键位重绑 UI；不改变任何既有快捷键（Space、←/→、Esc、/、↑/↓/Enter）或自动聚焦/播放三态/数据/离线安全规则；未新建 Tag/Release、未 push；未签名 exe 等既有约束沿用。
