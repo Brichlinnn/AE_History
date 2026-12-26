@@ -31,6 +31,13 @@ import {
   transitionPlaybackMode,
   type PlaybackMode,
 } from './lib/playbackState';
+import {
+  loadMapLayerState,
+  saveMapLayerState,
+  toggleMapLayer,
+  type MapLayerKey,
+  type MapLayerState,
+} from './lib/mapLayerPreferences';
 import { errorMessage, safeLog } from './lib/telemetry';
 import { MAX_DAY_INDEX, dateToDayIndex, getTimelineWindow, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
@@ -61,6 +68,7 @@ export default function App(): JSX.Element {
   const [placeScope, setPlaceScope] = useState<PlaceScope>('all');
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [eventFocusEnabled, setEventFocusEnabled] = useState(EVENT_FOCUS_DEFAULT_ENABLED);
+  const [mapLayers, setMapLayers] = useState<MapLayerState>(() => loadMapLayerState());
   const [focusPulse, setFocusPulse] = useState<MapFocusPulse | null>(null);
   const [autoFocusPhase, setAutoFocusPhase] = useState<AutoFocusPhase>('idle');
   const [lastFocusedEventId, setLastFocusedEventId] = useState<string | null>(null);
@@ -200,6 +208,14 @@ export default function App(): JSX.Element {
       ...(durationMs === undefined ? {} : { durationMs }),
     });
     return nonce;
+  }, []);
+
+  useEffect(() => {
+    saveMapLayerState(mapLayers);
+  }, [mapLayers]);
+
+  const handleToggleMapLayer = useCallback((key: MapLayerKey) => {
+    setMapLayers((current) => toggleMapLayer(current, key));
   }, []);
 
   const clearAutoFocusTimer = useCallback(() => {
@@ -674,6 +690,8 @@ export default function App(): JSX.Element {
           selectedEventId={selectedEvent?.id ?? null}
           onSelectEvent={handleSelectEvent}
           onJumpToYear={handleJumpToYear}
+          mapLayers={mapLayers}
+          onToggleMapLayer={handleToggleMapLayer}
         />
         <section className="stage-area" aria-label="地图与详情">
           <AtlasMap
@@ -684,10 +702,12 @@ export default function App(): JSX.Element {
             focusTarget={focusTarget}
             focusPulse={focusPulse}
             focusPhase={autoFocusPhase}
+            mapLayers={mapLayers}
             seedCount={stats.seedCount}
             displayStartDate={startDate}
             onSelectEvent={handleSelectEvent}
             onSelectPlace={handleSelectPlace}
+            onOpenSource={handleOpenSource}
           />
           {hasPanel && (
             <DetailPanel

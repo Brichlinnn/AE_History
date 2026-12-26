@@ -14,6 +14,17 @@ import {
   type EventMarkerTarget,
 } from '../lib/mapMarkers';
 import {
+  getAllMapLabels,
+  getHistoricalPlaceDisplayName,
+  getSnapshotYear,
+  isPlaceVisibleInYear,
+  selectActiveTerritories,
+  selectMapLabels,
+  type MapLabel,
+  type TerritoryCollection,
+} from '../lib/historicalMap';
+import type { MapLayerState } from '../lib/mapLayerPreferences';
+import {
   formatYearMonthDay,
 } from '../lib/time';
 import { errorMessage, safeLog } from '../lib/telemetry';
@@ -46,10 +57,12 @@ interface AtlasMapProps {
   focusTarget: MapFocusTarget | null;
   focusPulse: MapFocusPulse | null;
   focusPhase: AutoFocusPhase;
+  mapLayers: MapLayerState;
   seedCount: number;
   displayStartDate: string;
   onSelectEvent: (event: HistoryEvent) => void;
   onSelectPlace: (place: Place) => void;
+  onOpenSource: (url: string) => Promise<boolean>;
 }
 
 interface EventMarkerEntry {
@@ -100,18 +113,6 @@ const LABEL_POSITIONS: Record<string, 'top' | 'bottom' | 'left' | 'right'> = {
   jamestown: 'bottom',
   gettysburg: 'left',
 };
-const GEO_LABELS: Array<{
-  id: string;
-  text: string;
-  lngLat: [number, number];
-  kind: 'country' | 'ocean';
-}> = [
-  { id: 'united-states', text: 'UNITED STATES', lngLat: [-100, 39.5], kind: 'country' },
-  { id: 'canada', text: 'CANADA', lngLat: [-103, 56.5], kind: 'country' },
-  { id: 'united-kingdom', text: 'UNITED KINGDOM', lngLat: [-19, 52.0], kind: 'country' },
-  { id: 'atlantic', text: 'NORTH ATLANTIC OCEAN', lngLat: [-38, 34.5], kind: 'ocean' },
-];
-
 function buildGraticule(): FeatureCollection<Geometry, GeoJsonProperties> {
   const features: Array<{ type: 'Feature'; properties: Record<string, never>; geometry: LineString }> = [];
   for (let lon = -180; lon <= 180; lon += 15) {
@@ -170,69 +171,42 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         },
       },
       {
+        id: 'countries-fill',
+        type: 'fill',
+        source: 'countries',
+        paint: {
+          'fill-color': '#557078',
+          'fill-opacity': 0.08,
+        },
+      },
+      {
+        id: 'countries-outline',
+        type: 'line',
+        source: 'countries',
+        paint: {
+          'line-color': '#b4c3bb',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 6, 0.85],
+          'line-opacity': 0.22,
+        },
+      },
+      {
         id: 'territories-fill',
         type: 'fill',
         source: 'territories',
-        paint: { 'fill-color': '#c89558', 'fill-opacity': 0.1 },
+        paint: {
+          'fill-color': ['get', 'fill_color'],
+          'fill-opacity': ['get', 'fill_opacity'],
+        },
       },
       {
         id: 'territories-outline',
         type: 'line',
         source: 'territories',
-        paint: { 'line-color': '#e7b574', 'line-opacity': 0.45, 'line-width': 0.8 },
-      },
-      {
-        id: 'countries-fill',
-        type: 'fill',
-        source: 'countries',
         paint: {
-          'fill-color': [
-            'case',
-            ['in', ['get', 'ADM0_A3'], ['literal', ['USA', 'GBR']]],
-            '#e7d3ad',
-            ['in', ['get', 'ADM0_A3'], ['literal', ['CAN', 'IRL', 'FRA', 'ESP', 'PRT', 'BEL', 'NLD', 'DEU', 'NOR', 'ISL', 'GRL']]],
-            '#5f7c84',
-            '#465f69',
-          ],
-          'fill-opacity': [
-            'case',
-            ['in', ['get', 'ADM0_A3'], ['literal', ['USA', 'GBR']]],
-            0.98,
-            0.86,
-          ],
-        },
-      },
-      {
-        id: 'country-glow',
-        type: 'line',
-        source: 'countries',
-        filter: ['in', ['get', 'ADM0_A3'], ['literal', ['USA', 'GBR']]],
-        paint: {
-          'line-color': '#f3d192',
-          'line-width': 6,
-          'line-blur': 5,
-          'line-opacity': 0.24,
-        },
-      },
-      {
-        id: 'country-outline',
-        type: 'line',
-        source: 'countries',
-        paint: {
-          'line-color': '#163846',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.75, 6, 1.35],
-          'line-opacity': 0.9,
-        },
-      },
-      {
-        id: 'focus-outline',
-        type: 'line',
-        source: 'countries',
-        filter: ['in', ['get', 'ADM0_A3'], ['literal', ['USA', 'GBR']]],
-        paint: {
-          'line-color': '#fbf0d6',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.35, 6, 2],
-          'line-opacity': 0.95,
+          'line-color': ['get', 'stroke_color'],
+          'line-opacity': 0.46,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 0.45, 4, 0.85, 8, 1.35],
+          'line-dasharray': [3, 1.8],
         },
       },
     ],
@@ -333,10 +307,12 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     focusTarget,
     focusPulse,
     focusPhase,
+    mapLayers,
     seedCount,
     displayStartDate,
     onSelectEvent,
     onSelectPlace,
+    onOpenSource,
   } = props;
   const interactionLocked = focusPhase === 'flying' || focusPhase === 'flashing';
 
@@ -346,12 +322,17 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const eventMarkersRef = useRef<globalThis.Map<string, EventMarkerEntry>>(new globalThis.Map());
   const placeMarkersRef = useRef<Marker[]>([]);
   const placeElementsRef = useRef<globalThis.Map<string, HTMLButtonElement>>(new globalThis.Map());
-  const geoLabelMarkersRef = useRef<Marker[]>([]);
+  const mapLabelEntriesRef = useRef<
+    globalThis.Map<string, { marker: Marker; element: HTMLDivElement; label: MapLabel }>
+  >(new globalThis.Map());
   const fitModeRef = useRef(true);
   const onSelectEventRef = useRef(onSelectEvent);
   const onSelectPlaceRef = useRef(onSelectPlace);
   const [mapReady, setMapReady] = useState(false);
   const [lowZoom, setLowZoom] = useState(true);
+  const [mapZoomValue, setMapZoomValue] = useState(HOME_ZOOM);
+  const [mapViewEpoch, setMapViewEpoch] = useState(0);
+  const [selectedTerritoryId, setSelectedTerritoryId] = useState<string | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -365,9 +346,24 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       .filter((place): place is Place => Boolean(place));
   }, [data.keyPlaces, data.places]);
   const selectedPlaceIdValue = selectedPlaceId;
+  const snapshotYear = getSnapshotYear(displayStartDate);
+  const visibleKeyPlaces = useMemo(
+    () => keyPlaces.filter((place) => isPlaceVisibleInYear(place, snapshotYear)),
+    [keyPlaces, snapshotYear],
+  );
+  const visibleKeyPlaceIds = useMemo(
+    () => new Set(visibleKeyPlaces.map((place) => place.id)),
+    [visibleKeyPlaces],
+  );
+  const territoryCollection = data.territories as unknown as TerritoryCollection;
+  const activeTerritories = useMemo(
+    () => selectActiveTerritories(territoryCollection, snapshotYear, mapZoomValue),
+    [territoryCollection, snapshotYear, mapZoomValue],
+  );
+  const allMapLabels = useMemo(() => getAllMapLabels(territoryCollection), [territoryCollection]);
   const markerModel = useMemo(
-    () => buildWindowMarkerModel(windowEvents, data.places),
-    [windowEvents, data.places],
+    () => buildWindowMarkerModel(windowEvents, data.places, { activeKeyPlaceIds: visibleKeyPlaceIds }),
+    [windowEvents, data.places, visibleKeyPlaceIds],
   );
   const selectedEventTarget = selectedEventId ? markerModel.eventTargets[selectedEventId] ?? null : null;
   const selectedKeyPlaceId =
@@ -382,6 +378,17 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const selectedEventMarkerIdRef = useRef<string | null>(selectedEventMarkerId);
   selectedEventMarkerIdRef.current = selectedEventMarkerId;
   const windowSignature = windowEvents.map((event) => event.id).join('|');
+  const selectedTerritory = selectedTerritoryId
+    ? activeTerritories.find((feature) => feature.properties.id === selectedTerritoryId) ?? null
+    : null;
+
+  useEffect(() => {
+    if (selectedEventId || selectedPlaceId) setSelectedTerritoryId(null);
+  }, [selectedEventId, selectedPlaceId]);
+
+  useEffect(() => {
+    if (selectedTerritoryId && !selectedTerritory) setSelectedTerritoryId(null);
+  }, [selectedTerritoryId, selectedTerritory]);
 
   // Map lifecycle: everything in the style is local GeoJSON, never a remote tile.
   useEffect(() => {
@@ -440,14 +447,26 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     };
     container.addEventListener('wheel', markUserZoom, { passive: true });
     const publishView = () => {
+      if (cancelled) return;
       const center = map.getCenter();
       shellRef.current?.setAttribute(
         'data-map-center',
         `${center.lng.toFixed(4)},${center.lat.toFixed(4)}`,
       );
       shellRef.current?.setAttribute('data-map-zoom', map.getZoom().toFixed(3));
+      setMapZoomValue(Number(map.getZoom().toFixed(2)));
+      setMapViewEpoch((value) => value + 1);
     };
     map.on('moveend', publishView);
+    map.on('click', (event) => {
+      try {
+        const features = map.queryRenderedFeatures(event.point, { layers: ['territories-fill'] });
+        const territoryId = features[0]?.properties?.id;
+        setSelectedTerritoryId(typeof territoryId === 'string' ? territoryId : null);
+      } catch {
+        // A click during style/teardown must not break camera or marker state.
+      }
+    });
     map.on('load', () => {
       if (cancelled) return;
       map.resize();
@@ -465,6 +484,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       if (fitModeRef.current) {
         map.fitBounds(HOME_BOUNDS, { padding: 40, duration: 0 });
       }
+      setMapZoomValue(Number(map.getZoom().toFixed(2)));
+      setMapViewEpoch((value) => value + 1);
     });
     resizeObserver.observe(container);
 
@@ -488,14 +509,14 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         }
       }
       placeMarkersRef.current = [];
-      for (const marker of geoLabelMarkersRef.current) {
+      for (const { marker } of mapLabelEntriesRef.current.values()) {
         try {
           marker.remove();
         } catch {
           // The map itself is about to be disposed.
         }
       }
-      geoLabelMarkersRef.current = [];
+      mapLabelEntriesRef.current.clear();
       try {
         map.remove();
       } catch {
@@ -505,37 +526,59 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     };
   }, [data, attempt]);
 
-  // Permanent geo labels rendered as DOM markers, avoiding any glyph/tile download.
+  // All possible historical labels are local DOM markers: no glyph PBF, font
+  // file or online tile is ever requested. Visibility is driven by year, zoom
+  // and a lightweight collision pass below.
   useEffect(() => {
     if (!mapReady) return;
     const map = mapRef.current;
     if (!map) return;
-    const markers: Marker[] = [];
-    for (const label of GEO_LABELS) {
+    const entries = new globalThis.Map<string, { marker: Marker; element: HTMLDivElement; label: MapLabel }>();
+    for (const label of allMapLabels) {
       const element = document.createElement('div');
-      element.className = `geo-label geo-label-${label.kind}`;
-      element.dataset.geoLabel = label.id;
-      element.textContent = label.text;
+      element.className = `map-label map-label-${label.kind}`;
+      element.dataset.testid = `map-label-${label.id}`;
+      element.dataset.mapLabel = label.id;
+      element.dataset.labelKind = label.kind;
+      element.dataset.labelImportance = String(label.label_importance);
+      element.dataset.labelYearFrom = label.active_from.slice(0, 4);
+      element.dataset.labelYearTo = label.active_to ? label.active_to.slice(0, 4) : '';
+      element.dataset.minZoom = String(label.min_zoom);
+      element.dataset.maxZoom = String(label.max_zoom);
+      element.dataset.visible = 'false';
+      element.style.display = 'none';
       element.setAttribute('aria-hidden', 'true');
-      const marker = new maplibregl.Marker({ element, anchor: 'center' })
+      const english = document.createElement('span');
+      english.className = 'map-label-en';
+      english.textContent = label.name_en.toUpperCase();
+      const chinese = document.createElement('span');
+      chinese.className = 'map-label-zh';
+      chinese.textContent = label.name_zh;
+      element.append(english, chinese);
+      const marker = new maplibregl.Marker({
+        element,
+        anchor: 'center',
+        offset: label.offset ?? [0, 0],
+      })
         .setLngLat(label.lngLat)
         .addTo(map);
-      markers.push(marker);
+      entries.set(label.id, { marker, element, label });
     }
-    geoLabelMarkersRef.current = markers;
+    mapLabelEntriesRef.current = entries;
     return () => {
-      for (const marker of markers) {
+      for (const { marker } of entries.values()) {
         try {
           marker.remove();
         } catch {
           // Map already disposed.
         }
       }
-      if (geoLabelMarkersRef.current === markers) geoLabelMarkersRef.current = [];
+      if (mapLabelEntriesRef.current === entries) mapLabelEntriesRef.current = new globalThis.Map();
     };
-  }, [mapReady, attempt]);
+  }, [mapReady, attempt, allMapLabels]);
 
-  // Key places remain on the map permanently; active styling reflects the current window.
+  // Key place markers follow their era metadata: future-founded cities are
+  // hidden, and the surviving primary marker uses its period name.
   useEffect(() => {
     if (!mapReady) return;
     const map = mapRef.current;
@@ -543,9 +586,10 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const markers: Marker[] = [];
     const elements = new globalThis.Map<string, HTMLButtonElement>();
 
-    for (const place of keyPlaces) {
+    for (const place of visibleKeyPlaces) {
       const coordinates = toLngLat(place.lat, place.lon);
       if (!coordinates) continue; // Invalid coordinates are warned by the marker-model effect.
+      const displayName = getHistoricalPlaceDisplayName(place, snapshotYear);
       const eventCount = markerModel.keyPlaceEventCounts[place.id] ?? 0;
       const eventIds = markerModel.keyPlaceEventIds[place.id] ?? [];
       const element = document.createElement('button');
@@ -557,19 +601,22 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       element.dataset.labelPosition = LABEL_POSITIONS[place.id] ?? 'top';
       element.dataset.windowEventCount = String(eventCount);
       element.dataset.windowEventIds = eventIds.join(',');
+      element.dataset.displayNameEn = displayName.name_en;
+      element.dataset.historicalName = displayName.historical ? 'true' : 'false';
+      element.dataset.foundedYear = place.founded_year == null ? '' : String(place.founded_year);
       const hasWindowEvent = eventCount > 0;
       if (hasWindowEvent) element.classList.add('is-active');
       if (selectedKeyPlaceId === place.id) element.classList.add('is-selected');
       element.setAttribute(
         'aria-label',
-        `${place.name_zh}（${place.name_en}）${hasWindowEvent ? `，当前窗口有 ${eventCount} 个事件` : ''}，查看该地点全部事件`,
+        `${displayName.name_zh}（${displayName.name_en}）${hasWindowEvent ? `，当前窗口有 ${eventCount} 个事件` : ''}，查看该地点全部事件`,
       );
       const dot = document.createElement('span');
       dot.className = 'key-place-dot';
       dot.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'key-place-label';
-      label.textContent = place.id === 'washington-dc' ? '华盛顿' : place.name_zh;
+      label.textContent = place.id === 'washington-dc' ? '华盛顿' : displayName.name_zh;
       element.append(dot, label);
       if (eventCount > 0) {
         const badge = document.createElement('span');
@@ -606,7 +653,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       if (placeMarkersRef.current === markers) placeMarkersRef.current = [];
       if (placeElementsRef.current === elements) placeElementsRef.current = new globalThis.Map();
     };
-  }, [mapReady, keyPlaces, markerModel, selectedKeyPlaceId, attempt]);
+  }, [mapReady, visibleKeyPlaces, markerModel, selectedKeyPlaceId, snapshotYear, attempt]);
 
   // Diff non-key primary markers by markerId. Events associated with a key
   // place never get an independent event dot; they live on the permanent key
@@ -760,6 +807,196 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     }
   }, [focusPulse, mapReady, markerModel, windowSignature]);
 
+  // Historical polygons are filtered to the current year snapshot and zoom.
+  // Modern Natural Earth boundaries are a faded reference when the historical
+  // layer is on, and optionally hidden entirely by the persisted layer switch.
+  useEffect(() => {
+    if (!mapReady) return;
+    const map = mapRef.current;
+    if (!map) return;
+    try {
+      const territoryVisibility = mapLayers.territories ? 'visible' : 'none';
+      map.setLayoutProperty('territories-fill', 'visibility', territoryVisibility);
+      map.setLayoutProperty('territories-outline', 'visibility', territoryVisibility);
+      const modernVisibility = mapLayers.modernBoundaries ? 'visible' : 'none';
+      map.setLayoutProperty('countries-fill', 'visibility', modernVisibility);
+      map.setLayoutProperty('countries-outline', 'visibility', modernVisibility);
+      map.setPaintProperty('countries-fill', 'fill-opacity', mapLayers.territories ? 0.08 : 0.42);
+      map.setPaintProperty('countries-outline', 'line-opacity', mapLayers.territories ? 0.22 : 0.56);
+    } catch (error) {
+      safeLog('warn', 'map', 'Failed to apply map layer visibility', { message: errorMessage(error) });
+    }
+  }, [mapReady, mapLayers, attempt]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const ids = activeTerritories.map((feature) => feature.properties.id);
+    const filter = (
+      ids.length > 0
+        ? ['in', ['get', 'id'], ['literal', ids]]
+        : ['==', ['get', 'id'], '__no_territory_snapshot__']
+    ) as never;
+    try {
+      map.setFilter('territories-fill', filter);
+      map.setFilter('territories-outline', filter);
+    } catch (error) {
+      safeLog('warn', 'map', 'Failed to apply historical territory filter', { message: errorMessage(error) });
+    }
+    const shell = shellRef.current;
+    if (shell) {
+      shell.dataset.activeTerritoryIds = ids.join(',');
+      shell.dataset.activeTerritoryCount = String(ids.length);
+    }
+  }, [mapReady, activeTerritories, mapLayers.territories, attempt]);
+
+  // DOM-label collision pass. Labels are low-z-index and pointer-events:none;
+  // this pass additionally hides a label when it would cover an event / key
+  // place marker, pulse area or another visible label. No glyph/tile download.
+  useEffect(() => {
+    if (!mapReady) return;
+    const map = mapRef.current;
+    const container = containerRef.current;
+    const shell = shellRef.current;
+    const entries = mapLabelEntriesRef.current;
+    if (!map || !container || !shell) return;
+    let frame: number | null = null;
+    const update = () => {
+      frame = null;
+      if (mapLabelEntriesRef.current !== entries) return;
+      for (const entry of entries.values()) {
+        entry.element.style.display = 'none';
+        entry.element.style.visibility = 'hidden';
+        entry.element.dataset.visible = 'false';
+        delete entry.element.dataset.collision;
+      }
+      shell.dataset.mapLabelYear = String(snapshotYear);
+      shell.dataset.mapLabelLayer = mapLayers.labels ? 'on' : 'off';
+      if (!mapLayers.labels) {
+        shell.dataset.visibleMapLabels = '0';
+        return;
+      }
+      const zoom = map.getZoom();
+      const labels = selectMapLabels(territoryCollection, snapshotYear, zoom);
+      const occupied: Array<{ left: number; top: number; right: number; bottom: number; source: string }> = [];
+      const containerRect = container.getBoundingClientRect();
+      for (const element of container.querySelectorAll<HTMLElement>('.key-place-marker, .event-marker')) {
+        const rect = element.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) continue;
+        const pad = element.classList.contains('is-focus-flash') ? 20 : 4;
+        occupied.push({
+          left: rect.left - containerRect.left - pad,
+          top: rect.top - containerRect.top - pad,
+          right: rect.right - containerRect.left + pad,
+          bottom: rect.bottom - containerRect.top + pad,
+          source: `marker:${element.dataset.testid ?? element.className}`,
+        });
+      }
+      for (const element of shell.querySelectorAll<HTMLElement>(
+        '.epoch-plaque, .map-controls, .map-region-switch, .seed-corner-notice, .territory-note, .territory-empty-notice',
+      )) {
+        const rect = element.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) continue;
+        occupied.push({
+          left: rect.left - containerRect.left,
+          top: rect.top - containerRect.top,
+          right: rect.right - containerRect.left,
+          bottom: rect.bottom - containerRect.top,
+          source: `ui:${element.className}`,
+        });
+      }
+      const viewportWidth = container.clientWidth;
+      const viewportHeight = container.clientHeight;
+      let visibleCount = 0;
+      for (const label of labels) {
+        const entry = entries.get(label.id);
+        if (!entry) continue;
+        const { element } = entry;
+        element.style.display = 'flex';
+        element.style.visibility = 'hidden';
+        const width = element.offsetWidth;
+        const height = element.offsetHeight;
+        if (!width || !height) {
+          element.style.display = 'none';
+          continue;
+        }
+        const projected = map.project(label.lngLat);
+        const offset = label.offset ?? [0, 0];
+        const centerX = projected.x + offset[0];
+        const centerY = projected.y + offset[1];
+        const box = {
+          left: centerX - width / 2 - 4,
+          top: centerY - height / 2 - 2,
+          right: centerX + width / 2 + 4,
+          bottom: centerY + height / 2 + 2,
+        };
+        const blocking = occupied.find(
+          (rect) =>
+            box.left < rect.right &&
+            box.right > rect.left &&
+            box.top < rect.bottom &&
+            box.bottom > rect.top,
+        );
+        if (
+          box.right < 0 ||
+          box.left > viewportWidth ||
+          box.bottom < 0 ||
+          box.top > viewportHeight ||
+          blocking
+        ) {
+          element.dataset.collision = blocking
+            ? blocking.source
+            : 'out-of-viewport';
+          element.style.display = 'none';
+          continue;
+        }
+        element.style.visibility = 'visible';
+        element.dataset.visible = 'true';
+        visibleCount += 1;
+        occupied.push({
+          left: box.left - 4,
+          top: box.top - 3,
+          right: box.right + 4,
+          bottom: box.bottom + 3,
+          source: `label:${label.id}`,
+        });
+      }
+      shell.dataset.visibleMapLabels = String(visibleCount);
+    };
+    const schedule = () => {
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        update();
+      });
+    };
+    schedule();
+    map.on('moveend', schedule);
+    map.on('zoomend', schedule);
+    map.on('resize', schedule);
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      map.off('moveend', schedule);
+      map.off('zoomend', schedule);
+      map.off('resize', schedule);
+    };
+  }, [
+    mapReady,
+    attempt,
+    allMapLabels,
+    territoryCollection,
+    snapshotYear,
+    mapLayers.labels,
+    windowSignature,
+    markerModel,
+    mapViewEpoch,
+    mapZoomValue,
+    selectedEventId,
+    selectedPlaceId,
+    focusPulse,
+  ]);
+
   // Auto-focus takes exclusive control of the camera only while flying and
   // flashing. Call map.stop() both when taking and releasing control: before a
   // new flight it clears inertia; on an early release it aborts a stale flight.
@@ -870,6 +1107,10 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       data-testid="map-stage"
       data-focus-phase={focusPhase}
       data-map-interaction-locked={interactionLocked ? 'true' : 'false'}
+      data-snapshot-year={snapshotYear}
+      data-map-layer-territories={mapLayers.territories ? 'on' : 'off'}
+      data-map-layer-labels={mapLayers.labels ? 'on' : 'off'}
+      data-map-layer-modern-boundaries={mapLayers.modernBoundaries ? 'on' : 'off'}
     >
       <div ref={containerRef} className="map-canvas" data-testid="map-canvas" aria-label="英美历史离线交互地图" />
       <div className="map-vignette" aria-hidden="true" />
@@ -945,6 +1186,48 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           <span className="clean-dot" aria-hidden="true" />
           <span>全部来源已核验</span>
         </div>
+      )}
+
+      {mapLayers.territories && activeTerritories.length === 0 && (
+        <div className="territory-empty-notice" data-testid="territory-empty-notice" role="note">
+          该年份暂无疆域快照，仅显示现代参考底图
+        </div>
+      )}
+
+      {mapLayers.territories && selectedTerritory && (
+        <aside className="territory-note" data-testid="territory-note" aria-label="历史疆域示意说明">
+          <button
+            type="button"
+            className="territory-note-close"
+            data-testid="territory-note-close"
+            aria-label="关闭疆域说明"
+            onClick={() => setSelectedTerritoryId(null)}
+          >
+            ×
+          </button>
+          <div className="territory-note-kicker">历史疆域 · 示意 / SEED</div>
+          <div className="territory-note-title">
+            {selectedTerritory.properties.name_zh}
+            <span>{selectedTerritory.properties.name_en}</span>
+          </div>
+          <div className="territory-note-meta">
+            {selectedTerritory.properties.active_from.slice(0, 4)}–
+            {selectedTerritory.properties.active_to
+              ? selectedTerritory.properties.active_to.slice(0, 4)
+              : '至今'}
+            {' · '}
+            {selectedTerritory.properties.polity_type}
+          </div>
+          <p>简化 GeoJSON 示意，非精确边界；source_status=seed，来源待核。</p>
+          <button
+            type="button"
+            className="territory-note-source"
+            data-testid="territory-source-link"
+            onClick={() => void onOpenSource(selectedTerritory.properties.source_url)}
+          >
+            查看来源提示
+          </button>
+        </aside>
       )}
 
       {!mapReady && !mapError && (

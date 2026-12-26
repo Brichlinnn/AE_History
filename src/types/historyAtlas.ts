@@ -55,6 +55,19 @@ export interface Place {
   lon: number;
   key_place: boolean;
   aliases: string[];
+  // Optional, backwards-compatible era metadata used only by the map marker
+  // and label layers. Lists/search/event data keep using the canonical name.
+  founded_year?: number | null;
+  active_from?: string | null;
+  active_to?: string | null;
+  historical_names?: HistoricalPlaceName[];
+}
+
+export interface HistoricalPlaceName {
+  name_zh: string;
+  name_en: string;
+  from_year: number;
+  to_year: number | null;
 }
 
 export interface KeyPlace {

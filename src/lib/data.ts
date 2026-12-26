@@ -72,15 +72,42 @@ function isHistoryEvent(value: unknown): value is HistoryEvent {
 
 function isPlace(value: unknown): value is Place {
   if (!isRecord(value)) return false;
-  return (
+  const baseValid =
     isString(value.id) &&
     isString(value.name_zh) &&
     isString(value.name_en) &&
     isFiniteNumber(value.lat) &&
     isFiniteNumber(value.lon) &&
     typeof value.key_place === 'boolean' &&
-    Array.isArray(value.aliases)
-  );
+    Array.isArray(value.aliases);
+  if (!baseValid) return false;
+  if (
+    value.founded_year !== undefined &&
+    value.founded_year !== null &&
+    (!isFiniteNumber(value.founded_year) || !Number.isInteger(value.founded_year))
+  ) {
+    return false;
+  }
+  for (const field of ['active_from', 'active_to']) {
+    const candidate = value[field];
+    if (candidate !== undefined && candidate !== null && !isString(candidate)) return false;
+  }
+  if (value.historical_names !== undefined) {
+    if (
+      !Array.isArray(value.historical_names) ||
+      !value.historical_names.every(
+        (entry) =>
+          isRecord(entry) &&
+          isString(entry.name_zh) &&
+          isString(entry.name_en) &&
+          isFiniteNumber(entry.from_year) &&
+          (entry.to_year === null || isFiniteNumber(entry.to_year)),
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function isKeyPlace(value: unknown): value is KeyPlace {

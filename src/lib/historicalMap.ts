@@ -1,0 +1,282 @@
+import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import type { HistoricalPlaceName, Place } from '../types/historyAtlas';
+
+export interface TerritoryProperties {
+  id: string;
+  name_zh: string;
+  name_en: string;
+  polity_type: string;
+  active_from: string;
+  active_to: string | null;
+  parent_id: string | null;
+  fill_color: string;
+  fill_opacity: number;
+  stroke_color: string;
+  label_importance: number;
+  min_zoom: number;
+  max_zoom: number;
+  source_url: string;
+  source_status: 'seed' | 'verified';
+  label_lng?: number;
+  label_lat?: number;
+}
+
+export type TerritoryFeature = Feature<Geometry, TerritoryProperties>;
+export type TerritoryCollection = FeatureCollection<Geometry, TerritoryProperties>;
+
+export type MapLabelKind = 'polity' | 'ocean' | 'settlement' | 'indigenous';
+
+export interface MapLabel {
+  id: string;
+  name_zh: string;
+  name_en: string;
+  lngLat: [number, number];
+  kind: MapLabelKind;
+  label_importance: number;
+  min_zoom: number;
+  max_zoom: number;
+  active_from: string;
+  active_to: string | null;
+  parent_id: string | null;
+  source_status: 'seed' | 'verified';
+  offset?: [number, number];
+}
+
+export interface HistoricalPlaceDisplayName {
+  name_zh: string;
+  name_en: string;
+  historical: boolean;
+}
+
+/**
+ * Non-territory labels: seas and a small number of early-modern settlements
+ * that are not among the 16 permanent key places. All are decorative seed data.
+ */
+export const BASE_MAP_LABELS: MapLabel[] = [
+  {
+    id: 'north-atlantic',
+    name_zh: '北大西洋',
+    name_en: 'NORTH ATLANTIC OCEAN',
+    lngLat: [-38, 34.5],
+    kind: 'ocean',
+    label_importance: 1.5,
+    min_zoom: 1.2,
+    max_zoom: 5.8,
+    active_from: '1600-01-01',
+    active_to: null,
+    parent_id: null,
+    source_status: 'seed',
+  },
+  {
+    id: 'caribbean-sea',
+    name_zh: '加勒比海',
+    name_en: 'CARIBBEAN SEA',
+    lngLat: [-72, 17],
+    kind: 'ocean',
+    label_importance: 1.6,
+    min_zoom: 1.8,
+    max_zoom: 6,
+    active_from: '1600-01-01',
+    active_to: null,
+    parent_id: null,
+    source_status: 'seed',
+  },
+  {
+    id: 'gulf-of-mexico',
+    name_zh: '墨西哥湾',
+    name_en: 'GULF OF MEXICO',
+    lngLat: [-90.5, 24.8],
+    kind: 'ocean',
+    label_importance: 1.4,
+    min_zoom: 2.4,
+    max_zoom: 6.5,
+    active_from: '1600-01-01',
+    active_to: null,
+    parent_id: null,
+    source_status: 'seed',
+  },
+  {
+    id: 'north-sea',
+    name_zh: '北海',
+    name_en: 'NORTH SEA',
+    lngLat: [3.6, 56.3],
+    kind: 'ocean',
+    label_importance: 1.4,
+    min_zoom: 3.1,
+    max_zoom: 7,
+    active_from: '1600-01-01',
+    active_to: null,
+    parent_id: null,
+    source_status: 'seed',
+  },
+  {
+    id: 'plymouth',
+    name_zh: '普利茅斯',
+    name_en: 'PLYMOUTH',
+    lngLat: [-4.1427, 50.3755],
+    kind: 'settlement',
+    label_importance: 2.1,
+    min_zoom: 2.1,
+    max_zoom: 8,
+    active_from: '1600-01-01',
+    active_to: null,
+    parent_id: null,
+    source_status: 'seed',
+    offset: [-4, 38],
+  },
+  {
+    id: 'dublin',
+    name_zh: '都柏林',
+    name_en: 'DUBLIN',
+    lngLat: [-6.2603, 53.3498],
+    kind: 'settlement',
+    label_importance: 2.2,
+    min_zoom: 2.1,
+    max_zoom: 8,
+    active_from: '1600-01-01',
+    active_to: null,
+    parent_id: null,
+    source_status: 'seed',
+    offset: [-16, 16],
+  },
+  {
+    id: 'new-amsterdam',
+    name_zh: '新阿姆斯特丹',
+    name_en: 'NEW AMSTERDAM',
+    lngLat: [-74.006, 40.7128],
+    kind: 'settlement',
+    label_importance: 3.6,
+    min_zoom: 2,
+    max_zoom: 7,
+    active_from: '1624-01-01',
+    active_to: '1664-12-31',
+    parent_id: null,
+    source_status: 'seed',
+    offset: [-40, -30],
+  },
+];
+
+export function getSnapshotYear(dateString: string): number {
+  const year = Number(dateString.slice(0, 4));
+  return Number.isFinite(year) ? year : 0;
+}
+
+export function isYearInRange(year: number, activeFrom: string, activeTo: string | null): boolean {
+  const fromYear = getSnapshotYear(activeFrom);
+  const toYear = activeTo ? getSnapshotYear(activeTo) : Number.POSITIVE_INFINITY;
+  return year >= fromYear && year <= toYear;
+}
+
+export function isZoomInRange(zoom: number, minZoom: number, maxZoom: number): boolean {
+  return zoom + 1e-9 >= minZoom && zoom <= maxZoom + 1e-9;
+}
+
+export function isTerritoryActiveInYear(properties: TerritoryProperties, year: number): boolean {
+  return isYearInRange(year, properties.active_from, properties.active_to);
+}
+
+/**
+ * Year snapshots are deliberately schematic: a feature becomes visible for its
+ * active_from calendar year (not a survey-precise timestamp). An optional zoom
+ * filter keeps only the major polities visible in the cross-Atlantic view.
+ */
+export function selectActiveTerritories(
+  collection: FeatureCollection<Geometry, TerritoryProperties | null> | null | undefined,
+  year: number,
+  zoom?: number,
+): TerritoryFeature[] {
+  if (!collection || !Array.isArray(collection.features)) return [];
+  return collection.features.filter((feature): feature is TerritoryFeature => {
+    const properties = feature.properties;
+    if (!properties || typeof properties.id !== 'string') return false;
+    if (!isTerritoryActiveInYear(properties, year)) return false;
+    if (zoom !== undefined && !isZoomInRange(zoom, properties.min_zoom, properties.max_zoom)) return false;
+    return true;
+  });
+}
+
+function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
+  const properties = feature.properties;
+  if (
+    typeof properties.label_lng !== 'number' ||
+    typeof properties.label_lat !== 'number' ||
+    !Number.isFinite(properties.label_lng) ||
+    !Number.isFinite(properties.label_lat)
+  ) {
+    return null;
+  }
+  return {
+    id: properties.id,
+    name_zh: properties.name_zh,
+    name_en: properties.name_en,
+    lngLat: [properties.label_lng, properties.label_lat],
+    kind: properties.polity_type === 'indigenous' ? 'indigenous' : 'polity',
+    label_importance: properties.label_importance,
+    min_zoom: properties.min_zoom,
+    max_zoom: properties.max_zoom,
+    active_from: properties.active_from,
+    active_to: properties.active_to,
+    parent_id: properties.parent_id,
+    source_status: properties.source_status,
+  };
+}
+
+/** Every label DOM node we may need, independent of the current year/zoom. */
+export function getAllMapLabels(collection: FeatureCollection<Geometry, TerritoryProperties | null>): MapLabel[] {
+  const labels: MapLabel[] = [];
+  for (const feature of collection.features) {
+    const properties = feature.properties;
+    if (!properties || typeof properties.id !== 'string') continue;
+    const label = territoryToMapLabel(feature as TerritoryFeature);
+    if (label) labels.push(label);
+  }
+  labels.push(...BASE_MAP_LABELS);
+  return [...new Map(labels.map((label) => [label.id, label])).values()];
+}
+
+export function selectMapLabels(
+  collection: FeatureCollection<Geometry, TerritoryProperties | null>,
+  year: number,
+  zoom: number,
+): MapLabel[] {
+  const labels: MapLabel[] = [];
+  for (const feature of selectActiveTerritories(collection, year, zoom)) {
+    const label = territoryToMapLabel(feature);
+    if (label) labels.push(label);
+  }
+  for (const label of BASE_MAP_LABELS) {
+    if (!isYearInRange(year, label.active_from, label.active_to)) continue;
+    if (!isZoomInRange(zoom, label.min_zoom, label.max_zoom)) continue;
+    labels.push(label);
+  }
+  return labels.sort(
+    (left, right) =>
+      right.label_importance - left.label_importance || left.id.localeCompare(right.id),
+  );
+}
+
+function matchesHistoricalName(name: HistoricalPlaceName, year: number): boolean {
+  return year >= name.from_year && (name.to_year === null || year <= name.to_year);
+}
+
+export function getHistoricalPlaceDisplayName(place: Place, year: number): HistoricalPlaceDisplayName {
+  const matches = (place.historical_names ?? [])
+    .filter((name) => matchesHistoricalName(name, year))
+    .sort((left, right) => right.from_year - left.from_year);
+  if (matches.length > 0) {
+    return { name_zh: matches[0].name_zh, name_en: matches[0].name_en, historical: true };
+  }
+  return { name_zh: place.name_zh, name_en: place.name_en, historical: false };
+}
+
+/**
+ * Missing optional era fields mean legacy places stay visible (backward
+ * compatible). With metadata, active_from/active_to win; founded_year is the
+ * fallback lower bound when active_from is absent.
+ */
+export function isPlaceVisibleInYear(place: Place, year: number): boolean {
+  const from = place.active_from ?? (typeof place.founded_year === 'number' ? `${place.founded_year}-01-01` : null);
+  if (from && year < getSnapshotYear(from)) return false;
+  if (place.active_to && year > getSnapshotYear(place.active_to)) return false;
+  return true;
+}

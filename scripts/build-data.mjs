@@ -6,6 +6,8 @@ import { ukEvents } from './sources/events-uk.mjs';
 import { usEarlyEvents } from './sources/events-us-early.mjs';
 import { usModernEvents } from './sources/events-us-modern.mjs';
 import { sharedEvents } from './sources/events-shared.mjs';
+import { placeHistory } from './sources/placeHistory.mjs';
+import { territories } from './sources/territories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDirectory = path.join(root, 'data');
@@ -255,17 +257,23 @@ function main() {
   for (const placeId of usedPlaceIds) {
     if (!placeById.has(placeId)) fail(`No gazetteer entry for used place ${placeId}`);
   }
-  const places = orderedPlaces.map((place) => ({
-    id: place.id,
-    name_zh: place.name_zh,
-    name_en: place.name_en,
-    lat: place.lat,
-    lon: place.lon,
-    key_place: Boolean(place.key_place),
-    aliases: place.aliases,
-  }));
+  const places = orderedPlaces.map((place) => {
+    const history = placeHistory[place.id];
+    return {
+      id: place.id,
+      name_zh: place.name_zh,
+      name_en: place.name_en,
+      lat: place.lat,
+      lon: place.lon,
+      key_place: Boolean(place.key_place),
+      aliases: place.aliases,
+      founded_year: history?.founded_year ?? null,
+      active_from: history?.active_from ?? null,
+      active_to: history?.active_to ?? null,
+      historical_names: history?.historical_names ?? [],
+    };
+  });
   const keyPlaces = KEY_PLACE_ORDER.map((id) => ({ id, active_from: null, active_to: null }));
-  const territories = { type: 'FeatureCollection', name: 'atlas_historical_territories_seed', features: [] };
 
   for (const fileName of ['countries.geojson', 'territories.geojson']) {
     const filePath = path.join(dataDirectory, fileName);
@@ -291,6 +299,7 @@ function main() {
   }
   const dates = events.map((event) => event.date_start).sort();
   console.log(`Wrote ${events.length} events, ${places.length} places, ${keyPlaces.length} key places.`);
+  console.log(`Historical territories: ${territories.features.length} simplified seed features.`);
   console.log('Countries:', JSON.stringify(byCountry));
   console.log('Categories:', JSON.stringify(byCategory));
   console.log('Date range:', dates[0], '→', dates[dates.length - 1]);

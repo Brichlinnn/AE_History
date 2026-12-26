@@ -111,6 +111,8 @@ export interface WindowMarkerModel {
 
 export interface MarkerModelOptions {
   keyPlaceMergeThresholdKm?: number;
+  /** Key places whose markers are active for the current map year. */
+  activeKeyPlaceIds?: ReadonlySet<string>;
 }
 
 /**
@@ -132,7 +134,11 @@ export function buildWindowMarkerModel(
 ): WindowMarkerModel {
   const placeById = new Map(places.map((place) => [place.id, place]));
   const thresholdKm = options.keyPlaceMergeThresholdKm ?? DEFAULT_KEY_PLACE_MERGE_KM;
-  const keyPlaces = places.filter((place) => place.key_place === true);
+  const keyPlaces = places.filter(
+    (place) =>
+      place.key_place === true &&
+      (options.activeKeyPlaceIds === undefined || options.activeKeyPlaceIds.has(place.id)),
+  );
   const invalidKeyPlaceIds = keyPlaces
     .filter((place) => !isValidMapCoordinate(place.lat, place.lon))
     .map((place) => place.id);

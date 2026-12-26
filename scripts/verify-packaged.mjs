@@ -45,7 +45,14 @@ try {
     (await page.locator('[data-testid="current-window"]').first().innerText()).trim(),
     '当前窗口：1700-01-01 至 1700-12-31',
   );
-  assert.equal(await page.locator('[data-testid^="key-place-"]').count(), 16);
+  // 16 key places exist in data, but the 1700 year snapshot exposes the 11
+  // places founded/chartered by then (future cities are hidden by design).
+  assert.equal(await page.locator('[data-testid^="key-place-"]').count(), 11);
+  assert.equal(await page.locator('[data-testid="key-place-chicago"]').count(), 0);
+  assert.ok(
+    (await page.locator('[data-testid^="map-label-"][data-visible="true"]').count()) >= 8,
+    '1700 should render the main historical labels without glyph/network downloads',
+  );
   // 1700's London event is merged into the key-place primary: no separate event dot.
   assert.equal(await page.locator('[data-testid^="event-marker-"]').count(), 0);
   assert.equal((await page.locator('[data-testid="place-count-london"]').innerText()).trim(), '1');

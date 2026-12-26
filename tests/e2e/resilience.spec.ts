@@ -32,7 +32,8 @@ test('first run creates a missing profile directory before taking the single-ins
     await expect(context.page.locator('[data-testid="current-window"]').first()).toHaveText(
       '当前窗口：1700-01-01 至 1700-12-31',
     );
-    expect(await context.page.locator('[data-testid^="key-place-"]').count()).toBe(16);
+    // 16 key places exist in data; the 1700 snapshot exposes the 11 founded/chartered by then.
+    expect(await context.page.locator('[data-testid^="key-place-"]').count()).toBe(11);
   } finally {
     await closeAtlas(context);
   }
@@ -75,7 +76,7 @@ test('shows a load-failure screen, logs the failure, and recovers through Retry 
       '当前窗口：1700-01-01 至 1700-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
-    await expect(page.locator('[data-testid^="key-place-"]')).toHaveCount(16);
+    await expect(page.locator('[data-testid^="key-place-"]')).toHaveCount(11);
     expect(context.consoleErrors).toEqual([]);
     expect(context.pageErrors).toEqual([]);
   } finally {

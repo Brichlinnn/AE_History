@@ -218,4 +218,18 @@ describe('merged window marker model', () => {
     expect(model.invalidKeyPlaceIds).toEqual(['broken-key']);
     expect(model.eventTargets['london-event']?.markerId).toBe('key-place:london');
   });
+
+  it('keeps an event as a standalone marker when its key place is hidden by the year filter', () => {
+    const londonEvent = event('london-hidden-year', '1700-01-01', 'london', 51.5074, -0.1278);
+    const model = buildWindowMarkerModel([londonEvent], places, {
+      activeKeyPlaceIds: new Set(['philadelphia']),
+    });
+    expect(model.eventTargets['london-hidden-year']).toMatchObject({
+      kind: 'event',
+      markerId: 'event:london-hidden-year',
+      placeId: 'london',
+    });
+    expect(model.keyPlaceEventCounts.london).toBeUndefined();
+    expect(model.eventMarkers).toHaveLength(1);
+  });
 });

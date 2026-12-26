@@ -10,7 +10,11 @@
       "伦敦",
       "London",
       "Greater London"
-    ]
+    ],
+    "founded_year": 43,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "edinburgh",
@@ -22,7 +26,11 @@
     "aliases": [
       "爱丁堡",
       "Edinburgh"
-    ]
+    ],
+    "founded_year": 1124,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "manchester",
@@ -34,7 +42,11 @@
     "aliases": [
       "曼彻斯特",
       "Manchester"
-    ]
+    ],
+    "founded_year": 1301,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "liverpool",
@@ -46,7 +58,11 @@
     "aliases": [
       "利物浦",
       "Liverpool"
-    ]
+    ],
+    "founded_year": 1207,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "bristol",
@@ -58,7 +74,11 @@
     "aliases": [
       "布里斯托",
       "Bristol"
-    ]
+    ],
+    "founded_year": 1155,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "boston",
@@ -70,6 +90,17 @@
     "aliases": [
       "波士顿",
       "Boston"
+    ],
+    "founded_year": 1630,
+    "active_from": "1630-01-01",
+    "active_to": null,
+    "historical_names": [
+      {
+        "name_zh": "波士顿",
+        "name_en": "Boston",
+        "from_year": 1630,
+        "to_year": null
+      }
     ]
   },
   {
@@ -84,6 +115,17 @@
       "New York",
       "New York City",
       "NYC"
+    ],
+    "founded_year": 1624,
+    "active_from": "1624-01-01",
+    "active_to": null,
+    "historical_names": [
+      {
+        "name_zh": "新阿姆斯特丹",
+        "name_en": "New Amsterdam",
+        "from_year": 1624,
+        "to_year": 1664
+      }
     ]
   },
   {
@@ -97,7 +139,11 @@
       "费城",
       "Philadelphia",
       "Philly"
-    ]
+    ],
+    "founded_year": 1682,
+    "active_from": "1682-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "washington-dc",
@@ -112,7 +158,11 @@
       "Washington",
       "Washington D.C.",
       "Washington DC"
-    ]
+    ],
+    "founded_year": 1790,
+    "active_from": "1790-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "chicago",
@@ -124,7 +174,11 @@
     "aliases": [
       "芝加哥",
       "Chicago"
-    ]
+    ],
+    "founded_year": 1833,
+    "active_from": "1833-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "los-angeles",
@@ -138,7 +192,11 @@
       "Los Angeles",
       "LA",
       "L.A."
-    ]
+    ],
+    "founded_year": 1781,
+    "active_from": "1781-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "san-francisco",
@@ -152,7 +210,11 @@
       "三藩市",
       "San Francisco",
       "SF"
-    ]
+    ],
+    "founded_year": 1776,
+    "active_from": "1776-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "oxford",
@@ -164,7 +226,11 @@
     "aliases": [
       "牛津",
       "Oxford"
-    ]
+    ],
+    "founded_year": 912,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "cambridge",
@@ -176,7 +242,11 @@
     "aliases": [
       "剑桥",
       "Cambridge"
-    ]
+    ],
+    "founded_year": 1209,
+    "active_from": "1600-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "jamestown",
@@ -189,7 +259,11 @@
       "詹姆斯敦",
       "Jamestown",
       "Jamestown, Virginia"
-    ]
+    ],
+    "founded_year": 1607,
+    "active_from": "1607-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "gettysburg",
@@ -201,7 +275,11 @@
     "aliases": [
       "葛底斯堡",
       "Gettysburg"
-    ]
+    ],
+    "founded_year": 1786,
+    "active_from": "1786-01-01",
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "stratford-upon-avon",
@@ -214,7 +292,11 @@
       "斯特拉特福",
       "Stratford-upon-Avon",
       "Stratford"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "plymouth-uk",
@@ -227,7 +309,11 @@
       "普利茅斯",
       "Plymouth",
       "Plymouth, England"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "nottingham",
@@ -239,7 +325,11 @@
     "aliases": [
       "诺丁汉",
       "Nottingham"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "marston-moor",
@@ -251,7 +341,11 @@
     "aliases": [
       "马斯顿荒原",
       "Marston Moor"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "naseby",
@@ -263,7 +357,11 @@
     "aliases": [
       "内斯比",
       "Naseby"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "putney",
@@ -275,7 +373,11 @@
     "aliases": [
       "帕特尼",
       "Putney"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "worcester",
@@ -287,7 +389,11 @@
     "aliases": [
       "伍斯特",
       "Worcester"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "brixham",
@@ -300,7 +406,11 @@
       "布里克瑟姆",
       "Brixham",
       "Torbay"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "greenwich",
@@ -313,7 +423,11 @@
       "格林尼治",
       "格林威治",
       "Greenwich"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "culloden",
@@ -325,7 +439,11 @@
     "aliases": [
       "卡洛登",
       "Culloden"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "berkeley",
@@ -337,7 +455,11 @@
     "aliases": [
       "伯克利",
       "Berkeley"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "portsmouth",
@@ -350,7 +472,11 @@
       "朴次茅斯",
       "朴茨茅斯",
       "Portsmouth"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "epsom",
@@ -362,7 +488,11 @@
     "aliases": [
       "埃普瑟姆",
       "Epsom"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "tilbury",
@@ -374,7 +504,11 @@
     "aliases": [
       "蒂尔伯里",
       "Tilbury"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "roslin",
@@ -386,7 +520,11 @@
     "aliases": [
       "罗斯林",
       "Roslin"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "belfast",
@@ -398,7 +536,11 @@
     "aliases": [
       "贝尔法斯特",
       "Belfast"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "derry",
@@ -412,7 +554,11 @@
       "伦敦德里",
       "Derry",
       "Londonderry"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "oldham",
@@ -424,7 +570,11 @@
     "aliases": [
       "奥尔德姆",
       "Oldham"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "windsor",
@@ -436,7 +586,11 @@
     "aliases": [
       "温莎",
       "Windsor"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "balmoral-castle",
@@ -449,7 +603,11 @@
       "巴尔莫勒尔堡",
       "Balmoral",
       "Balmoral Castle"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "osborne-house",
@@ -462,7 +620,11 @@
       "奥斯本庄园",
       "Osborne House",
       "怀特岛"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "folkestone",
@@ -474,7 +636,11 @@
     "aliases": [
       "福克斯通",
       "Folkestone"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "flixborough",
@@ -486,7 +652,11 @@
     "aliases": [
       "弗利克斯伯勒",
       "Flixborough"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "barnsley",
@@ -498,7 +668,11 @@
     "aliases": [
       "巴恩斯利",
       "Barnsley"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "cape-trafalgar",
@@ -511,7 +685,11 @@
       "特拉法尔加角",
       "Cape Trafalgar",
       "Trafalgar"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "thiepval",
@@ -524,7 +702,11 @@
       "蒂耶普瓦勒",
       "Thiepval",
       "索姆河"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "everest",
@@ -538,7 +720,11 @@
       "珠峰",
       "Mount Everest",
       "Everest"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "falkland-islands",
@@ -551,7 +737,11 @@
       "福克兰群岛",
       "马尔维纳斯群岛",
       "Falkland Islands"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "paris",
@@ -563,7 +753,11 @@
     "aliases": [
       "巴黎",
       "Paris"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "waterloo",
@@ -575,7 +769,11 @@
     "aliases": [
       "滑铁卢",
       "Waterloo"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "blenheim",
@@ -588,7 +786,11 @@
       "布伦海姆",
       "Blenheim",
       "Blindheim"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "munich",
@@ -600,7 +802,11 @@
     "aliases": [
       "慕尼黑",
       "Munich"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "dunkirk",
@@ -612,7 +818,11 @@
     "aliases": [
       "敦刻尔克",
       "Dunkirk"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "ghent",
@@ -624,7 +834,11 @@
     "aliases": [
       "根特",
       "Ghent"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "versailles",
@@ -636,7 +850,11 @@
     "aliases": [
       "凡尔赛",
       "Versailles"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "compiegne",
@@ -649,7 +867,11 @@
       "贡比涅",
       "Compiègne",
       "Compiegne"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "placentia-bay",
@@ -662,7 +884,11 @@
       "普拉森舍湾",
       "Placentia Bay",
       "纽芬兰"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "normandy",
@@ -674,7 +900,11 @@
     "aliases": [
       "诺曼底",
       "Normandy"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "tokyo-bay",
@@ -686,7 +916,11 @@
     "aliases": [
       "东京湾",
       "Tokyo Bay"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "berlin",
@@ -698,7 +932,11 @@
     "aliases": [
       "柏林",
       "Berlin"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "hiroshima",
@@ -710,7 +948,11 @@
     "aliases": [
       "广岛",
       "Hiroshima"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "baghdad",
@@ -722,7 +964,11 @@
     "aliases": [
       "巴格达",
       "Baghdad"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "titanic-wreck",
@@ -735,7 +981,11 @@
       "泰坦尼克号",
       "Titanic",
       "北大西洋"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "lusitania-wreck",
@@ -748,7 +998,11 @@
       "卢西塔尼亚号",
       "Lusitania",
       "凯尔特海"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "tranquillity-base",
@@ -761,7 +1015,11 @@
       "静海基地",
       "Tranquility Base",
       "月球"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "cambridge-ma",
@@ -774,7 +1032,11 @@
       "剑桥",
       "Cambridge",
       "Cambridge, Massachusetts"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "new-haven",
@@ -786,7 +1048,11 @@
     "aliases": [
       "纽黑文",
       "New Haven"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "salem-ma",
@@ -798,7 +1064,11 @@
     "aliases": [
       "塞勒姆",
       "Salem"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "provincetown",
@@ -810,7 +1080,11 @@
     "aliases": [
       "普罗温斯敦",
       "Provincetown"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "stono-river",
@@ -822,7 +1096,11 @@
     "aliases": [
       "斯托诺河",
       "Stono River"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "albany",
@@ -834,7 +1112,11 @@
     "aliases": [
       "奥尔巴尼",
       "Albany"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "pittsburgh",
@@ -847,7 +1129,11 @@
       "匹兹堡",
       "Pittsburgh",
       "Fort Duquesne"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "lexington-ma",
@@ -859,7 +1145,11 @@
     "aliases": [
       "列克星敦",
       "Lexington"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "trenton",
@@ -871,7 +1161,11 @@
     "aliases": [
       "特伦顿",
       "Trenton"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "saratoga",
@@ -884,7 +1178,11 @@
       "萨拉托加",
       "Saratoga",
       "Stillwater"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "valley-forge",
@@ -896,7 +1194,11 @@
     "aliases": [
       "福吉谷",
       "Valley Forge"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "yorktown",
@@ -908,7 +1210,11 @@
     "aliases": [
       "约克镇",
       "Yorktown"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "richmond",
@@ -920,7 +1226,11 @@
     "aliases": [
       "里士满",
       "Richmond"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "annapolis",
@@ -932,7 +1242,11 @@
     "aliases": [
       "安纳波利斯",
       "Annapolis"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "mount-vernon",
@@ -944,7 +1258,11 @@
     "aliases": [
       "弗农山庄",
       "Mount Vernon"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "new-orleans",
@@ -956,7 +1274,11 @@
     "aliases": [
       "新奥尔良",
       "New Orleans"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "camp-dubois",
@@ -968,7 +1290,11 @@
     "aliases": [
       "迪布瓦营",
       "Camp Dubois"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "buffalo",
@@ -981,7 +1307,11 @@
       "布法罗",
       "水牛城",
       "Buffalo"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "austin",
@@ -993,7 +1323,11 @@
     "aliases": [
       "奥斯汀",
       "Austin"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "coloma",
@@ -1007,7 +1341,11 @@
       "Coloma",
       "Sutter’s Mill",
       "Sutter's Mill"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "seneca-falls",
@@ -1019,7 +1357,11 @@
     "aliases": [
       "塞尼卡福尔斯",
       "Seneca Falls"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "sacramento",
@@ -1031,7 +1373,11 @@
     "aliases": [
       "萨克拉门托",
       "Sacramento"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "popes-creek",
@@ -1043,7 +1389,11 @@
     "aliases": [
       "波普斯溪",
       "Popes Creek"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "southampton-county-va",
@@ -1055,7 +1405,11 @@
     "aliases": [
       "南安普敦县",
       "Southampton County"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "ottawa-il",
@@ -1067,7 +1421,11 @@
     "aliases": [
       "渥太华",
       "Ottawa, Illinois"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "harpers-ferry",
@@ -1079,7 +1437,11 @@
     "aliases": [
       "哈珀斯费里",
       "Harpers Ferry"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "springfield-il",
@@ -1091,7 +1453,11 @@
     "aliases": [
       "斯普林菲尔德",
       "Springfield"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "charleston",
@@ -1104,7 +1470,11 @@
       "查尔斯顿",
       "Charleston",
       "Fort Sumter"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "manassas",
@@ -1117,7 +1487,11 @@
       "马纳萨斯",
       "Manassas",
       "Bull Run"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "sharpsburg",
@@ -1130,7 +1504,11 @@
       "夏普斯堡",
       "Sharpsburg",
       "Antietam"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "vicksburg",
@@ -1142,7 +1520,11 @@
     "aliases": [
       "维克斯堡",
       "Vicksburg"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "atlanta",
@@ -1154,7 +1536,11 @@
     "aliases": [
       "亚特兰大",
       "Atlanta"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "appomattox",
@@ -1166,7 +1552,11 @@
     "aliases": [
       "阿波马托克斯",
       "Appomattox"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "cleveland",
@@ -1178,7 +1568,11 @@
     "aliases": [
       "克利夫兰",
       "Cleveland"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "promontory-summit",
@@ -1190,7 +1584,11 @@
     "aliases": [
       "普罗蒙特里峰",
       "Promontory Summit"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "yellowstone",
@@ -1202,7 +1600,11 @@
     "aliases": [
       "黄石",
       "Yellowstone"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "little-bighorn",
@@ -1214,7 +1616,11 @@
     "aliases": [
       "小大角",
       "Little Bighorn"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "martinsburg",
@@ -1226,7 +1632,11 @@
     "aliases": [
       "马丁斯堡",
       "Martinsburg"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "wounded-knee",
@@ -1238,7 +1648,11 @@
     "aliases": [
       "伤膝",
       "Wounded Knee"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "kitty-hawk",
@@ -1250,7 +1664,11 @@
     "aliases": [
       "基蒂霍克",
       "Kitty Hawk"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "detroit",
@@ -1262,7 +1680,11 @@
     "aliases": [
       "底特律",
       "Detroit"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "topeka",
@@ -1274,7 +1696,11 @@
     "aliases": [
       "托皮卡",
       "Topeka"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "tulsa",
@@ -1286,7 +1712,11 @@
     "aliases": [
       "塔尔萨",
       "Tulsa"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "dayton-tn",
@@ -1298,7 +1728,11 @@
     "aliases": [
       "代顿",
       "Dayton, Tennessee"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "selma",
@@ -1310,7 +1744,11 @@
     "aliases": [
       "塞尔玛",
       "Selma"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "montgomery",
@@ -1322,7 +1760,11 @@
     "aliases": [
       "蒙哥马利",
       "Montgomery"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "memphis",
@@ -1334,7 +1776,11 @@
     "aliases": [
       "孟菲斯",
       "Memphis"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "birmingham-al",
@@ -1346,7 +1792,11 @@
     "aliases": [
       "伯明翰",
       "Birmingham"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "dallas",
@@ -1358,7 +1808,11 @@
     "aliases": [
       "达拉斯",
       "Dallas"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "houston",
@@ -1371,7 +1825,11 @@
       "休斯敦",
       "休斯顿",
       "Houston"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "money-ms",
@@ -1383,7 +1841,11 @@
     "aliases": [
       "马尼",
       "Money, Mississippi"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "little-rock",
@@ -1395,7 +1857,11 @@
     "aliases": [
       "小石城",
       "Little Rock"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "greensboro",
@@ -1407,7 +1873,11 @@
     "aliases": [
       "格林斯伯勒",
       "Greensboro"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "cape-canaveral",
@@ -1419,7 +1889,11 @@
     "aliases": [
       "卡纳维拉尔角",
       "Cape Canaveral"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "pearl-harbor",
@@ -1431,7 +1905,11 @@
     "aliases": [
       "珍珠港",
       "Pearl Harbor"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "bethel-ny",
@@ -1444,7 +1922,11 @@
       "贝瑟尔",
       "Bethel",
       "Woodstock"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "howland-island",
@@ -1456,7 +1938,11 @@
     "aliases": [
       "豪兰岛",
       "Howland Island"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "warm-springs-ga",
@@ -1468,7 +1954,11 @@
     "aliases": [
       "沃姆斯普林斯",
       "Warm Springs"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "oklahoma-city",
@@ -1480,7 +1970,11 @@
     "aliases": [
       "俄克拉何马城",
       "Oklahoma City"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "camp-david",
@@ -1492,7 +1986,11 @@
     "aliases": [
       "戴维营",
       "Camp David"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "mount-st-helens",
@@ -1504,7 +2002,11 @@
     "aliases": [
       "圣海伦斯火山",
       "Mount St. Helens"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "menlo-park-ca",
@@ -1516,7 +2018,11 @@
     "aliases": [
       "门洛帕克",
       "Menlo Park, California"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "minneapolis",
@@ -1528,7 +2034,11 @@
     "aliases": [
       "明尼阿波利斯",
       "Minneapolis"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "wilmington-de",
@@ -1540,7 +2050,11 @@
     "aliases": [
       "威尔明顿",
       "Wilmington"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "jackson-ms",
@@ -1552,7 +2066,11 @@
     "aliases": [
       "杰克逊",
       "Jackson"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "west-palm-beach",
@@ -1564,7 +2082,11 @@
     "aliases": [
       "西棕榈滩",
       "West Palm Beach"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "plains-ga",
@@ -1576,7 +2098,11 @@
     "aliases": [
       "普莱恩斯",
       "Plains, Georgia"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "ho-chi-minh-city",
@@ -1590,7 +2116,11 @@
       "胡志明市",
       "Saigon",
       "Ho Chi Minh City"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "stockton-on-tees",
@@ -1603,7 +2133,11 @@
       "斯托克顿",
       "Stockton-on-Tees",
       "Stockton"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "seoul",
@@ -1616,7 +2150,11 @@
       "首尔",
       "서울",
       "Seoul"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "kabul",
@@ -1628,7 +2166,11 @@
     "aliases": [
       "喀布尔",
       "Kabul"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "breda",
@@ -1640,7 +2182,11 @@
     "aliases": [
       "布雷达",
       "Breda"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "utrecht",
@@ -1652,7 +2198,11 @@
     "aliases": [
       "乌得勒支",
       "Utrecht"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "pretoria",
@@ -1664,7 +2214,11 @@
     "aliases": [
       "比勒陀利亚",
       "Pretoria"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "pasadena",
@@ -1676,7 +2230,11 @@
     "aliases": [
       "帕萨迪纳",
       "Pasadena"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   },
   {
     "id": "moscow",
@@ -1688,6 +2246,10 @@
     "aliases": [
       "莫斯科",
       "Moscow"
-    ]
+    ],
+    "founded_year": null,
+    "active_from": null,
+    "active_to": null,
+    "historical_names": []
   }
 ]

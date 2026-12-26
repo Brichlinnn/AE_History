@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { CATEGORY_LABELS, categoryLabel, importanceLabel } from '../lib/format';
 import { filterStreamEvents, type StreamFilters } from '../lib/filtering';
 import type { EventCategory, HistoryEvent, Place } from '../types/historyAtlas';
+import type { MapLayerKey, MapLayerState } from '../lib/mapLayerPreferences';
 import { CountryChip, ImportanceMeter } from './Badges';
 import { Legend } from './Legend';
 
@@ -24,6 +25,8 @@ interface EventStreamProps {
   selectedEventId: string | null;
   onSelectEvent: (event: HistoryEvent) => void;
   onJumpToYear: (year: number) => void;
+  mapLayers: MapLayerState;
+  onToggleMapLayer: (key: MapLayerKey) => void;
 }
 
 export function EventStream({
@@ -34,6 +37,8 @@ export function EventStream({
   selectedEventId,
   onSelectEvent,
   onJumpToYear,
+  mapLayers,
+  onToggleMapLayer,
 }: EventStreamProps): JSX.Element {
   const [filters, setFilters] = useState<StreamFilters>({
     country: 'ALL',
@@ -253,7 +258,7 @@ export function EventStream({
         )}
       </div>
       <div className="stream-legend-wrap">
-        <Legend />
+        <Legend mapLayers={mapLayers} onToggleMapLayer={onToggleMapLayer} />
       </div>
     </aside>
   );

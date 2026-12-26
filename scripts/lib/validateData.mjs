@@ -98,6 +98,43 @@ export function validateAtlasData(bundle) {
     if (!Array.isArray(place.aliases) || place.aliases.some((alias) => typeof alias !== 'string')) {
       addError(`Place ${String(place.id)} aliases must be a string array`);
     }
+    // Optional era metadata is backward compatible: legacy places without
+    // these fields remain valid and simply stay visible on every map year.
+    if (
+      place.founded_year !== undefined &&
+      place.founded_year !== null &&
+      (!Number.isInteger(place.founded_year) || place.founded_year < -4000 || place.founded_year > 2025)
+    ) {
+      addError(`Place ${String(place.id)} has invalid founded_year`);
+    }
+    for (const field of ['active_from', 'active_to']) {
+      const value = place[field];
+      if (value !== undefined && value !== null && !isValidDateString(value)) {
+        addError(`Place ${String(place.id)} has invalid ${field}`);
+      }
+    }
+    if (place.active_from && place.active_to && place.active_to < place.active_from) {
+      addError(`Place ${String(place.id)} active_to precedes active_from`);
+    }
+    if (place.historical_names !== undefined) {
+      if (!Array.isArray(place.historical_names)) {
+        addError(`Place ${String(place.id)} historical_names must be an array`);
+      } else {
+        for (const [index, entry] of place.historical_names.entries()) {
+          if (
+            !entry ||
+            typeof entry !== 'object' ||
+            !isNonEmptyString(entry.name_zh) ||
+            !isNonEmptyString(entry.name_en) ||
+            !Number.isInteger(entry.from_year) ||
+            (entry.to_year !== null && !Number.isInteger(entry.to_year)) ||
+            (entry.to_year !== null && entry.to_year < entry.from_year)
+          ) {
+            addError(`Place ${String(place.id)} historical_names[${index}] is invalid`);
+          }
+        }
+      }
+    }
   }
 
   const eventIds = new Set();
@@ -291,8 +328,146 @@ export function validateAtlasData(bundle) {
       if (!admins.has(required)) addError(`countries.geojson is missing ${required}`);
     }
   }
+  let territoryFeatures = 0;
+  let territorySeedCount = 0;
   if (!territories || territories.type !== 'FeatureCollection' || !Array.isArray(territories.features)) {
     addError('territories.geojson must be a FeatureCollection');
+  } else {
+    territoryFeatures = territories.features.length;
+    if (territoryFeatures === 0) addError('territories.geojson must contain historical seed snapshots');
+    const territoryIds = new Set();
+    for (const [index, feature] of territories.features.entries()) {
+      const label = isNonEmptyString(feature?.properties?.id)
+        ? `territory ${feature.properties.id}`
+        : `territories[${index}]`;
+      if (!feature || typeof feature !== 'object') {
+        addError(`${label} is not an object`);
+        continue;
+      }
+      const properties = feature.properties;
+      if (!properties || typeof properties !== 'object') {
+        addError(`${label} is missing properties`);
+        continue;
+      }
+      if (!isNonEmptyString(properties.id)) addError(`${label} is missing id`);
+      else if (territoryIds.has(properties.id)) addError(`Duplicate territory id: ${properties.id}`);
+      else territoryIds.add(properties.id);
+      for (const field of [
+        'name_zh',
+        'name_en',
+        'polity_type',
+        'fill_color',
+        'stroke_color',
+        'source_url',
+      ]) {
+        if (!isNonEmptyString(properties[field])) addError(`${label} has an invalid ${field}`);
+      }
+      if (properties.parent_id !== null && !isNonEmptyString(properties.parent_id)) {
+        addError(`${label} parent_id must be a non-empty string or null`);
+      }
+      if (!isValidDateString(properties.active_from)) addError(`${label} has invalid active_from`);
+      if (properties.active_to !== null && !isValidDateString(properties.active_to)) {
+        addError(`${label} has invalid active_to`);
+      }
+      if (
+        isValidDateString(properties.active_from) &&
+        (properties.active_from < MIN_DATE || properties.active_from > MAX_DATE)
+      ) {
+        addError(`${label} active_from is outside ${MIN_DATE}..${MAX_DATE}`);
+      }
+      if (
+        isValidDateString(properties.active_to) &&
+        (properties.active_to < MIN_DATE || properties.active_to > MAX_DATE)
+      ) {
+        addError(`${label} active_to is outside ${MIN_DATE}..${MAX_DATE}`);
+      }
+      if (
+        isValidDateString(properties.active_from) &&
+        isValidDateString(properties.active_to) &&
+        properties.active_to < properties.active_from
+      ) {
+        addError(`${label} active_to precedes active_from`);
+      }
+      if (properties.source_status !== 'seed') {
+        addError(`${label} source_status must be seed (schematic / not surveyed)`);
+      } else {
+        territorySeedCount += 1;
+      }
+      if (typeof properties.source_url !== 'string') {
+        addError(`${label} is missing source_url`);
+      } else {
+        try {
+          const url = new URL(properties.source_url);
+          if (url.protocol !== 'https:' || url.hostname !== 'en.wikipedia.org' || !url.pathname.startsWith('/wiki/')) {
+            addError(`${label} source_url must be a public English Wikipedia article URL`);
+          }
+        } catch {
+          addError(`${label} source_url is not a valid URL`);
+        }
+      }
+      if (
+        typeof properties.fill_opacity !== 'number' ||
+        !Number.isFinite(properties.fill_opacity) ||
+        properties.fill_opacity < 0 ||
+        properties.fill_opacity > 1
+      ) {
+        addError(`${label} fill_opacity must be between 0 and 1`);
+      }
+      if (typeof properties.label_importance !== 'number' || !Number.isFinite(properties.label_importance)) {
+        addError(`${label} has invalid label_importance`);
+      }
+      if (
+        typeof properties.min_zoom !== 'number' ||
+        typeof properties.max_zoom !== 'number' ||
+        !Number.isFinite(properties.min_zoom) ||
+        !Number.isFinite(properties.max_zoom) ||
+        properties.max_zoom < properties.min_zoom
+      ) {
+        addError(`${label} has invalid zoom range`);
+      }
+      for (const [lngField, latField, minLng, maxLng, minLat, maxLat] of [
+        ['label_lng', 'label_lat', -180, 180, -90, 90],
+      ]) {
+        const lng = properties[lngField];
+        const lat = properties[latField];
+        if (lng !== undefined || lat !== undefined) {
+          if (
+            typeof lng !== 'number' ||
+            typeof lat !== 'number' ||
+            !Number.isFinite(lng) ||
+            !Number.isFinite(lat) ||
+            lng < minLng ||
+            lng > maxLng ||
+            lat < minLat ||
+            lat > maxLat
+          ) {
+            addError(`${label} has invalid label anchor`);
+          }
+        }
+      }
+      const geometry = feature.geometry;
+      if (
+        !geometry ||
+        (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') ||
+        !Array.isArray(geometry.coordinates)
+      ) {
+        addError(`${label} must have Polygon or MultiPolygon geometry`);
+      }
+    }
+    const uncovered = [];
+    for (let year = 1600; year <= 2025; year += 1) {
+      const covered = territories.features.some((feature) => {
+        const properties = feature?.properties;
+        if (!properties || !isValidDateString(properties.active_from)) return false;
+        const from = Number(properties.active_from.slice(0, 4));
+        const to = properties.active_to ? Number(properties.active_to.slice(0, 4)) : 2025;
+        return year >= from && year <= to;
+      });
+      if (!covered) uncovered.push(year);
+    }
+    if (uncovered.length > 0) {
+      addError(`territories.geojson has no snapshot for years: ${uncovered.slice(0, 7).join(', ')}${uncovered.length > 7 ? '…' : ''}`);
+    }
   }
 
   const stats = {
@@ -309,6 +484,8 @@ export function validateAtlasData(bundle) {
     earliest,
     latest,
     countryFeatures: countries?.features?.length ?? 0,
+    territoryFeatures,
+    territorySeedCount,
     optionalFieldCoverage: {
       datePrecision: events.filter((event) => event?.date_precision !== undefined).length,
       subcategory: events.filter((event) => isNonEmptyString(event?.subcategory)).length,

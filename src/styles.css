@@ -1603,6 +1603,231 @@ kbd {
   line-height: 1.45;
 }
 
+.legend-layer-section {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(232, 211, 170, 0.1);
+}
+
+.legend-layer-section .legend-heading {
+  margin-bottom: 5px;
+}
+
+.legend-layer-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.legend-layer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 3px 6px;
+  border: 1px solid rgba(232, 211, 170, 0.1);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.018);
+  color: #8ea4a3;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.legend-layer-toggle:hover,
+.legend-layer-toggle:focus-visible {
+  border-color: rgba(232, 211, 170, 0.28);
+  color: #d4ddcf;
+}
+
+.legend-layer-toggle.is-on {
+  background: rgba(215, 174, 109, 0.08);
+  color: #d8d7bf;
+}
+
+.legend-layer-swatch {
+  flex: none;
+  width: 13px;
+  height: 9px;
+  border: 1px solid rgba(226, 200, 150, 0.25);
+  border-radius: 2px;
+  opacity: 0.6;
+}
+
+.legend-layer-swatch-territory {
+  background:
+    linear-gradient(135deg, rgba(178, 125, 112, 0.65) 0 48%, transparent 48% 100%),
+    rgba(111, 137, 164, 0.45);
+}
+
+.legend-layer-swatch-labels {
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(226, 200, 150, 0.18);
+  position: relative;
+}
+
+.legend-layer-swatch-labels::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 7px;
+  height: 1px;
+  background: rgba(231, 219, 192, 0.62);
+  box-shadow: 0 3px 0 rgba(231, 219, 192, 0.38);
+  content: '';
+}
+
+.legend-layer-swatch-modern {
+  border-style: dashed;
+  background: transparent;
+}
+
+.legend-layer-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #6a7b7d;
+}
+
+.legend-layer-toggle.is-on .legend-layer-dot {
+  background: #c6a675;
+  box-shadow: 0 0 0 2px rgba(198, 166, 117, 0.12);
+}
+
+.legend-layer-note {
+  margin: 6px 0 0;
+  color: #849998;
+  font-size: 8.5px;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.territory-note {
+  position: absolute;
+  bottom: 64px;
+  left: 20px;
+  z-index: 14;
+  width: 274px;
+  padding: 11px 14px 12px;
+  border: 1px solid rgba(232, 211, 170, 0.24);
+  border-radius: 7px;
+  background: rgba(7, 22, 31, 0.94);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  color: #d8ddcc;
+  backdrop-filter: blur(8px);
+}
+
+.territory-note-kicker {
+  padding-right: 20px;
+  color: #c9aa79;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.territory-note-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 7px;
+  margin-top: 4px;
+  color: #f1e4c8;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.territory-note-title span {
+  color: #b9ae96;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.territory-note-meta {
+  margin-top: 4px;
+  color: #9caeaa;
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+.territory-note p {
+  margin: 6px 0 7px;
+  color: #9cac9f;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.territory-note-close {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #aa9f88;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.territory-note-close:hover,
+.territory-note-close:focus-visible {
+  background: rgba(232, 211, 170, 0.12);
+  color: #f4e5c5;
+}
+
+.territory-note-source {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c6aa7b;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.territory-note-source:hover,
+.territory-note-source:focus-visible {
+  color: #f1d5a2;
+}
+
+.territory-empty-notice {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  z-index: 13;
+  max-width: min(370px, 45%);
+  padding: 7px 11px;
+  border: 1px solid rgba(225, 190, 129, 0.28);
+  border-radius: 5px;
+  background: rgba(7, 22, 31, 0.88);
+  color: #c7b391;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .seed-corner-notice {
   position: absolute;
   right: 20px;
@@ -1784,6 +2009,80 @@ kbd {
   font-style: italic;
   font-weight: 500;
   letter-spacing: 0.3em;
+}
+
+/* Dynamic offline historical labels: plain DOM text, low contrast, below all
+   marker layers so events, key places and focus pulses always stay on top. */
+.map-label {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: rgba(231, 219, 192, 0.5);
+  font-family: var(--font-sans);
+  line-height: 1;
+  pointer-events: none;
+  text-align: center;
+  text-shadow:
+    0 1px 3px rgba(3, 15, 22, 0.92),
+    0 0 8px rgba(3, 15, 22, 0.7);
+  white-space: nowrap;
+}
+
+.map-label-en {
+  color: rgba(231, 219, 192, 0.64);
+  font-family: var(--font-serif);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+.map-label-zh {
+  color: rgba(214, 211, 190, 0.5);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+}
+
+.map-label-ocean {
+  color: rgba(202, 220, 220, 0.32);
+}
+
+.map-label-ocean .map-label-en {
+  color: rgba(202, 220, 220, 0.4);
+  font-size: 9.5px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+}
+
+.map-label-ocean .map-label-zh {
+  color: rgba(202, 220, 220, 0.3);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.map-label-settlement .map-label-en {
+  color: rgba(231, 220, 193, 0.55);
+  font-family: var(--font-sans);
+  font-size: 8px;
+  letter-spacing: 0.11em;
+}
+
+.map-label-settlement .map-label-zh {
+  color: rgba(214, 206, 184, 0.46);
+  font-size: 8px;
+}
+
+.map-label-indigenous {
+  color: rgba(208, 190, 150, 0.45);
+}
+
+.map-label-indigenous .map-label-en {
+  color: rgba(208, 190, 150, 0.5);
+  font-size: 8.5px;
+  font-style: italic;
+  letter-spacing: 0.11em;
 }
 
 .key-place-marker {

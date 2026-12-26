@@ -80,6 +80,28 @@ describe('preload-only bundled data loader', () => {
     expect(atlas.events[0]).not.toHaveProperty('date_precision');
   });
 
+  it('accepts legacy places that omit optional era metadata while loading the new fields when present', async () => {
+    const data = realData();
+    const places = data['places.json'] as Array<Record<string, unknown>>;
+    for (const place of places) {
+      delete place.founded_year;
+      delete place.active_from;
+      delete place.active_to;
+      delete place.historical_names;
+    }
+    vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data[fileName]) } });
+    const legacyAtlas = await loadBundledAtlasData();
+    expect(legacyAtlas.places).toHaveLength(137);
+    expect(legacyAtlas.places[0]).not.toHaveProperty('founded_year');
+
+    const current = realData();
+    vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => current[fileName]) } });
+    const currentAtlas = await loadBundledAtlasData();
+    expect(currentAtlas.places.find((place) => place.id === 'new-york')?.historical_names).toEqual([
+      { name_zh: '新阿姆斯特丹', name_en: 'New Amsterdam', from_year: 1624, to_year: 1664 },
+    ]);
+  });
+
   it('rejects malformed optional governance metadata', async () => {
     const data = realData();
     const events = data['events.json'] as Array<Record<string, unknown>>;
@@ -92,5 +114,13 @@ describe('preload-only bundled data loader', () => {
     events2[0].related_event_ids = 'not-an-array';
     vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data2[fileName]) } });
     await expect(loadBundledAtlasData()).rejects.toThrow(/events\.json/);
+  });
+
+  it('rejects malformed optional place era metadata', async () => {
+    const data = realData();
+    const places = data['places.json'] as Array<Record<string, unknown>>;
+    places[0].historical_names = 'New Amsterdam';
+    vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data[fileName]) } });
+    await expect(loadBundledAtlasData()).rejects.toThrow(/places\.json/);
   });
 });

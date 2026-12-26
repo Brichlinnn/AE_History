@@ -1,7 +1,7 @@
 # 数据指南 · Data Governance Guide
 
 > 版本基线：2026-12-26（内容审计补强冻结后）  
-> 适用：`data/events.json`、`data/places.json`、`data/key_places.json`、`scripts/sources/*.mjs`  
+> 适用：`data/events.json`、`data/places.json`、`data/key_places.json`、`data/territories.geojson`、`scripts/sources/*.mjs`
 > 本阶段只做数据治理、来源审查与 schema 兼容升级；不重写 UI，不批量添加事件。UI 只读取旧的基础字段，新增字段均为可选。
 
 ## 1. 总则
@@ -57,7 +57,7 @@
 | `source_url` / `source_title` | string | 非空、合法来源；见 §2 |
 | `source_status` | enum | `seed` 或 `verified`；默认 `seed`；当前全部为 `seed` |
 
-`places.json` 当前字段：`id`、`name_zh`、`name_en`、`lat`、`lon`、`key_place`、`aliases[]`。**places 没有 `source_url` 字段**，本轮不对其做 URL 核验；它不参与本指南的事件来源分级。若要为地点补充来源/坐标精度，需另立 schema 升级。
+`places.json` 基础字段：`id`、`name_zh`、`name_en`、`lat`、`lon`、`key_place`、`aliases[]`。2026-12-26 历史地图阶段新增可选的 `founded_year`、`active_from`、`active_to`、`historical_names[]`（旧地点缺少这些字段仍合法并保持常驻可见，见 §11）。**places 没有 `source_url` 字段**，不对其做 URL 核验；地图年代标签也不属于事件来源分级。
 
 ### 3.2 新增的可选治理字段（全部向后兼容）
 
@@ -211,3 +211,59 @@ npm run build
 - 新增/修改必填字段、枚举、URL 规则、时间精度规则时，同步更新本指南、`src/types/historyAtlas.ts`（仅可选字段）、`src/lib/data.ts`、`scripts/lib/validateData.mjs`、`tooling/validate-data.mjs`、生成器和单元测试。
 - 不把可选治理字段用于未完成的叙事回填；UI 目前仍只显示旧的基础字段，新增字段不改变现有界面或交互。
 - 事件内容补齐、历史疆域 polygon、来源核验分别列在下一批；不得以“填充更多内容”为由绕过本指南。
+
+## 11. 历史疆域示意、动态标签与地点年代字段（2026-12-26）
+
+### 11.1 定位与来源状态
+
+- **全部为示意 seed，不是精确边界**：`data/territories.geojson` 的 60 个 feature 由 `scripts/sources/territories.mjs` 手工简化，形状是教学用粗多边形；不应当用于边界争议、军事/法律判断或精确面积计算。全部 feature 的 `source_status` 必须是 `"seed"`，界面说明、弹窗和 `docs/ACCEPTANCE.md` §19 均标明“简化示意/非精确边界/来源待核”。不得将 `source_status` 升级为 `verified` 而不做边界级人工核验。
+- **来源 URL 是线索而非核验**：每个 feature 的 `source_url` 只是对应英文 Wikipedia 条目提示（如 `Kingdom_of_England`、`New_France`、`British_Raj`），与事件来源规则相同属于 T3 线索，本机不联网验证；不声称已打开核验。现有 `source_url` 的统一 host 校验同样适用于疆域。未引入 OpenHistoricalMap/外部瓦片；所有几何随安装包离线分发。
+- **范围**：年代覆盖 1600–2025（校验器逐年检查至少一个 active feature）。包含 England（1649–1659 单独示意为英格兰联邦/Commonwealth of England）、Scotland、Ireland、Great Britain、United Kingdom、France、Spain、Portugal、Dutch Republic/Batavian/Netherlands、Sweden、Denmark–Norway/Denmark、Prussia/German Empire/Germany（含冷战时 West/East Germany 示意）、Habsburg/Austrian Empire/Austria-Hungary/Austria、Russian Tsardom/Empire/USSR/Russia、Ottoman Empire/Turkey、Poland–Lithuania、British India/India/Pakistan，以及 New France、New Netherland、British Colonies、British North America、New Spain/Spanish Florida/British Florida/Mexico、Dominion of Canada/Canada、United States 各扩张阶段、Union/Confederacy、原住民区域示意。它是英美与北大西洋视角的选编，不是全世界完整政权数据库；小邦、殖民地内部边界、战争占领区和精确年代边界未覆盖。
+
+### 11.2 `territories.geojson` schema
+
+`Feature<Polygon | MultiPolygon>`，`properties` 至少包含：
+
+| 字段 | 类型 / 规则 |
+| --- | --- |
+| `id` | 非空、全库唯一，kebab-case |
+| `name_zh` / `name_en` | 非空；用于领土详情和地图标签（英文通常全大写） |
+| `polity_type` | 非空分类，如 `kingdom`、`republic`、`empire`、`colonial`、`dominion`、`federation`、`indigenous`、`tsardom`、`union`、`confederal` 等 |
+| `active_from` / `active_to` | ISO 日期；`active_to` 可为 `null` 表示延续至 2025；`active_to >= active_from`，均在 1600-01-01..2025-12-31 |
+| `parent_id` | 非空字符串或 `null`；是色系/概念分组（不一定指向另一个 feature id，如 `british-isles`、`united-states`、`divided-germany`） |
+| `fill_color` / `stroke_color` | 颜色字符串；图层按 feature 取色，低透明度、细虚线边界 |
+| `fill_opacity` | 0..1 数字；当前 0.11 左右，低对比度 |
+| `label_importance` | 数字；标签碰撞排序（大者优先） |
+| `min_zoom` / `max_zoom` | 数字且 `max_zoom >= min_zoom`；同时约束该 feature 的多边形与标签在何缩放级别参与 |
+| `source_url` | 合法 `https://en.wikipedia.org/wiki/...` 线索 URL |
+| `source_status` | 当前必须为 `"seed"` |
+| `label_lng` / `label_lat` | 可选标签锚点；为避免与关键地点/事件标记碰撞，锚点可在示意区域附近人工偏移（不是精确地理中心） |
+
+- **年份快照解释**：显示与过滤按当前窗口起始年份（`displayStartDate` 的日历年）决定，区间边界以日历年快照近似（如美国 `1776-01-01` 起显示独立阶段；1861–1864 显示 Union/Confederacy 示意，1865 起恢复 United States）。字段虽为 ISO 日期，语义是年粒度示意边界，不是精确到日的历史结论。
+- **现代参考边界**：`countries.geojson` 仍是 Natural Earth 1:110m（公有领域）现代国界，不参与 `territories.geojson` 的 seed 来源计数；历史层开启时以极低不透明度作为参考（并有独立开关）。历史层关闭时现代边界略增强；可同时关闭。不得把现代国界与历史多边形渲染为同一精确边界声明。
+
+### 11.3 动态标签（`src/lib/historicalMap.ts`）
+
+- 各疆域 feature 自带的 `name_zh` / `name_en` / `label_lng` / `label_lat` / `label_importance` / `min_zoom` / `max_zoom` / `active_from` / `active_to` 生成政权标签；另有 `BASE_MAP_LABELS`（北大西洋、加勒比海、墨西哥湾、北海、Plymouth、Dublin、1624–1664 的 New Amsterdam）为同一文件内的低对比度示意标签。全部为 seed、纯装饰性文字；不随安装包外发网络，也不作为事件证据。
+- `selectActiveTerritories(collection, year, zoom?)` 与 `selectMapLabels(collection, year, zoom)` 是纯函数；`getHistoricalPlaceDisplayName(place, year)` 解析历史名称；`isPlaceVisibleInYear(place, year)` 应用年代过滤。Unit tests 在 `tests/unit/historicalMap.test.ts`。
+- **碰撞/遮挡**：标签是 DOM marker（非 glyph PBF/symbol 图层），不请求字体或瓦片；显示由年/缩放与轻量矩形碰撞决定。候选先按 `label_importance` 降序，避开可见的关键地点/事件 marker、脉冲的 padding 与地图 UI 控件；被顶替的标签 `data-visible="false"` / `data-collision` 记录原因。标签层级 `z-index:2`、`pointer-events:none`，始终低于关键地点（z≥5）、事件 marker（z6）与脉冲（z10）。碰撞在 `moveend`/`zoomend`/`resize` 与 React 数据变更时更新；飞行/拖拽动画途中标签自身随 MapLibre Marker 移动，但碰撞结果只在结束后重算。标签为低对比度小字，必要时宁可隐藏也不压住事件。
+- **已知限制**：为避让标记，个别标签锚点会偏离对应领土中心（如 1654 英国视图）；低缩放仅保留 `min_zoom` 允许的主要政权/海洋。Plymouth/Dublin 是动态聚落标签，不是第 17/18 个 key place，也无 key-place 按钮/事件列表；它们用于满足 1654 早期聚落显示，不改变 16 个关键地点数据。标签文字/锚点是人工示意，非地名学考证。
+
+### 11.4 地点年代字段（向后兼容）
+
+`places.json`（由 `scripts/sources/placeHistory.mjs` 合并生成）新增可选：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `founded_year` | 整数或 `null`（缺省视为 null） | 大致建城/设治/首次特许年份，仅用于地图主标记/标签的年代可见性；不是精确考古结论。当前值：London 43、Edinburgh 1124、Manchester 1301、Liverpool 1207、Bristol 1155、Oxford 912、Cambridge 1209、Boston 1630、New York 1624、Philadelphia 1682、Washington D.C. 1790、Chicago 1833、Los Angeles 1781、San Francisco 1776、Jamestown 1607、Gettysburg 1786。 |
+| `active_from` / `active_to` | ISO 日期或 `null` | 地图年代可见窗口；缺省时 `founded_year` 作为下界、无上界。当前 16 个 key place 的 `active_from` 为 1600 或建城年、`active_to` 为 null；其余 121 个 place 字段为 `null`/空数组以保持兼容。 |
+| `historical_names` | `{name_zh, name_en, from_year, to_year|null}[]` | 按年份匹配的历史显示名；当前只给 New York 设置 `新阿姆斯特丹 / New Amsterdam`（1624–1664），其他为空数组。搜索/地点面板仍使用规范名，事件数据不变。 |
+
+- 旧 `places.json` 缺少这些字段时，loader 与校验器仍接受，地图上默认常驻所有旧地点（不制造年代变化）；新增字段存在时严格校验类型/范围。`key_places.json` 的旧 `active_from/active_to` 仍保持 `null`，不被新过滤替代。当前 16 个 key place 仍在数据里、地点面板/搜索/事件列表仍可打开，**只是地图主标记按年代隐藏/显示**；不修改事件 `place_id` 或计数。
+- 关键地点当前数据的最早事件均不早于其地图可见年（例如 Boston 最早 1630、Washington 最早 1800），因此不会出现“事件在地图上找不到关键地点主标记”的正常数据情况；若未来新增早于 founded_year 的事件，`buildWindowMarkerModel` 的 `activeKeyPlaceIds` 会让它退化为独立事件 marker 而不会消失（`tests/unit/mapMarkers.test.ts` 覆盖）。
+
+### 11.5 生成、校验与变更控制
+
+- 修改 `scripts/sources/territories.mjs` / `placeHistory.mjs` 后运行 `npm run data:build`，再 `npm run verify:data`、`npm run verify:data:governance`、`npm test`。产物是 `data/territories.geojson` 与 `data/places.json`；不要只手改生成 JSON。
+- `scripts/lib/validateData.mjs` 新增校验：place 可选字段的形状/日期/历史名称；territory 的必填字段、唯一 id、日期范围、颜色透明度、zoom 范围、label anchor、Wikipedia 线索 URL、`source_status:"seed"`、Polygon/MultiPolygon、1600–2025 每年至少一个 active feature；stats 新增 `territoryFeatures` / `territorySeedCount`。`tooling/validate-data.mjs` 的基础治理校验仍通过；它侧重事件和旧 key place，历史层 schema 以 `verify:data` 为准。
+- 数据量：60 features、约 92 KB（JSON 2 空格格式化后）；无大库/topojson、无外部瓦片/字体，启动不会拉取额外网络资源。标签与边界全部本地内联/离线。

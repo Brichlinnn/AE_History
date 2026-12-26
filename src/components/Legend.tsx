@@ -1,7 +1,43 @@
 import { ChevronDown, ChevronUp, Layers3 } from 'lucide-react';
 import { useState } from 'react';
+import type { MapLayerKey, MapLayerState } from '../lib/mapLayerPreferences';
 
-export function Legend(): JSX.Element {
+interface LegendProps {
+  mapLayers: MapLayerState;
+  onToggleMapLayer: (key: MapLayerKey) => void;
+}
+
+const LAYER_OPTIONS: Array<{
+  key: MapLayerKey;
+  label: string;
+  hint: string;
+  swatch: string;
+  testId: string;
+}> = [
+  {
+    key: 'territories',
+    label: '历史疆域',
+    hint: '低对比度简化多边形，seed 示意，非精确边界',
+    swatch: 'territory',
+    testId: 'map-layer-territories',
+  },
+  {
+    key: 'labels',
+    label: '周边标注',
+    hint: '按年份与缩放显示的海洋、政权与早期聚落标签',
+    swatch: 'labels',
+    testId: 'map-layer-labels',
+  },
+  {
+    key: 'modernBoundaries',
+    label: '现代参考边界',
+    hint: 'Natural Earth 现代国界参考；开启历史疆域时淡化',
+    swatch: 'modern',
+    testId: 'map-layer-modern-boundaries',
+  },
+];
+
+export function Legend({ mapLayers, onToggleMapLayer }: LegendProps): JSX.Element {
   const [expanded, setExpanded] = useState(() => window.innerHeight >= 820);
 
   return (
@@ -54,7 +90,7 @@ export function Legend(): JSX.Element {
             <div className="legend-place-rows">
               <span className="legend-place-item">
                 <span className="legend-place-key" aria-hidden="true" />
-                常驻地点
+                当年代关键地点
               </span>
               <span className="legend-place-item">
                 <span className="legend-place-key is-active" aria-hidden="true" />
@@ -65,6 +101,29 @@ export function Legend(): JSX.Element {
           <div className="legend-source">
             <span>底图：Natural Earth 1:110m · Public Domain</span>
             <span>事件来源：Wikipedia 条目链接（来源待核）</span>
+          </div>
+          <div className="legend-layer-section">
+            <div className="legend-heading">地图图层 · 可独立关闭</div>
+            <div className="legend-layer-toggles" role="group" aria-label="地图内容图层">
+              {LAYER_OPTIONS.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  className={`legend-layer-toggle ${mapLayers[option.key] ? 'is-on' : ''}`}
+                  data-testid={option.testId}
+                  aria-pressed={mapLayers[option.key]}
+                  title={option.hint}
+                  onClick={() => onToggleMapLayer(option.key)}
+                >
+                  <span className={`legend-layer-swatch legend-layer-swatch-${option.swatch}`} aria-hidden="true" />
+                  <span>{option.label}</span>
+                  <span className="legend-layer-dot" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <p className="legend-layer-note" data-testid="legend-territory-note">
+              历史疆域为简化 GeoJSON 示意（seed，来源待核），非精确边界；同一政权分阶段显示。
+            </p>
           </div>
         </div>
       )}

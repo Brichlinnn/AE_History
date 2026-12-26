@@ -58,6 +58,8 @@ describe('bundled atlas dataset', () => {
     expect(result.stats.seedCount).toBe(373);
     expect(result.stats.verifiedCount).toBe(0);
     expect(result.stats.countryFeatures).toBe(177);
+    expect(result.stats.territoryFeatures).toBe(60);
+    expect(result.stats.territorySeedCount).toBe(60);
   });
 
   it('keeps every topic alias pointing at a real bundled event', () => {
@@ -127,5 +129,27 @@ describe('bundled atlas dataset', () => {
     });
     expect(result.ok).toBe(false);
     expect(result.errors.some((error: string) => error.includes('preset year 1600'))).toBe(true);
+  });
+
+  it('validates historical place metadata and schematic territory provenance', () => {
+    const bundle = loadBundle();
+    const broken = {
+      ...bundle,
+      places: (bundle.places as Array<Record<string, unknown>>).map((place) => ({ ...place })),
+      territories: structuredClone(bundle.territories) as {
+        type: string;
+        features: Array<{ properties: Record<string, unknown> }>;
+      },
+    };
+    const boston = broken.places.find((place) => place.id === 'boston');
+    expect(boston?.founded_year).toBe(1630);
+    if (boston) boston.founded_year = 'long ago';
+    broken.territories.features[0].properties.source_status = 'verified';
+    broken.territories.features[0].properties.active_to = '1500-01-01';
+    const result = validateAtlasData(broken);
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((error: string) => error.includes('boston has invalid founded_year'))).toBe(true);
+    expect(result.errors.some((error: string) => error.includes('source_status must be seed'))).toBe(true);
+    expect(result.errors.some((error: string) => error.includes('active_to precedes active_from'))).toBe(true);
   });
 });
