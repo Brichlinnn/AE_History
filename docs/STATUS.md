@@ -364,6 +364,15 @@
 5. 既有 resilience 重试恢复 E2E 首轮偶发失败，下一批可加固导航等待/上下文重建；本轮未改 UI/测试行为，只记录并重跑通过。
 6. 未推送、未运行 dist:win / Release 重建；发布需在后续阶段重新打包并更新验收哈希。
 
+## 基线收口：schema 基线重打包与断网 portable 冒烟 · 2026-12-26
+
+- 起点为提交 `6a4c9af`；按“只收口、不补新内容”执行：**未新增事件、未批量填写 `context_zh`/`significance_zh`、未改 UI 与 schema 字段**；新包仍为 373 事件 / 137 地点 / 16 关键地点，全部 `seed=373`、`verified=0`。
+- **最终命令一次通过**：`npm run lint` 0；`npm test` 0（Vitest **45** + Playwright Electron **12**，43.8s）；`npm run build` 0（Vite 3.51s，JS 1,027.98 kB）；`npm run dist:win` 0（electron-builder 26.0.20，x64 Setup+portable）；`npm run verify:packaged` 0（`ok=true, isPackaged=true, events=373, places=137, keyPlaces=16, countryFeatures=177, consoleErrors=0, pageErrors=0`）。本轮 `npm test` 没有复现上一阶段的 resilience 偶发失败。
+- 新生成 `release/AngloAmericanHistoryAtlas-Setup.exe`：**88,787,934 字节**，SHA-256 `b8478613a46ecb3aa39bdf77f486285ce91caa31f77ddfd654ad64b47eb42b90`（14:52:50）；`release/AngloAmericanHistoryAtlas-portable.exe`：**88,364,092 字节**，SHA-256 `05b713c397d194b3a9d2a2155a4f128c0170944e41b3c6b53decdbf8476445db`（14:52:52）。两 exe `NotSigned`，`release/SHA256SUMS.txt` 已同步为以上最终哈希。
+- **新 portable 断网冒烟通过**（进程级失效代理+DNS 阻断；非管理员未禁用网卡）：默认 1700/1 条/16 关键地点，地图 zoom 2.470→3.470；1776 跳转 5 条、播放约 450ms 后暂停冻结；筛选 UK→1、US→4、US+war→2、importance=5→0 空态、清除恢复 5；搜索 Boston Tea Party 打开详情并跳 1773；London 全部 94 ↔ 当前窗口 1 ↔ 全部 94；0 console/page error、0 非本地资源、0 `[network-guard]`；stub 退出/端口关闭/无残留。
+- **新 schema 读取确认**：便携版 preload IPC 读到 373 事件 / 137 地点，373 条全部具备 9 个新可选字段（`date_precision:"day"`、`source_publisher:"Wikipedia"`、`seed=373`、`verified=0`、`verified_at:null`、缺 `source_url=0`）。主进程日志 `dataDirectory` 为解包目录下 `\\AngloAmericanHistoryAtlas-portable\\resources\\data`；其中 `events.json` 实测 373 条、SHA-256 `93828ac0ca6512e740f1c5d7172240e0f6a399fa76a37276cecc3d271dd6e265`，与工作区数据文件完全一致。
+- 遗留（详见 `docs/ACCEPTANCE.md` §13）：`context_zh`/`significance_zh`/`subcategory`/`key_people`/`tags`/`related_event_ids` 仍为空默认，等待人工审核清单；全部 373 条仍 seed、无伪 verified；历史疆域/地点来源字段未补；exe 未签名、未推送/未发新 Release（远程 v0.1.0 仍是旧 343 事件资产）。上一阶段 resilience E2E 偶发项本轮未复现但仍作为已知 flaky 观察。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

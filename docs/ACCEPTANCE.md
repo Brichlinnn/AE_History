@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§12**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收；§12 未重跑 dist，exe 仍为 §11）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§13**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的最终重打包与断网 portable 冒烟；最新 exe 以 §13 为准）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -403,3 +403,55 @@ key place coverage: 16 key places; min events=5
 3. places 缺来源/坐标精度字段；历史疆域多边形仍为空；均需后续 schema 设计，不能伪造。
 4. 非 Wikipedia 的可信来源若写入 `source_url`，需调整产品校验 host、外链白名单及 UI 来源显示文案；本轮不重写 UI，故没做。
 5. 原生 resilience E2E 偶发导航上下文销毁（首轮 1 次，重跑通过）；下一批加固等待/重试；同时补重新打包与 Release 流程（本轮未 dist）。
+
+## 13. 基线收口：schema 基线重打包与断网 portable 冒烟（2026-12-26）
+
+### 13.1 范围、命令与重打包结果
+
+- 起点为数据治理/schema 提交 `6a4c9af`。本轮只收口基线与重新打包：**未新增事件、未新增或批量填写 `context_zh`/`significance_zh`、未改 UI/业务代码、未改 schema 字段**；事件 373、地点 137、关键地点 16 在新包中保持不变；全部仍 `seed=373 / verified=0`。
+- 最终命令单次运行全部通过，日志在项目外 `C:\projects\_tooling\closeout-logs`：
+
+| 命令 | 退出码 | 本轮实测 |
+| --- | ---: | --- |
+| `npm run lint` | 0 | `eslint . --max-warnings=0`，0 error / 0 warning |
+| `npm test` | 0 | Vitest **45（7 文件）** + Playwright Electron **12**（43.8s），本轮一次通过，无首轮失败 |
+| `npm run build` | 0 | Vite 5.4.21 `built in 3.51s` + 主进程 tsc；JS 1,027.98 kB（gzip 290.85）、CSS 123.02 kB（gzip 21.59）、HTML 0.78 kB |
+| `npm run dist:win` | 0 | electron-builder 26.0.20，重建 x64 NSIS Setup 与 portable（构建日志内 Vite 3.60s） |
+| `npm run verify:packaged` | 0 | 对新 `release/win-unpacked`：`ok=true, isPackaged=true, events=373, places=137, keyPlaces=16, countryFeatures=177, consoleErrors=0, pageErrors=0` |
+
+**本轮新生成的实际产物：**
+
+| 文件 | 字节 / MiB | 最后写入（Asia/Shanghai） | SHA-256 |
+| --- | ---: | --- | --- |
+| `release/AngloAmericanHistoryAtlas-Setup.exe` | **88,787,934 / 84.67** | 2026-12-26 14:52:50 | `b8478613a46ecb3aa39bdf77f486285ce91caa31f77ddfd654ad64b47eb42b90` |
+| `release/AngloAmericanHistoryAtlas-portable.exe` | **88,364,092 / 84.27** | 2026-12-26 14:52:52 | `05b713c397d194b3a9d2a2155a4f128c0170944e41b3c6b53decdbf8476445db` |
+
+- 两 exe 仍为 `NotSigned`。`release/SHA256SUMS.txt` 已刷新为以上两个最终哈希；`release/latest.yml`、blockmap 随 `dist:win` 更新。该哈希和大小取代 §11/§12 的上一轮本地构建记录。
+- 本轮没有变更版本（`package.json` 仍 0.1.0）、没有推送、打 Tag 或上传 GitHub Release；远程 `v0.1.0` 仍是旧的 343 事件资产。
+
+### 13.2 断网 portable 冒烟（新 schema 包）
+
+启动对象是 **本轮新生成的 `release/AngloAmericanHistoryAtlas-portable.exe`**（哈希见 §13.1）。仍使用隔离临时 profile 与临时工作目录；测试账户非管理员，因此采用**进程级断网**：失效代理 `--proxy-server=http://127.0.0.1:9`、`--host-resolver-rules=MAP * ~NOTFOUND`、`--disable-background-networking`，环境 HTTP/HTTPS/ALL_PROXY 同样指向 `127.0.0.1:9`。本地 `--remote-debugging-port=9333` 仅作自动化观察；未改应用代码。**未做系统级禁用网卡**（遗留验证边界）。
+
+实测结果（`portable-offline-check.mjs` 退出码 0，原始 JSON 存于 `_tooling/portable-offline-result.json`）：
+
+| 冒烟项 | 实测结果 |
+| --- | --- |
+| 启动与地图 | 便携版解包后启动，日志出现 `Application starting ... "packaged":true`、`Atlas data loaded`、`Offline map ready`；初始窗口 1700、事件流 1 条、事件点 1、关键地点标记 **16**、地图 canvas 1 个，中心 `-62.2500,44.7138`，zoom 2.470；点击放大后 zoom **2.470 → 3.470**，16 个关键地点标记仍在 |
+| 时间轴 | 日粒度空状态下点 1776 → 窗口 `1776-01-01 至 1776-12-30`、5 条；点播放约 450ms 再暂停 → 窗口推进至 `1776-06-23 至 1777-06-22`，状态“已暂停 · 窗口冻结” |
+| 事件流筛选 | 回到 1776 年窗口：国家=UK → **1** 条（The Wealth of Nations）；US → **4** 条；US+category=war → **2** 条；再选 importance=5 → **0** 条并显示筛选空态；点击空态清除后恢复 **5** 条且三个下拉均回 `ALL` |
+| 搜索 | 输入 `Boston Tea Party` → 结果出现并打开详情：标题 “Boston Tea Party”，窗口跳至 `1773-12-16 至 1774-12-15`，来源链接 `https://en.wikipedia.org/wiki/Boston_Tea_Party` |
+| 关键地点面板 | 搜索并打开 London → “London / 伦敦”；全部时间 **94** 条 → 当前窗口 **1** 条 → 切回全部时间 **94** 条；按钮计数显示 `全部时间 94` / `当前窗口 1` |
+| **从 resources/data 读取新 schema** | 通过页面 `window.historyAtlas.readData('events.json')`（preload IPC）读取：**373 事件 / 137 地点**，373 条全部具备 9 个新可选字段；`date_precision` 全为 `day`、`source_publisher` 全为 `Wikipedia`、`seed=373`、`verified=0`、`verified_at` 非空 0、缺 `source_url` 0。主进程日志的 `dataDirectory` 为 `...\\AngloAmericanHistoryAtlas-portable\\resources\\data`；解包目录内 `events.json` 实测 **373 条**，SHA-256 `93828ac0ca6512e740f1c5d7172240e0f6a399fa76a37276cecc3d271dd6e265`，与工作区 `data/events.json` **完全一致** |
+| 离线与退出 | 非 `file/blob/data` 资源 0；主日志 `[network-guard]` 0；`consoleErrors=0`、`pageErrors=0`；关闭后 portable stub 已退出、CDP 端口已关闭，无残留测试进程、临时 profile 清理成功 |
+
+以上证明新 portable 在进程级断网环境下加载的是**新 schema 的 `resources/data/events.json`**，地图、时间轴、搜索、筛选、关键地点面板均正常；打开新包未引入可见 UI 变化。
+
+### 13.3 遗留项（本阶段未处理，等待人工审核清单）
+
+1. **`context_zh` / `significance_zh` 仍全部为 `null`**；`subcategory`、`key_people`、`tags`、`related_event_ids` 仍为空/默认。本阶段严格未批量补写；等待用户提供人工审核清单后再逐条编辑，并按 `docs/DATA_GUIDE.md` 核验。
+2. **来源状态仍 `seed=373 / verified=0`**。本机到 Wikipedia 的链路仍不可用，未重新进行逐条 URL 核验，不将任何条目标为 verified；后续需在可访问网络环境检查 official/primary 来源后人工晋级。
+3. 历史疆域 `territories.geojson` 仍为空，地点 `source_url`/坐标精度元数据仍缺，D 级低缩放标签/同标题等问题仍在；按本轮“只收口、不补新内容”未处理。
+4. 两 exe 仍 `NotSigned`；未推送、未创建新 Tag/Release，GitHub 下载资产仍是 343 事件旧版。正式发布前还需版本/发布流程与可选的签名决定。
+5. 上一阶段记录的原生 resilience E2E 偶发导航竞态（§12.5）本轮未复现、`npm test` 一次通过；未改测试/UI，仍保留为已知 flaky 观察项。
+6. 断网冒烟是进程级阻断，不是系统级拔网线/禁用网卡；该边界如实保留，下一批若要更严格验证需在可禁用网络的测试环境重复。
