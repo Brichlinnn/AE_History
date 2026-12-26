@@ -847,5 +847,366 @@
     "color_key": "spanish",
     "source_url": "https://en.wikipedia.org/wiki/Central_America",
     "source_status": "seed"
+  },
+  {
+    "id": "alaska-indigenous",
+    "name_zh": "阿拉斯加原住民区域（示意）",
+    "name_en": "ALASKA · INDIGENOUS PEOPLES",
+    "polity_type": "indigenous",
+    "active_from": "1600-01-01",
+    "active_to": "1740-12-31",
+    "parent_id": null,
+    "label_importance": 3.3,
+    "min_zoom": 1.2,
+    "color_key": "pacificIndigenous",
+    "source_url": "https://en.wikipedia.org/wiki/Alaska_Natives",
+    "source_status": "seed",
+    "keep_tiny": true
+  },
+  {
+    "id": "russian-america",
+    "name_zh": "俄属美洲（示意）",
+    "name_en": "RUSSIAN AMERICA",
+    "polity_type": "colonial",
+    "active_from": "1741-01-01",
+    "active_to": "1866-12-31",
+    "parent_id": null,
+    "label_importance": 4.1,
+    "min_zoom": 1.2,
+    "color_key": "russian",
+    "source_url": "https://en.wikipedia.org/wiki/Russian_America",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "detail_name_en": "RUSSIAN AMERICA",
+    "detail_name_zh": "俄属美洲（示意）",
+    "detail_min_zoom": 5.3
+  },
+  {
+    "id": "alaska-us-district",
+    "name_zh": "美国阿拉斯加属地",
+    "name_en": "ALASKA · U.S. DISTRICT",
+    "polity_type": "territory",
+    "active_from": "1867-01-01",
+    "active_to": "1911-12-31",
+    "parent_id": null,
+    "label_importance": 3.9,
+    "min_zoom": 1.2,
+    "color_key": "american",
+    "source_url": "https://en.wikipedia.org/wiki/District_of_Alaska",
+    "source_status": "seed",
+    "keep_tiny": true
+  },
+  {
+    "id": "alaska-territory",
+    "name_zh": "阿拉斯加领地",
+    "name_en": "TERRITORY OF ALASKA",
+    "polity_type": "organized territory",
+    "active_from": "1912-01-01",
+    "active_to": "1958-12-31",
+    "parent_id": null,
+    "label_importance": 4,
+    "min_zoom": 1.2,
+    "color_key": "american",
+    "source_url": "https://en.wikipedia.org/wiki/Territory_of_Alaska",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "detail_name_en": "TERRITORY OF ALASKA",
+    "detail_name_zh": "阿拉斯加领地",
+    "detail_min_zoom": 5.3
+  },
+  {
+    "id": "alaska-state",
+    "name_zh": "阿拉斯加 · 美国",
+    "name_en": "ALASKA · UNITED STATES",
+    "polity_type": "state",
+    "active_from": "1959-01-01",
+    "active_to": "2025-12-31",
+    "parent_id": null,
+    "label_importance": 4.6,
+    "min_zoom": 1.2,
+    "color_key": "american",
+    "source_url": "https://en.wikipedia.org/wiki/Alaska",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "detail_name_en": "ALASKA · UNITED STATES",
+    "detail_name_zh": "阿拉斯加 · 美国",
+    "detail_min_zoom": 5.3
+  },
+  {
+    "id": "hawaii-indigenous",
+    "name_zh": "夏威夷原住民/酋邦（示意）",
+    "name_en": "HAWAII · INDIGENOUS CHIEFDOMS",
+    "polity_type": "indigenous",
+    "active_from": "1600-01-01",
+    "active_to": "1794-12-31",
+    "parent_id": null,
+    "label_importance": 3.6,
+    "min_zoom": 1.2,
+    "color_key": "pacificIndigenous",
+    "source_url": "https://en.wikipedia.org/wiki/Ancient_Hawaii",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "island_markers": [
+      [
+        -155.5,
+        19.6
+      ],
+      [
+        -156.35,
+        20.8
+      ],
+      [
+        -157.98,
+        21.45
+      ],
+      [
+        -159.5,
+        22.05
+      ],
+      [
+        -157,
+        21.13
+      ],
+      [
+        -156.92,
+        20.83
+      ],
+      [
+        -160.1,
+        21.9
+      ],
+      [
+        -177.37,
+        28.21
+      ]
+    ],
+    "label_offset": [
+      0,
+      -38
+    ]
+  },
+  {
+    "id": "hawaii-kingdom",
+    "name_zh": "夏威夷王国",
+    "name_en": "HAWAIIAN KINGDOM",
+    "polity_type": "kingdom",
+    "active_from": "1795-01-01",
+    "active_to": "1892-12-31",
+    "parent_id": null,
+    "label_importance": 4.2,
+    "min_zoom": 1.2,
+    "color_key": "hawaiian",
+    "source_url": "https://en.wikipedia.org/wiki/Hawaiian_Kingdom",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "island_markers": [
+      [
+        -155.5,
+        19.6
+      ],
+      [
+        -156.35,
+        20.8
+      ],
+      [
+        -157.98,
+        21.45
+      ],
+      [
+        -159.5,
+        22.05
+      ],
+      [
+        -157,
+        21.13
+      ],
+      [
+        -156.92,
+        20.83
+      ],
+      [
+        -160.1,
+        21.9
+      ],
+      [
+        -177.37,
+        28.21
+      ]
+    ],
+    "detail_name_en": "KINGDOM OF HAWAII",
+    "detail_name_zh": "夏威夷王国",
+    "detail_min_zoom": 5.3,
+    "label_offset": [
+      0,
+      -38
+    ]
+  },
+  {
+    "id": "hawaii-republic",
+    "name_zh": "夏威夷共和国（过渡示意）",
+    "name_en": "REPUBLIC OF HAWAII",
+    "polity_type": "republic",
+    "active_from": "1893-01-01",
+    "active_to": "1897-12-31",
+    "parent_id": null,
+    "label_importance": 3.9,
+    "min_zoom": 1.2,
+    "color_key": "hawaiianRepublic",
+    "source_url": "https://en.wikipedia.org/wiki/Republic_of_Hawaii",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "island_markers": [
+      [
+        -155.5,
+        19.6
+      ],
+      [
+        -156.35,
+        20.8
+      ],
+      [
+        -157.98,
+        21.45
+      ],
+      [
+        -159.5,
+        22.05
+      ],
+      [
+        -157,
+        21.13
+      ],
+      [
+        -156.92,
+        20.83
+      ],
+      [
+        -160.1,
+        21.9
+      ],
+      [
+        -177.37,
+        28.21
+      ]
+    ],
+    "detail_name_en": "REPUBLIC OF HAWAII",
+    "detail_name_zh": "夏威夷共和国（过渡示意）",
+    "detail_min_zoom": 5.3,
+    "label_offset": [
+      0,
+      -38
+    ]
+  },
+  {
+    "id": "hawaii-territory",
+    "name_zh": "美国夏威夷领地",
+    "name_en": "HAWAII · U.S. TERRITORY",
+    "polity_type": "organized territory",
+    "active_from": "1898-01-01",
+    "active_to": "1958-12-31",
+    "parent_id": null,
+    "label_importance": 4,
+    "min_zoom": 1.2,
+    "color_key": "american",
+    "source_url": "https://en.wikipedia.org/wiki/Territory_of_Hawaii",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "island_markers": [
+      [
+        -155.5,
+        19.6
+      ],
+      [
+        -156.35,
+        20.8
+      ],
+      [
+        -157.98,
+        21.45
+      ],
+      [
+        -159.5,
+        22.05
+      ],
+      [
+        -157,
+        21.13
+      ],
+      [
+        -156.92,
+        20.83
+      ],
+      [
+        -160.1,
+        21.9
+      ],
+      [
+        -177.37,
+        28.21
+      ]
+    ],
+    "detail_name_en": "HAWAII · U.S. TERRITORY",
+    "detail_name_zh": "美国夏威夷领地",
+    "detail_min_zoom": 5.3,
+    "label_offset": [
+      0,
+      -38
+    ]
+  },
+  {
+    "id": "hawaii-state",
+    "name_zh": "夏威夷 · 美国",
+    "name_en": "HAWAII · UNITED STATES",
+    "polity_type": "state",
+    "active_from": "1959-01-01",
+    "active_to": "2025-12-31",
+    "parent_id": null,
+    "label_importance": 4.6,
+    "min_zoom": 1.2,
+    "color_key": "american",
+    "source_url": "https://en.wikipedia.org/wiki/Hawaii",
+    "source_status": "seed",
+    "keep_tiny": true,
+    "island_markers": [
+      [
+        -155.5,
+        19.6
+      ],
+      [
+        -156.35,
+        20.8
+      ],
+      [
+        -157.98,
+        21.45
+      ],
+      [
+        -159.5,
+        22.05
+      ],
+      [
+        -157,
+        21.13
+      ],
+      [
+        -156.92,
+        20.83
+      ],
+      [
+        -160.1,
+        21.9
+      ],
+      [
+        -177.37,
+        28.21
+      ]
+    ],
+    "detail_name_en": "HAWAII · UNITED STATES",
+    "detail_name_zh": "夏威夷 · 美国",
+    "detail_min_zoom": 5.3,
+    "label_offset": [
+      0,
+      -38
+    ]
   }
 ]

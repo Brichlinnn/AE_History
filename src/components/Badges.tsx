@@ -7,11 +7,12 @@ interface CountryChipProps {
   date: string;
   lat: number;
   lon: number;
+  affiliationCode?: string | null;
   size?: 'sm' | 'md';
 }
 
-export function CountryChip({ country, date, lat, lon, size = 'sm' }: CountryChipProps): JSX.Element {
-  const historical = getHistoricalAffiliation(date, country, lat, lon);
+export function CountryChip({ country, date, lat, lon, affiliationCode, size = 'sm' }: CountryChipProps): JSX.Element {
+  const historical = getHistoricalAffiliation(date, country, lat, lon, affiliationCode);
   return (
     <span
       className={`country-chip country-chip-${country.toLowerCase()} ${size === 'md' ? 'is-medium' : ''}`}

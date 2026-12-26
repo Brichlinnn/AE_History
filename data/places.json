@@ -1906,8 +1906,8 @@
       "珍珠港",
       "Pearl Harbor"
     ],
-    "founded_year": null,
-    "active_from": null,
+    "founded_year": 1908,
+    "active_from": "1908-01-01",
     "active_to": null,
     "historical_names": []
   },
@@ -2251,5 +2251,228 @@
     "active_from": null,
     "active_to": null,
     "historical_names": []
+  },
+  {
+    "id": "kayak-island",
+    "name_zh": "卡亚克岛",
+    "name_en": "Kayak Island, Alaska",
+    "lat": 59.9333,
+    "lon": -144.4333,
+    "key_place": false,
+    "aliases": [
+      "卡亚克岛",
+      "Kayak Island",
+      "Bering landing site"
+    ],
+    "founded_year": 1741,
+    "active_from": "1741-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "kodiak",
+    "name_zh": "科迪亚克",
+    "name_en": "Kodiak, Alaska",
+    "lat": 57.79,
+    "lon": -152.4072,
+    "key_place": false,
+    "aliases": [
+      "科迪亚克",
+      "Kodiak",
+      "Kodiak Island"
+    ],
+    "founded_year": 1784,
+    "active_from": "1784-01-01",
+    "active_to": null,
+    "historical_names": [
+      {
+        "name_zh": "科迪亚克（俄属定居点）",
+        "name_en": "Kodiak (Russian settlement)",
+        "from_year": 1784,
+        "to_year": 1867
+      }
+    ]
+  },
+  {
+    "id": "sitka",
+    "name_zh": "锡特卡",
+    "name_en": "Sitka, Alaska",
+    "lat": 57.0531,
+    "lon": -135.33,
+    "key_place": false,
+    "aliases": [
+      "锡特卡",
+      "Sitka",
+      "新阿尔汉格尔斯克",
+      "New Archangel"
+    ],
+    "founded_year": 1799,
+    "active_from": "1799-01-01",
+    "active_to": null,
+    "historical_names": [
+      {
+        "name_zh": "新阿尔汉格尔斯克",
+        "name_en": "New Archangel",
+        "from_year": 1799,
+        "to_year": 1867
+      }
+    ]
+  },
+  {
+    "id": "juneau",
+    "name_zh": "朱诺",
+    "name_en": "Juneau, Alaska",
+    "lat": 58.3019,
+    "lon": -134.4197,
+    "key_place": false,
+    "aliases": [
+      "朱诺",
+      "Juneau"
+    ],
+    "founded_year": 1880,
+    "active_from": "1880-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "skagway",
+    "name_zh": "斯卡圭",
+    "name_en": "Skagway, Alaska",
+    "lat": 59.4583,
+    "lon": -135.3139,
+    "key_place": false,
+    "aliases": [
+      "斯卡圭",
+      "Skagway"
+    ],
+    "founded_year": 1897,
+    "active_from": "1897-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "anchorage",
+    "name_zh": "安克雷奇",
+    "name_en": "Anchorage, Alaska",
+    "lat": 61.2181,
+    "lon": -149.9003,
+    "key_place": false,
+    "aliases": [
+      "安克雷奇",
+      "Anchorage"
+    ],
+    "founded_year": 1914,
+    "active_from": "1914-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "fairbanks",
+    "name_zh": "费尔班克斯",
+    "name_en": "Fairbanks, Alaska",
+    "lat": 64.8378,
+    "lon": -147.7164,
+    "key_place": false,
+    "aliases": [
+      "费尔班克斯",
+      "Fairbanks"
+    ],
+    "founded_year": 1903,
+    "active_from": "1903-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "dutch-harbor",
+    "name_zh": "荷兰港",
+    "name_en": "Dutch Harbor, Alaska",
+    "lat": 53.9,
+    "lon": -166.54,
+    "key_place": false,
+    "aliases": [
+      "荷兰港",
+      "Dutch Harbor",
+      "Unalaska",
+      "乌纳拉斯卡"
+    ],
+    "founded_year": 1941,
+    "active_from": "1941-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "prudhoe-bay",
+    "name_zh": "普拉德霍湾",
+    "name_en": "Prudhoe Bay, Alaska",
+    "lat": 70.2553,
+    "lon": -148.3372,
+    "key_place": false,
+    "aliases": [
+      "普拉德霍湾",
+      "Prudhoe Bay"
+    ],
+    "founded_year": 1968,
+    "active_from": "1968-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "valdez",
+    "name_zh": "瓦尔迪兹",
+    "name_en": "Valdez, Alaska",
+    "lat": 61.1308,
+    "lon": -146.3483,
+    "key_place": false,
+    "aliases": [
+      "瓦尔迪兹",
+      "Valdez"
+    ],
+    "founded_year": 1898,
+    "active_from": "1898-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "waimea-kauai",
+    "name_zh": "怀梅阿（考艾岛）",
+    "name_en": "Waimea, Kauai",
+    "lat": 21.9567,
+    "lon": -159.7861,
+    "key_place": false,
+    "aliases": [
+      "怀梅阿",
+      "Waimea",
+      "Waimea, Kauai",
+      "库艾岛",
+      "Kauai"
+    ],
+    "founded_year": 1778,
+    "active_from": "1778-01-01",
+    "active_to": null,
+    "historical_names": []
+  },
+  {
+    "id": "honolulu",
+    "name_zh": "檀香山",
+    "name_en": "Honolulu, Hawaii",
+    "lat": 21.3069,
+    "lon": -157.8583,
+    "key_place": false,
+    "aliases": [
+      "檀香山",
+      "Honolulu",
+      "火奴鲁鲁"
+    ],
+    "founded_year": 1804,
+    "active_from": "1804-01-01",
+    "active_to": null,
+    "historical_names": [
+      {
+        "name_zh": "火奴鲁鲁",
+        "name_en": "Honolulu",
+        "from_year": 1804,
+        "to_year": null
+      }
+    ]
   }
 ]

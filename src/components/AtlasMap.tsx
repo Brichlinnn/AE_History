@@ -114,8 +114,10 @@ const UK_BOUNDS: [[number, number], [number, number]] = [
   [2.7, 61.0],
 ];
 const US_BOUNDS: [[number, number], [number, number]] = [
-  [-125.5, 24.0],
-  [-66.5, 49.5],
+  // Wider North America view so Alaska (including the Aleutians) and Hawaii
+  // are both on screen together with the lower 48.
+  [-180, 18],
+  [-65, 72],
 ];
 const LOW_ZOOM_THRESHOLD = 4.5;
 const PRIORITY_PLACE_IDS = new Set([
@@ -272,12 +274,29 @@ function buildGraticule(): FeatureCollection<Geometry, GeoJsonProperties> {
 }
 
 function buildOfflineStyle(data: AtlasData): StyleSpecification {
+  const islandMarkers = new Map<string, [number, number]>();
+  for (const feature of (data.territories as unknown as TerritoryCollection).features) {
+    for (const marker of feature.properties.island_markers ?? []) {
+      islandMarkers.set(`${marker[0].toFixed(2)},${marker[1].toFixed(2)}`, marker);
+    }
+  }
   const style = {
     version: 8,
     name: 'AngloAmericanHistoryAtlas · Offline Parchment',
     sources: {
       countries: { type: 'geojson', data: data.countries },
       territories: { type: 'geojson', data: data.territories },
+      'territory-island-dots': {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: [...islandMarkers.values()].map((marker, index) => ({
+            type: 'Feature',
+            properties: { id: `pacific-island-dot-${index + 1}` },
+            geometry: { type: 'Point', coordinates: marker },
+          })),
+        },
+      },
       graticule: { type: 'geojson', data: buildGraticule() },
     },
     layers: [
@@ -334,6 +353,18 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         },
       },
       {
+        // The cross-state early indigenous schematic is a subordinate underlay,
+        // below every sovereign polity fill; it can never cover modern USA.
+        id: 'territories-indigenous-fill',
+        type: 'fill',
+        source: 'territories',
+        filter: ['all', ['==', ['get', 'layer_role'], 'territory'], ['==', ['get', 'id'], 'indigenous-regions']],
+        paint: {
+          'fill-color': ['get', 'fill_color'],
+          'fill-opacity': ['get', 'fill_opacity'],
+        },
+      },
+      {
         id: 'territories-fill',
         type: 'fill',
         source: 'territories',
@@ -352,6 +383,20 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
           'line-color': ['get', 'stroke_color'],
           'line-opacity': ['get', 'stroke_opacity'],
           'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 0.5, 4, 0.9, 8, 1.4],
+        },
+      },
+      {
+        // Low-zoom island dots keep tiny Aleutian/Hawaiian islands visible
+        // even when their coast polygon is smaller than a screen pixel.
+        id: 'territories-island-dots',
+        type: 'circle',
+        source: 'territory-island-dots',
+        paint: {
+          'circle-color': '#d8c49b',
+          'circle-opacity': 0.92,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 1.2, 1.6, 2.5, 2.1, 5, 3.0, 8, 4.0],
+          'circle-stroke-color': '#091826',
+          'circle-stroke-width': 0.65,
         },
       },
       {
@@ -1455,6 +1500,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     if (!map) return;
     try {
       const territoryVisibility = mapLayers.territories ? 'visible' : 'none';
+      map.setLayoutProperty('territories-indigenous-fill', 'visibility', territoryVisibility);
       map.setLayoutProperty('territories-fill', 'visibility', territoryVisibility);
       map.setLayoutProperty('territories-outline', 'visibility', territoryVisibility);
       map.setLayoutProperty('territories-internal-outline', 'visibility', territoryVisibility);
@@ -1470,15 +1516,22 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const map = mapRef.current;
     if (!map) return;
     const mainFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'territory');
+    const indigenousFeatures = mainFeatures.filter((feature) => feature.properties.id === 'indigenous-regions');
+    const sovereignFeatures = mainFeatures.filter((feature) => feature.properties.id !== 'indigenous-regions');
     const detailFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'internal');
     const landFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'land');
     const ids = mainFeatures.map((feature) => feature.properties.id);
     const detailIds = detailFeatures.map((feature) => feature.properties.id);
     const landIds = landFeatures.map((feature) => feature.properties.id);
-    const filter = (
-      ids.length > 0
-        ? ['in', ['get', 'id'], ['literal', ids]]
-        : ['==', ['get', 'id'], '__no_territory_snapshot__']
+    const sovereignFilter = (
+      sovereignFeatures.length > 0
+        ? ['in', ['get', 'id'], ['literal', sovereignFeatures.map((feature) => feature.properties.id)]]
+        : ['==', ['get', 'id'], '__no_sovereign_snapshot__']
+    ) as never;
+    const indigenousFilter = (
+      indigenousFeatures.length > 0
+        ? ['in', ['get', 'id'], ['literal', indigenousFeatures.map((feature) => feature.properties.id)]]
+        : ['==', ['get', 'id'], '__no_indigenous_overlay__']
     ) as never;
     const detailFilter = (
       detailIds.length > 0
@@ -1491,8 +1544,9 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         : ['==', ['get', 'id'], '__no_land_fallback__']
     ) as never;
     try {
-      map.setFilter('territories-fill', filter);
-      map.setFilter('territories-outline', filter);
+      map.setFilter('territories-fill', sovereignFilter);
+      map.setFilter('territories-outline', sovereignFilter);
+      map.setFilter('territories-indigenous-fill', indigenousFilter);
       map.setFilter('territories-internal-outline', detailFilter);
       map.setFilter('territories-land-fill', landFilter);
       map.setFilter('territories-land-hatch', landFilter);
@@ -1507,8 +1561,17 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       shell.dataset.activeInternalRegionCount = String(detailIds.length);
       shell.dataset.activeLandFallbackIds = landIds.join(',');
       shell.dataset.activeLandFallbackCount = String(landIds.length);
+      shell.dataset.activeIndigenousOverlayIds = indigenousFeatures.map((feature) => feature.properties.id).join(',');
+      shell.dataset.activeIndigenousOverlayCount = String(indigenousFeatures.length);
+      const markerKeys = new Set<string>();
+      for (const feature of territoryCollection.features) {
+        for (const marker of feature.properties.island_markers ?? []) {
+          markerKeys.add(`${marker[0].toFixed(2)},${marker[1].toFixed(2)}`);
+        }
+      }
+      shell.dataset.islandMarkerCount = String(markerKeys.size);
     }
-  }, [mapReady, activeTerritories, mapLayers.territories, attempt]);
+  }, [mapReady, activeTerritories, mapLayers.territories, attempt, territoryCollection]);
 
   // DOM-label collision pass. Labels are low-z-index and pointer-events:none;
   // this pass additionally hides a label when it would cover an event / key
@@ -1637,6 +1700,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         feature: TerritoryFeature,
         width: number,
         height: number,
+        offset: [number, number] = [0, 0],
       ): {
         box: { left: number; top: number; right: number; bottom: number };
         centerX: number;
@@ -1676,7 +1740,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
               (Math.abs(b.x - centerX) + Math.abs(b.y - centerY)),
           );
           for (const point of points) {
-            const box = labelBoxAt(point.x, point.y, width, height);
+            const box = labelBoxAt(point.x + offset[0], point.y + offset[1], width, height);
             if (isBoxBlocked(box)) continue;
             const lngLat = map.unproject([point.x, point.y]);
             if (!territoryGeometryContains(feature, [lngLat.lng, lngLat.lat])) continue;
@@ -1750,7 +1814,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         if (!chosen && label.kind !== 'ocean' && label.kind !== 'settlement') {
           const feature = territoryFeatureById.get(label.id);
           if (feature) {
-            const dynamic = findDynamicAnchor(feature, width, height);
+            const dynamic = findDynamicAnchor(feature, width, height, label.offset);
             if (dynamic) {
               chosen = {
                 box: dynamic.box,

@@ -102,6 +102,13 @@
 - 事件流顶部计数与“国家”筛选选项按当前锚点日期使用时代口径标题：1630 显示「英格兰 / 苏格兰王国」「英属北美」「英帝国跨大西洋」，不出现「美国 US」；1707 起「大不列颠王国」，1801 起「联合王国」，1922 起「联合王国（含北爱尔兰）」。内部 option value 仍为 UK/US/BOTH。
 - 例：1630-09-07 Boston is founded 卡片、详情和搜索均显示「英属北美 BNA」；搜索 `Boston is founded` 副标题显示 `1630-09-07 · 英属北美 · British North America / English colonies`，不显示「美国 US」。
 
+### 5.1 Alaska / Hawaii 历史口径与地图
+
+- Alaska/Hawaii 事件可带显式 `historical_affiliation`（可选生成字段，区域事件必需）：Alaska `alaska-indigenous`(≤1740)→`russian-america`(1741–1866)→`alaska-us-district`(1867–1911)→`alaska-territory`(1912–1958)→`alaska-state`(1959+)；Hawaii `hawaii-indigenous`(≤1794)→`hawaii-kingdom`(1795–1892)→`hawaii-republic`(1893–1897)→`hawaii-us-territory`(1898–1958)→`hawaii-us-state`(1959+)。无显式字段时按事件坐标+UTC日期自动给出同样结果；显式字段用于 Treaty of Alaska Purchase 等在 Washington 签署但主题属 Alaska 的事件。
+- 用户可见中文/英文：Alaska 原住民区域→俄属美洲（示意）/Russian America→美国阿拉斯加属地/军区 Alaska · U.S. District→阿拉斯加领地 Territory of Alaska→美国阿拉斯加州 Alaska · United States；Hawaii 原住民/酋邦（示意）→夏威夷王国 Hawaiian Kingdom→夏威夷共和国（过渡示意）Republic of Hawaii→美国夏威夷领地 Hawaii · U.S. Territory→美国夏威夷州 Hawaii · United States。1867前Alaska事件不归入US/BOTH；1898前Hawaii事件不归入US/BOTH；1941 Pearl Harbor 保留唯一事件并显示美国夏威夷领地。内部country/着色分组与筛选value不变。
+- 地图：Alaska五阶段用 Natural Earth US-AK 62岛/陆多边形（俄属美洲 plum、美国各阶段 #3e8184）；Hawaii五阶段用 US-HI 8岛多边形（王国珊瑚褐、共和国金褐、美国 #3e8184），每阶段另有8个 `island_markers` 低zoom点与 `label_offset[0,-38]` 使 polity 标签避让 Honolulu/Pearl Harbor 事件点。US视角扩为 [-180,18]..[-65,72] 同时显示 Alaska、Aleutians、Hawaii、lower48；Hawaii低zoom至少显示岛点及国家名标签。跨州早期原住民示意 `indigenous-regions` 只到1847-12-31，并作为独立底层画在主权填色之下；1848起不active，1997不覆盖美国本土、不显示 INDIGENOUS PEOPLES，主权仍显示 UNITED STATES / ALASKA · UNITED STATES / HAWAII · UNITED STATES。
+- 搜索别名（topic alias）：“阿拉斯加购买/Alaska Purchase”→`alaska-purchase-treaty`；“阿拉斯加建州/Alaska Statehood”→`alaska-statehood`；“珍珠港事件/偷袭珍珠港/Pearl Harbor attack”→唯一`pearl-harbor`；“夏威夷建州/Hawaii Statehood”→`hawaii-statehood`；“Annexation of Hawaii/Newlands Resolution”→`hawaii-annexation`。别名不产生新事件行；同一查询去重返回唯一规范事件。
+
 ## 6. 必须保持的既有交互
 
 - 自动聚焦仍为 `playing → autoFocusPaused（flying→flashing→dwelling）→ playing`；飞行动画与闪烁期间独占相机交互并禁用缩放/视图按钮，dwell/取消/关闭聚焦立即释放。

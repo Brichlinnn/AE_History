@@ -25,8 +25,8 @@ describe('preload-only bundled data loader', () => {
     const atlas = await loadBundledAtlasData();
     expect(readData).toHaveBeenCalledTimes(5);
     expect(readData.mock.calls.map((call) => call[0])).toEqual(files);
-    expect(atlas.events).toHaveLength(373);
-    expect(atlas.places).toHaveLength(137);
+    expect(atlas.events).toHaveLength(390);
+    expect(atlas.places).toHaveLength(149);
     expect(atlas.keyPlaces).toHaveLength(16);
     expect(atlas.countries.type).toBe('FeatureCollection');
     expect(atlas.territories.type).toBe('FeatureCollection');
@@ -76,7 +76,7 @@ describe('preload-only bundled data loader', () => {
     });
     vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data[fileName]) } });
     const atlas = await loadBundledAtlasData();
-    expect(atlas.events).toHaveLength(373);
+    expect(atlas.events).toHaveLength(390);
     expect(atlas.events[0]).not.toHaveProperty('date_precision');
   });
 
@@ -91,7 +91,7 @@ describe('preload-only bundled data loader', () => {
     }
     vi.stubGlobal('window', { historyAtlas: { readData: vi.fn(async (fileName: string) => data[fileName]) } });
     const legacyAtlas = await loadBundledAtlasData();
-    expect(legacyAtlas.places).toHaveLength(137);
+    expect(legacyAtlas.places).toHaveLength(149);
     expect(legacyAtlas.places[0]).not.toHaveProperty('founded_year');
 
     const current = realData();

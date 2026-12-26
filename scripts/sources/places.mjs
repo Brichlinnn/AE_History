@@ -160,4 +160,19 @@ export const places = [
   { id: 'pretoria', name_zh: '比勒陀利亚', name_en: 'Pretoria', lat: -25.7479, lon: 28.2293, key_place: false, aliases: ['比勒陀利亚', 'Pretoria'] },
   { id: 'pasadena', name_zh: '帕萨迪纳', name_en: 'Pasadena, California', lat: 34.1478, lon: -118.1445, key_place: false, aliases: ['帕萨迪纳', 'Pasadena'] },
   { id: 'moscow', name_zh: '莫斯科', name_en: 'Moscow', lat: 55.7558, lon: 37.6173, key_place: false, aliases: ['莫斯科', 'Moscow'] },
+
+  // Alaska and Hawaii historical gazetteer. Era filtering lives in
+  // placeHistory.mjs; canonical names stay stable for search/list views.
+  { id: 'kayak-island', name_zh: '卡亚克岛', name_en: 'Kayak Island, Alaska', lat: 59.9333, lon: -144.4333, key_place: false, aliases: ['卡亚克岛', 'Kayak Island', 'Bering landing site'] },
+  { id: 'kodiak', name_zh: '科迪亚克', name_en: 'Kodiak, Alaska', lat: 57.7900, lon: -152.4072, key_place: false, aliases: ['科迪亚克', 'Kodiak', 'Kodiak Island'] },
+  { id: 'sitka', name_zh: '锡特卡', name_en: 'Sitka, Alaska', lat: 57.0531, lon: -135.3300, key_place: false, aliases: ['锡特卡', 'Sitka', '新阿尔汉格尔斯克', 'New Archangel'] },
+  { id: 'juneau', name_zh: '朱诺', name_en: 'Juneau, Alaska', lat: 58.3019, lon: -134.4197, key_place: false, aliases: ['朱诺', 'Juneau'] },
+  { id: 'skagway', name_zh: '斯卡圭', name_en: 'Skagway, Alaska', lat: 59.4583, lon: -135.3139, key_place: false, aliases: ['斯卡圭', 'Skagway'] },
+  { id: 'anchorage', name_zh: '安克雷奇', name_en: 'Anchorage, Alaska', lat: 61.2181, lon: -149.9003, key_place: false, aliases: ['安克雷奇', 'Anchorage'] },
+  { id: 'fairbanks', name_zh: '费尔班克斯', name_en: 'Fairbanks, Alaska', lat: 64.8378, lon: -147.7164, key_place: false, aliases: ['费尔班克斯', 'Fairbanks'] },
+  { id: 'dutch-harbor', name_zh: '荷兰港', name_en: 'Dutch Harbor, Alaska', lat: 53.9000, lon: -166.5400, key_place: false, aliases: ['荷兰港', 'Dutch Harbor', 'Unalaska', '乌纳拉斯卡'] },
+  { id: 'prudhoe-bay', name_zh: '普拉德霍湾', name_en: 'Prudhoe Bay, Alaska', lat: 70.2553, lon: -148.3372, key_place: false, aliases: ['普拉德霍湾', 'Prudhoe Bay'] },
+  { id: 'valdez', name_zh: '瓦尔迪兹', name_en: 'Valdez, Alaska', lat: 61.1308, lon: -146.3483, key_place: false, aliases: ['瓦尔迪兹', 'Valdez'] },
+  { id: 'waimea-kauai', name_zh: '怀梅阿（考艾岛）', name_en: 'Waimea, Kauai', lat: 21.9567, lon: -159.7861, key_place: false, aliases: ['怀梅阿', 'Waimea', 'Waimea, Kauai', '库艾岛', 'Kauai'] },
+  { id: 'honolulu', name_zh: '檀香山', name_en: 'Honolulu, Hawaii', lat: 21.3069, lon: -157.8583, key_place: false, aliases: ['檀香山', 'Honolulu', '火奴鲁鲁'] },
 ];

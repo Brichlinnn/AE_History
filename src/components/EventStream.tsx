@@ -240,6 +240,7 @@ export function EventStream({
                           date={event.date_start}
                           lat={event.lat}
                           lon={event.lon}
+                          affiliationCode={event.historical_affiliation}
                         />
                         <span className="stream-importance">
                           <ImportanceMeter value={event.importance} />

@@ -23,7 +23,8 @@
     "source_title": "East India Company",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "accession-james-i",
@@ -49,7 +50,8 @@
     "source_title": "James VI and I",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gunpowder-plot",
@@ -75,7 +77,8 @@
     "source_title": "Gunpowder Plot",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "virginia-company-charter",
@@ -101,7 +104,8 @@
     "source_title": "Virginia Company",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "jamestown-founded",
@@ -127,7 +131,8 @@
     "source_title": "Jamestown, Virginia",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "king-james-bible",
@@ -153,7 +158,8 @@
     "source_title": "King James Version",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "pocahontas-rolfe-marriage",
@@ -179,7 +185,8 @@
     "source_title": "Pocahontas",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "shakespeare-death",
@@ -205,7 +212,8 @@
     "source_title": "William Shakespeare",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "house-of-burgesses",
@@ -231,7 +239,8 @@
     "source_title": "House of Burgesses",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-africans-virginia",
@@ -257,7 +266,8 @@
     "source_title": "First Africans in Virginia",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "mayflower-departs-plymouth",
@@ -283,7 +293,8 @@
     "source_title": "Mayflower",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "mayflower-compact",
@@ -309,7 +320,8 @@
     "source_title": "Mayflower Compact",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-folio",
@@ -335,7 +347,8 @@
     "source_title": "First Folio",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "petition-of-right",
@@ -361,7 +374,8 @@
     "source_title": "Petition of Right",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "personal-rule",
@@ -387,7 +401,8 @@
     "source_title": "Personal Rule",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "boston-founded",
@@ -413,7 +428,8 @@
     "source_title": "Boston",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "harvard-founded",
@@ -439,7 +455,8 @@
     "source_title": "Harvard University",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "long-parliament",
@@ -465,7 +482,8 @@
     "source_title": "Long Parliament",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "five-members",
@@ -491,7 +509,8 @@
     "source_title": "Five Members",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-english-civil-war",
@@ -517,7 +536,8 @@
     "source_title": "First English Civil War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "marston-moor",
@@ -543,7 +563,8 @@
     "source_title": "Battle of Marston Moor",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "naseby",
@@ -569,7 +590,8 @@
     "source_title": "Battle of Naseby",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "oxford-surrender",
@@ -595,7 +617,8 @@
     "source_title": "Siege of Oxford",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "putney-debates",
@@ -621,7 +644,8 @@
     "source_title": "Putney Debates",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "prides-purge",
@@ -647,7 +671,8 @@
     "source_title": "Pride's Purge",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "execution-charles-i",
@@ -673,7 +698,8 @@
     "source_title": "Execution of Charles I",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "commonwealth-declared",
@@ -699,7 +725,8 @@
     "source_title": "Commonwealth of England",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-worcester",
@@ -725,7 +752,8 @@
     "source_title": "Battle of Worcester",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "cromwell-lord-protector",
@@ -751,7 +779,8 @@
     "source_title": "The Protectorate",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "cromwell-death",
@@ -777,7 +806,8 @@
     "source_title": "Oliver Cromwell",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "restoration-charles-ii",
@@ -803,7 +833,8 @@
     "source_title": "Restoration (England)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "royal-society-founded",
@@ -829,7 +860,8 @@
     "source_title": "Royal Society",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-fire-london",
@@ -855,7 +887,8 @@
     "source_title": "Great Fire of London",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "treaty-of-breda-1667",
@@ -881,7 +914,8 @@
     "source_title": "Treaty of Breda (1667)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "newton-lucasian",
@@ -907,7 +941,8 @@
     "source_title": "Isaac Newton",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "test-act-1673",
@@ -933,7 +968,8 @@
     "source_title": "Test Act",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "royal-observatory-greenwich",
@@ -959,7 +995,8 @@
     "source_title": "Royal Observatory, Greenwich",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bacon-rebellion-jamestown",
@@ -985,7 +1022,8 @@
     "source_title": "Bacon's Rebellion",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "habeas-corpus-act-1679",
@@ -1011,7 +1049,8 @@
     "source_title": "Habeas Corpus Act 1679",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "ashmolean-museum-opens",
@@ -1037,7 +1076,8 @@
     "source_title": "Ashmolean Museum",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "glorious-revolution",
@@ -1063,7 +1103,8 @@
     "source_title": "Glorious Revolution",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bill-of-rights-1689",
@@ -1089,7 +1130,8 @@
     "source_title": "Bill of Rights 1689",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "salem-witch-trials",
@@ -1115,7 +1157,8 @@
     "source_title": "Salem witch trials",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bank-of-england-founded",
@@ -1141,7 +1184,8 @@
     "source_title": "Bank of England",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "john-dryden-death",
@@ -1167,7 +1211,8 @@
     "source_title": "John Dryden",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "yale-founded",
@@ -1193,7 +1238,8 @@
     "source_title": "Yale University",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "anne-accession",
@@ -1219,7 +1265,8 @@
     "source_title": "Anne, Queen of Great Britain",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "boston-news-letter",
@@ -1245,7 +1292,8 @@
     "source_title": "The Boston News-Letter",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-blenheim",
@@ -1271,7 +1319,8 @@
     "source_title": "Battle of Blenheim",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "franklin-born",
@@ -1297,7 +1346,8 @@
     "source_title": "Benjamin Franklin",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "acts-of-union-1707",
@@ -1323,7 +1373,8 @@
     "source_title": "Acts of Union 1707",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "peace-of-utrecht-1713",
@@ -1349,7 +1400,8 @@
     "source_title": "Peace of Utrecht",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "boston-inoculation",
@@ -1375,7 +1427,8 @@
     "source_title": "Cotton Mather",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "newton-death",
@@ -1401,7 +1454,8 @@
     "source_title": "Isaac Newton",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "washington-born",
@@ -1427,7 +1481,8 @@
     "source_title": "George Washington",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "wesley-aldersgate",
@@ -1453,7 +1508,8 @@
     "source_title": "John Wesley",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "stono-rebellion",
@@ -1479,7 +1535,38 @@
     "source_title": "Stono Rebellion",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "bering-expedition-alaska",
+    "date_start": "1741-07-15",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "kayak-island",
+    "lat": 59.9333,
+    "lon": -144.4333,
+    "country": "OTHER",
+    "title_zh": "白令探险队抵达阿拉斯加海岸",
+    "title_en": "Bering expedition reaches Alaska",
+    "summary_zh": "维图斯·白令率领的俄国探险队抵达阿拉斯加湾的卡亚克岛附近海岸，这是欧洲人有记录地首次抵达阿拉斯加；俄国随后以毛皮贸易为动因展开对当地原住民与资源的殖民扩张。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "exploration",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "russian-america"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Great_Northern_Expedition",
+    "source_title": "Great Northern Expedition",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "russian-america"
   },
   {
     "id": "battle-culloden",
@@ -1505,7 +1592,8 @@
     "source_title": "Battle of Culloden",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "britain-gregorian-calendar",
@@ -1531,7 +1619,8 @@
     "source_title": "Calendar (New Style) Act 1750",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "french-indian-war",
@@ -1557,7 +1646,8 @@
     "source_title": "French and Indian War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "albany-congress",
@@ -1583,7 +1673,8 @@
     "source_title": "Albany Congress",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "johnson-dictionary",
@@ -1609,7 +1700,8 @@
     "source_title": "A Dictionary of the English Language",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "seven-years-war",
@@ -1635,7 +1727,8 @@
     "source_title": "Seven Years' War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-fire-boston-1760",
@@ -1661,7 +1754,8 @@
     "source_title": "Great Boston Fire of 1760",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "george-iii-accession",
@@ -1687,7 +1781,8 @@
     "source_title": "George III",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "stamp-act-1765",
@@ -1713,7 +1808,8 @@
     "source_title": "Stamp Act 1765",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "stamp-act-congress",
@@ -1739,7 +1835,8 @@
     "source_title": "Stamp Act Congress",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bristol-old-vic-opens",
@@ -1765,7 +1862,8 @@
     "source_title": "Bristol Old Vic",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "cook-first-voyage-departs",
@@ -1791,7 +1889,8 @@
     "source_title": "First voyage of James Cook",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "british-occupy-boston",
@@ -1817,7 +1916,8 @@
     "source_title": "History of Boston",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "watt-separate-condenser",
@@ -1843,7 +1943,8 @@
     "source_title": "James Watt",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "boston-massacre",
@@ -1869,7 +1970,8 @@
     "source_title": "Boston Massacre",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "tea-act-1773",
@@ -1895,7 +1997,8 @@
     "source_title": "Tea Act",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "boston-tea-party",
@@ -1921,7 +2024,8 @@
     "source_title": "Boston Tea Party",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "intolerable-acts",
@@ -1947,7 +2051,8 @@
     "source_title": "Intolerable Acts",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-continental-congress",
@@ -1973,7 +2078,8 @@
     "source_title": "First Continental Congress",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lexington-concord",
@@ -1999,7 +2105,8 @@
     "source_title": "Battles of Lexington and Concord",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-bunker-hill",
@@ -2025,7 +2132,8 @@
     "source_title": "Battle of Bunker Hill",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "common-sense",
@@ -2051,7 +2159,8 @@
     "source_title": "Common Sense",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "adam-smith-wealth-of-nations",
@@ -2077,7 +2186,8 @@
     "source_title": "The Wealth of Nations",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "declaration-independence",
@@ -2103,7 +2213,8 @@
     "source_title": "United States Declaration of Independence",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-long-island",
@@ -2129,7 +2240,8 @@
     "source_title": "Battle of Long Island",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-trenton",
@@ -2155,7 +2267,8 @@
     "source_title": "Battle of Trenton",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "saratoga",
@@ -2181,7 +2294,8 @@
     "source_title": "Battles of Saratoga",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "valley-forge",
@@ -2207,7 +2321,38 @@
     "source_title": "Valley Forge",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "cook-arrives-hawaiian-islands",
+    "date_start": "1778-01-18",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "waimea-kauai",
+    "lat": 21.9567,
+    "lon": -159.7861,
+    "country": "UK",
+    "title_zh": "库克船队抵达夏威夷群岛",
+    "title_en": "James Cook arrives in the Hawaiian Islands",
+    "summary_zh": "詹姆斯·库克指挥的英国探险船队在考艾岛外海登陆，欧洲人首次有记录地抵达夏威夷群岛；库克将其命名为三明治群岛，欧洲与夏威夷的持续接触由此开始。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "exploration",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "hawaii",
+      "james-cook"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/James_Cook",
+    "source_title": "James Cook",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "hawaii-indigenous"
   },
   {
     "id": "treaty-alliance-france",
@@ -2233,7 +2378,8 @@
     "source_title": "Treaty of Alliance (1778)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "siege-yorktown",
@@ -2259,7 +2405,8 @@
     "source_title": "Siege of Yorktown",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "treaty-of-paris-1783",
@@ -2285,7 +2432,8 @@
     "source_title": "Treaty of Paris (1783)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "british-evacuate-new-york",
@@ -2311,7 +2459,38 @@
     "source_title": "Evacuation Day (New York)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "shelikhov-kodiak-settlement",
+    "date_start": "1784-08-03",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "kodiak",
+    "lat": 57.79,
+    "lon": -152.4072,
+    "country": "OTHER",
+    "title_zh": "舍利霍夫在科迪亚克岛建立俄属定居点",
+    "title_en": "Shelikhov establishes a Russian settlement on Kodiak",
+    "summary_zh": "格里戈里·舍利霍夫率俄国毛皮商队在科迪亚克岛建立三圣湾定居点，这是俄国在阿拉斯加的首个长期殖民据点，也是后来俄美公司扩张的基地。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "exploration",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "russian-america"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Grigory_Shelikhov",
+    "source_title": "Grigory Shelikhov",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "russian-america"
   },
   {
     "id": "times-founded",
@@ -2337,7 +2516,8 @@
     "source_title": "The Times",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "new-york-manumission-society-founded",
@@ -2363,7 +2543,8 @@
     "source_title": "New York Manumission Society",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "annapolis-convention",
@@ -2389,7 +2570,8 @@
     "source_title": "Annapolis Convention",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "constitutional-convention",
@@ -2415,7 +2597,8 @@
     "source_title": "Constitutional Convention (United States)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "constitution-signed",
@@ -2441,7 +2624,8 @@
     "source_title": "Constitution of the United States",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "washington-inauguration",
@@ -2467,7 +2651,8 @@
     "source_title": "First inauguration of George Washington",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bill-of-rights-ratified",
@@ -2493,7 +2678,8 @@
     "source_title": "United States Bill of Rights",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "jenner-vaccination",
@@ -2519,7 +2705,8 @@
     "source_title": "Edward Jenner",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "washington-death",
@@ -2545,7 +2732,8 @@
     "source_title": "George Washington",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "library-of-congress",
@@ -2571,7 +2759,8 @@
     "source_title": "Library of Congress",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "union-with-ireland",
@@ -2597,7 +2786,8 @@
     "source_title": "Acts of Union 1800",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "louisiana-purchase-signed",
@@ -2623,7 +2813,8 @@
     "source_title": "Louisiana Purchase",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lewis-clark-depart",
@@ -2649,7 +2840,8 @@
     "source_title": "Lewis and Clark Expedition",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-trafalgar",
@@ -2675,7 +2867,8 @@
     "source_title": "Battle of Trafalgar",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uk-slave-trade-act-1807",
@@ -2701,7 +2894,8 @@
     "source_title": "Slave Trade Act 1807",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fulton-steamboat",
@@ -2727,7 +2921,8 @@
     "source_title": "Robert Fulton",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "slave-trade-ban",
@@ -2753,7 +2948,39 @@
     "source_title": "Act Prohibiting Importation of Slaves",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "kamehameha-unifies-hawaii",
+    "date_start": "1810-01-01",
+    "date_end": "1810-12-31",
+    "date_precision": "year",
+    "place_id": "waimea-kauai",
+    "lat": 21.9567,
+    "lon": -159.7861,
+    "country": "OTHER",
+    "title_zh": "卡美哈梅哈一世统一夏威夷群岛",
+    "title_en": "Kamehameha I unifies the Hawaiian Islands",
+    "summary_zh": "夏威夷大岛酋长卡美哈梅哈一世经过多年战争控制多数岛屿，1810年考艾岛酋长考穆阿里伊正式归附，夏威夷群岛首次置于单一王国统治之下。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "hawaii",
+      "kamehameha",
+      "hawaiian-kingdom"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Kamehameha_I",
+    "source_title": "Kamehameha I",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "hawaii-kingdom"
   },
   {
     "id": "richmond-theatre-fire",
@@ -2779,7 +3006,8 @@
     "source_title": "Richmond Theatre fire",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "dickens-born",
@@ -2805,7 +3033,8 @@
     "source_title": "Charles Dickens",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "war-1812-declared",
@@ -2831,7 +3060,8 @@
     "source_title": "War of 1812",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "burning-of-washington",
@@ -2857,7 +3087,8 @@
     "source_title": "Burning of Washington",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "treaty-of-ghent",
@@ -2883,7 +3114,8 @@
     "source_title": "Treaty of Ghent",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-new-orleans",
@@ -2909,7 +3141,8 @@
     "source_title": "Battle of New Orleans",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-waterloo",
@@ -2935,7 +3168,8 @@
     "source_title": "Battle of Waterloo",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "peterloo-massacre",
@@ -2961,7 +3195,8 @@
     "source_title": "Peterloo Massacre",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "stockton-darlington-railway-opens",
@@ -2987,7 +3222,8 @@
     "source_title": "Stockton and Darlington Railway",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "erie-canal-opens",
@@ -3013,7 +3249,8 @@
     "source_title": "Erie Canal",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "liverpool-manchester-railway",
@@ -3039,7 +3276,8 @@
     "source_title": "Liverpool and Manchester Railway",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "maxwell-born",
@@ -3065,7 +3303,8 @@
     "source_title": "James Clerk Maxwell",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "nat-turner-rebellion",
@@ -3091,7 +3330,8 @@
     "source_title": "Nat Turner's slave rebellion",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bristol-riots-1831",
@@ -3117,7 +3357,8 @@
     "source_title": "Bristol riots",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "second-voyage-beagle-departs",
@@ -3143,7 +3384,8 @@
     "source_title": "Second voyage of HMS Beagle",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-reform-act",
@@ -3169,7 +3411,8 @@
     "source_title": "Representation of the People Act 1832",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "slavery-abolition-act",
@@ -3195,7 +3438,8 @@
     "source_title": "Slavery Abolition Act 1833",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "anti-slavery-society",
@@ -3221,7 +3465,8 @@
     "source_title": "American Anti-Slavery Society",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "burning-of-parliament",
@@ -3247,7 +3492,8 @@
     "source_title": "Burning of Parliament",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "victoria-accession",
@@ -3273,7 +3519,8 @@
     "source_title": "Queen Victoria",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "grand-national-first-running",
@@ -3299,7 +3546,8 @@
     "source_title": "Grand National",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uniform-penny-post",
@@ -3325,7 +3573,8 @@
     "source_title": "Penny Post",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "ss-great-britain-launched",
@@ -3351,7 +3600,8 @@
     "source_title": "SS Great Britain",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "morse-telegraph-message",
@@ -3377,7 +3627,8 @@
     "source_title": "Samuel Morse",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "texas-annexation",
@@ -3403,7 +3654,8 @@
     "source_title": "Texas annexation",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "oregon-treaty",
@@ -3429,7 +3681,8 @@
     "source_title": "Oregon Treaty",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "corn-laws-repeal",
@@ -3455,7 +3708,8 @@
     "source_title": "Corn Laws",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "graham-bell-born",
@@ -3481,7 +3735,8 @@
     "source_title": "Alexander Graham Bell",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gold-discovered-california",
@@ -3507,7 +3762,8 @@
     "source_title": "California gold rush",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "chartist-kennington-common",
@@ -3533,7 +3789,8 @@
     "source_title": "Chartism",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "seneca-falls-convention",
@@ -3559,7 +3816,8 @@
     "source_title": "Seneca Falls Convention",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "california-statehood",
@@ -3585,7 +3843,8 @@
     "source_title": "Compromise of 1850",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fugitive-slave-act-1850",
@@ -3611,7 +3870,8 @@
     "source_title": "Fugitive Slave Act of 1850",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-exhibition",
@@ -3637,7 +3897,8 @@
     "source_title": "Great Exhibition",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uncle-toms-cabin",
@@ -3663,7 +3924,8 @@
     "source_title": "Uncle Tom's Cabin",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "kansas-nebraska-act",
@@ -3689,7 +3951,8 @@
     "source_title": "Kansas–Nebraska Act",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "dred-scott-decision",
@@ -3715,7 +3978,8 @@
     "source_title": "Dred Scott v. Sandford",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lincoln-douglas-debates",
@@ -3741,7 +4005,8 @@
     "source_title": "Lincoln–Douglas debates",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "conan-doyle-born",
@@ -3767,7 +4032,8 @@
     "source_title": "Arthur Conan Doyle",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "john-brown-harpers-ferry",
@@ -3793,7 +4059,8 @@
     "source_title": "John Brown's raid on Harpers Ferry",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "darwin-origin-of-species",
@@ -3819,7 +4086,8 @@
     "source_title": "On the Origin of Species",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lincoln-elected-1860",
@@ -3845,7 +4113,8 @@
     "source_title": "1860 United States presidential election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "south-carolina-secedes",
@@ -3871,7 +4140,8 @@
     "source_title": "South Carolina in the American Civil War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fort-sumter",
@@ -3897,7 +4167,8 @@
     "source_title": "Battle of Fort Sumter",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-bull-run",
@@ -3923,7 +4194,8 @@
     "source_title": "First Battle of Bull Run",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "prince-albert-death",
@@ -3949,7 +4221,8 @@
     "source_title": "Albert, Prince Consort",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "antietam",
@@ -3975,7 +4248,8 @@
     "source_title": "Battle of Antietam",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "emancipation-proclamation",
@@ -4001,7 +4275,8 @@
     "source_title": "Emancipation Proclamation",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "metropolitan-railway-opens",
@@ -4027,7 +4302,8 @@
     "source_title": "Metropolitan Railway",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gettysburg-battle",
@@ -4053,7 +4329,8 @@
     "source_title": "Battle of Gettysburg",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "picketts-charge",
@@ -4079,7 +4356,8 @@
     "source_title": "Pickett's Charge",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "vicksburg-surrender",
@@ -4105,7 +4383,8 @@
     "source_title": "Siege of Vicksburg",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gettysburg-address",
@@ -4131,7 +4410,8 @@
     "source_title": "Gettysburg Address",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gettysburg-cemetery-dedicated",
@@ -4157,7 +4437,8 @@
     "source_title": "Gettysburg National Cemetery",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "shermans-march",
@@ -4183,7 +4464,8 @@
     "source_title": "Sherman's March to the Sea",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "clifton-suspension-bridge",
@@ -4209,7 +4491,8 @@
     "source_title": "Clifton Suspension Bridge",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lee-surrenders",
@@ -4235,7 +4518,8 @@
     "source_title": "Battle of Appomattox Court House",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lincoln-assassination",
@@ -4261,7 +4545,8 @@
     "source_title": "Assassination of Abraham Lincoln",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "alice-in-wonderland",
@@ -4287,7 +4572,8 @@
     "source_title": "Alice's Adventures in Wonderland",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "thirteenth-amendment",
@@ -4313,7 +4599,39 @@
     "source_title": "Thirteenth Amendment to the United States Constitution",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "alaska-purchase-treaty",
+    "date_start": "1867-03-30",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "washington-dc",
+    "lat": 38.9072,
+    "lon": -77.0369,
+    "country": "US",
+    "title_zh": "美国与俄国签署阿拉斯加购买条约",
+    "title_en": "Alaska Purchase treaty is signed",
+    "summary_zh": "美国国务卿威廉·西华德与俄国公使在华盛顿签署条约，美国以720万美元购买俄属阿拉斯加；条约于同年经美国参议院批准，并于10月完成移交。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "treaty",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "alaska-purchase",
+      "russia"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Alaska_Purchase",
+    "source_title": "Alaska Purchase",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-us-district"
   },
   {
     "id": "reform-act-1867",
@@ -4339,7 +4657,39 @@
     "source_title": "Representation of the People Act 1867",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "alaska-transfer-sitka",
+    "date_start": "1867-10-18",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "sitka",
+    "lat": 57.0531,
+    "lon": -135.33,
+    "country": "US",
+    "title_zh": "阿拉斯加在锡特卡正式移交美国",
+    "title_en": "Alaska transfers to the United States at Sitka",
+    "summary_zh": "俄美两国代表在锡特卡举行移交仪式，俄国国旗降下、美国国旗升起，阿拉斯加正式由美国军事当局接管，成为美国阿拉斯加属地。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "alaska-purchase",
+      "sitka"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Alaska_Purchase",
+    "source_title": "Alaska Purchase",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-us-district"
   },
   {
     "id": "first-tuc-congress",
@@ -4365,7 +4715,8 @@
     "source_title": "Trades Union Congress",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fourteenth-amendment",
@@ -4391,7 +4742,8 @@
     "source_title": "Fourteenth Amendment to the United States Constitution",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "transcontinental-railroad",
@@ -4417,7 +4769,8 @@
     "source_title": "First transcontinental railroad",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "standard-oil-founded",
@@ -4443,7 +4796,8 @@
     "source_title": "Standard Oil",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fifteenth-amendment",
@@ -4469,7 +4823,8 @@
     "source_title": "Fifteenth Amendment to the United States Constitution",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "education-act-1870",
@@ -4495,7 +4850,8 @@
     "source_title": "Elementary Education Act 1870",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-chicago-fire",
@@ -4521,7 +4877,8 @@
     "source_title": "Great Chicago Fire",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "yellowstone-national-park",
@@ -4547,7 +4904,8 @@
     "source_title": "Yellowstone National Park",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "ballot-act-1872",
@@ -4573,7 +4931,8 @@
     "source_title": "Ballot Act 1872",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "cavendish-laboratory-opens",
@@ -4599,7 +4958,8 @@
     "source_title": "Cavendish Laboratory",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "telephone-patent",
@@ -4625,7 +4985,8 @@
     "source_title": "Alexander Graham Bell",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "little-bighorn",
@@ -4651,7 +5012,8 @@
     "source_title": "Battle of the Little Bighorn",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-railroad-strike",
@@ -4677,7 +5039,8 @@
     "source_title": "Great Railroad Strike of 1877",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "chinese-exclusion-act",
@@ -4703,7 +5066,8 @@
     "source_title": "Chinese Exclusion Act",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "brooklyn-bridge-opens",
@@ -4729,7 +5093,8 @@
     "source_title": "Brooklyn Bridge",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "oed-first-fascicle",
@@ -4755,7 +5120,8 @@
     "source_title": "Oxford English Dictionary",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "reform-act-1884",
@@ -4781,7 +5147,8 @@
     "source_title": "Representation of the People Act 1884",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "haymarket-affair",
@@ -4807,7 +5174,8 @@
     "source_title": "Haymarket affair",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "statue-liberty-dedicated",
@@ -4833,7 +5201,8 @@
     "source_title": "Statue of Liberty",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bloody-sunday-1887",
@@ -4859,7 +5228,8 @@
     "source_title": "Bloody Sunday (1887)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "wounded-knee",
@@ -4885,7 +5255,8 @@
     "source_title": "Wounded Knee Massacre",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "ellis-island-opens",
@@ -4911,7 +5282,8 @@
     "source_title": "Ellis Island",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "liverpool-fc-founded",
@@ -4937,7 +5309,39 @@
     "source_title": "Liverpool F.C.",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "overthrow-hawaiian-kingdom",
+    "date_start": "1893-01-17",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "honolulu",
+    "lat": 21.3069,
+    "lon": -157.8583,
+    "country": "OTHER",
+    "title_zh": "夏威夷王国被推翻",
+    "title_en": "Overthrow of the Hawaiian Kingdom",
+    "summary_zh": "以美国商人为主的“安全委员会”在檀香山发动政变，在美军登陆支持下推翻利留卡拉尼女王；夏威夷王国终结，随后成立临时政府并谋求并入美国。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "hawaii",
+      "hawaiian-kingdom",
+      "overthrow"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Overthrow_of_the_Hawaiian_Kingdom",
+    "source_title": "Overthrow of the Hawaiian Kingdom",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "hawaii-republic"
   },
   {
     "id": "columbian-exposition",
@@ -4963,7 +5367,8 @@
     "source_title": "World's Columbian Exposition",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "manchester-ship-canal",
@@ -4989,7 +5394,8 @@
     "source_title": "Manchester Ship Canal",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gettysburg-military-park-established",
@@ -5015,7 +5421,8 @@
     "source_title": "Gettysburg National Military Park",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "plessy-v-ferguson",
@@ -5041,7 +5448,39 @@
     "source_title": "Plessy v. Ferguson",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "klondike-gold-rush-skagway",
+    "date_start": "1897-01-01",
+    "date_end": "1897-12-31",
+    "date_precision": "year",
+    "place_id": "skagway",
+    "lat": 59.4583,
+    "lon": -135.3139,
+    "country": "US",
+    "title_zh": "克朗代克淘金热经斯卡圭与朱诺转运",
+    "title_en": "Klondike gold rush routes through Skagway and Juneau",
+    "summary_zh": "1897年克朗代克发现黄金的消息传开，大批探矿者乘船抵达阿拉斯加东南沿海，再经斯卡圭、朱诺等地翻越山口进入加拿大育空地区；港口、铁路与补给贸易随之迅速扩张。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "economy",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "klondike",
+      "gold-rush"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Klondike_Gold_Rush",
+    "source_title": "Klondike Gold Rush",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-us-district"
   },
   {
     "id": "spanish-american-war",
@@ -5067,7 +5506,39 @@
     "source_title": "Spanish–American War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "hawaii-annexation",
+    "date_start": "1898-08-12",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "honolulu",
+    "lat": 21.3069,
+    "lon": -157.8583,
+    "country": "US",
+    "title_zh": "美国正式吞并夏威夷",
+    "title_en": "Hawaii is annexed by the United States",
+    "summary_zh": "美国国会通过《纽兰兹决议》后，1898年8月12日在檀香山举行移交仪式，夏威夷正式被美国吞并并成为美国夏威夷领地；此举未获当地原住民广泛同意。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "hawaii",
+      "annexation",
+      "hawaii-territory"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Newlands_Resolution",
+    "source_title": "Newlands Resolution",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "hawaii-us-territory"
   },
   {
     "id": "second-boer-war-begins",
@@ -5093,7 +5564,8 @@
     "source_title": "Second Boer War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "labour-representation-committee",
@@ -5119,7 +5591,8 @@
     "source_title": "Labour Party (UK)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "victoria-death",
@@ -5145,7 +5618,8 @@
     "source_title": "Queen Victoria",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "mckinley-assassination",
@@ -5171,7 +5645,39 @@
     "source_title": "Assassination of William McKinley",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "fairbanks-established",
+    "date_start": "1903-01-01",
+    "date_end": "1903-12-31",
+    "date_precision": "year",
+    "place_id": "fairbanks",
+    "lat": 64.8378,
+    "lon": -147.7164,
+    "country": "US",
+    "title_zh": "费尔班克斯建制设镇",
+    "title_en": "Fairbanks is established",
+    "summary_zh": "淘金热移民在塔纳纳河谷建立费尔班克斯，1903年正式设镇，随后成为阿拉斯加内陆的交通、贸易与行政中心，后来也是阿拉斯加大学所在地。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "society",
+    "subcategory": null,
+    "importance": 3,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "fairbanks",
+      "gold-rush"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Fairbanks,_Alaska",
+    "source_title": "Fairbanks, Alaska",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-us-district"
   },
   {
     "id": "wspu-founded",
@@ -5197,7 +5703,8 @@
     "source_title": "Women's Social and Political Union",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "wright-first-flight",
@@ -5223,7 +5730,8 @@
     "source_title": "Wright brothers",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "entente-cordiale",
@@ -5249,7 +5757,8 @@
     "source_title": "Entente Cordiale",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "sf-earthquake-1906",
@@ -5275,7 +5784,8 @@
     "source_title": "1906 San Francisco earthquake",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "old-age-pensions-act",
@@ -5301,7 +5811,8 @@
     "source_title": "Old Age Pensions Act 1908",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "model-t",
@@ -5327,7 +5838,8 @@
     "source_title": "Ford Model T",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "naacp-founded",
@@ -5353,7 +5865,8 @@
     "source_title": "NAACP",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "peoples-budget",
@@ -5379,7 +5892,8 @@
     "source_title": "People's Budget",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "terra-nova-expedition-departs",
@@ -5405,7 +5919,8 @@
     "source_title": "Terra Nova Expedition",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "triangle-shirtwaist-fire",
@@ -5431,7 +5946,8 @@
     "source_title": "Triangle Shirtwaist Factory fire",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "national-insurance-act-1911",
@@ -5457,7 +5973,8 @@
     "source_title": "National Insurance Act 1911",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "titanic-sinking",
@@ -5483,7 +6000,38 @@
     "source_title": "Sinking of the Titanic",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "alaska-territory-established",
+    "date_start": "1912-08-24",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "juneau",
+    "lat": 58.3019,
+    "lon": -134.4197,
+    "country": "US",
+    "title_zh": "阿拉斯加领地正式设立",
+    "title_en": "Territory of Alaska is organized",
+    "summary_zh": "美国总统塔夫脱签署《阿拉斯加组织法》，阿拉斯加由军事/属地管区转为正式建制领地，设总督与两院制立法机构，朱诺为领地首府。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "alaska-territory"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Territory_of_Alaska",
+    "source_title": "Territory of Alaska",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-territory"
   },
   {
     "id": "emily-davison-death",
@@ -5509,7 +6057,8 @@
     "source_title": "Emily Davison",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "federal-reserve-act",
@@ -5535,7 +6084,8 @@
     "source_title": "Federal Reserve Act",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uk-declares-war-1914",
@@ -5561,7 +6111,8 @@
     "source_title": "British declaration of war upon Germany (1914)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lusitania-sinking",
@@ -5587,7 +6138,8 @@
     "source_title": "RMS Lusitania",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-day-somme",
@@ -5613,7 +6165,8 @@
     "source_title": "First day on the Somme",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "us-enters-wwi",
@@ -5639,7 +6192,8 @@
     "source_title": "United States in World War I",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fourteen-points",
@@ -5665,7 +6219,8 @@
     "source_title": "Fourteen Points",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "representation-people-act-1918",
@@ -5691,7 +6246,8 @@
     "source_title": "Representation of the People Act 1918",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "armistice-1918",
@@ -5717,7 +6273,8 @@
     "source_title": "Armistice of 11 November 1918",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "treaty-of-versailles-1919",
@@ -5743,7 +6300,8 @@
     "source_title": "Treaty of Versailles",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "tulsa-race-massacre",
@@ -5769,7 +6327,8 @@
     "source_title": "Tulsa race massacre",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bbc-founded",
@@ -5795,7 +6354,8 @@
     "source_title": "BBC",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "scopes-trial",
@@ -5821,7 +6381,8 @@
     "source_title": "Scopes trial",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "general-strike-1926",
@@ -5847,7 +6408,8 @@
     "source_title": "1926 United Kingdom general strike",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lindbergh-flight",
@@ -5873,7 +6435,8 @@
     "source_title": "Charles Lindbergh",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "sacco-vanzetti-executed",
@@ -5899,7 +6462,8 @@
     "source_title": "Sacco and Vanzetti",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "equal-franchise-act-1928",
@@ -5925,7 +6489,8 @@
     "source_title": "Representation of the People (Equal Franchise) Act 1928",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "first-academy-awards",
@@ -5951,7 +6516,8 @@
     "source_title": "1st Academy Awards",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "wall-street-crash",
@@ -5977,7 +6543,8 @@
     "source_title": "Wall Street crash of 1929",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "chadwick-neutron",
@@ -6003,7 +6570,8 @@
     "source_title": "James Chadwick",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "la-olympics-1932",
@@ -6029,7 +6597,8 @@
     "source_title": "1932 Summer Olympics",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "oxford-king-country-debate",
@@ -6055,7 +6624,8 @@
     "source_title": "King and Country debate",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fdr-inauguration",
@@ -6081,7 +6651,8 @@
     "source_title": "First inauguration of Franklin D. Roosevelt",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "social-security-act",
@@ -6107,7 +6678,8 @@
     "source_title": "Social Security Act",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "edward-viii-abdicates",
@@ -6133,7 +6705,8 @@
     "source_title": "Edward VIII",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "golden-gate-bridge",
@@ -6159,7 +6732,8 @@
     "source_title": "Golden Gate Bridge",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "amelia-earhart-disappears",
@@ -6185,7 +6759,8 @@
     "source_title": "Amelia Earhart",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "munich-agreement",
@@ -6211,7 +6786,8 @@
     "source_title": "Munich Agreement",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uk-declares-war-1939",
@@ -6237,7 +6813,8 @@
     "source_title": "United Kingdom declaration of war on Germany (1939)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "churchill-prime-minister",
@@ -6263,7 +6840,8 @@
     "source_title": "Winston Churchill",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "dunkirk-evacuation",
@@ -6289,7 +6867,8 @@
     "source_title": "Dunkirk evacuation",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "battle-of-britain",
@@ -6315,7 +6894,8 @@
     "source_title": "Battle of Britain",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "the-blitz",
@@ -6341,7 +6921,8 @@
     "source_title": "The Blitz",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "atlantic-charter",
@@ -6367,7 +6948,8 @@
     "source_title": "Atlantic Charter",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "pearl-harbor",
@@ -6387,13 +6969,18 @@
     "subcategory": null,
     "importance": 5,
     "key_people": [],
-    "tags": [],
+    "tags": [
+      "hawaii",
+      "pearl-harbor",
+      "world-war-ii"
+    ],
     "related_event_ids": [],
     "source_url": "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor",
     "source_title": "Attack on Pearl Harbor",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": "hawaii-us-territory"
   },
   {
     "id": "us-declares-war-japan",
@@ -6419,7 +7006,8 @@
     "source_title": "United States declaration of war on Japan",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "executive-order-9066",
@@ -6445,7 +7033,39 @@
     "source_title": "Executive Order 9066",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "battle-dutch-harbor",
+    "date_start": "1942-06-03",
+    "date_end": "1942-06-04",
+    "date_precision": "day",
+    "place_id": "dutch-harbor",
+    "lat": 53.9,
+    "lon": -166.54,
+    "country": "US",
+    "title_zh": "荷兰港/阿留申战役",
+    "title_en": "Battle of Dutch Harbor",
+    "summary_zh": "日军舰载机在6月3日至4日空袭阿拉斯加阿留申群岛的荷兰港，美军防空与海军守军抵抗；这是二战中日本对美国阿拉斯加领土的直接攻击，随后日军占领阿图与基斯卡岛。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "war",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "aleutians",
+      "world-war-ii"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Battle_of_Dutch_Harbor",
+    "source_title": "Battle of Dutch Harbor",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-territory"
   },
   {
     "id": "cocoanut-grove-fire",
@@ -6471,7 +7091,8 @@
     "source_title": "Cocoanut Grove nightclub fire",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "chicago-pile-1",
@@ -6497,7 +7118,8 @@
     "source_title": "Chicago Pile-1",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "d-day-normandy",
@@ -6523,7 +7145,8 @@
     "source_title": "Normandy landings",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "gi-bill",
@@ -6549,7 +7172,8 @@
     "source_title": "G.I. Bill",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fdr-death",
@@ -6575,7 +7199,8 @@
     "source_title": "Franklin D. Roosevelt",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "un-conference-san-francisco",
@@ -6601,7 +7226,8 @@
     "source_title": "United Nations Conference on International Organization",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "ve-day",
@@ -6627,7 +7253,8 @@
     "source_title": "Victory in Europe Day",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "labour-election-1945",
@@ -6653,7 +7280,8 @@
     "source_title": "1945 United Kingdom general election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "hiroshima-atomic-bomb",
@@ -6679,7 +7307,8 @@
     "source_title": "Atomic bombings of Hiroshima and Nagasaki",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "japanese-surrender",
@@ -6705,7 +7334,8 @@
     "source_title": "Surrender of Japan",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "truman-doctrine",
@@ -6731,7 +7361,8 @@
     "source_title": "Truman Doctrine",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "marshall-plan",
@@ -6757,7 +7388,8 @@
     "source_title": "Marshall Plan",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "windrush-arrives",
@@ -6783,7 +7415,8 @@
     "source_title": "HMT Empire Windrush",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "berlin-airlift",
@@ -6809,7 +7442,8 @@
     "source_title": "Berlin Blockade",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "nhs-founded",
@@ -6835,7 +7469,8 @@
     "source_title": "National Health Service",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "desegregate-military",
@@ -6861,7 +7496,8 @@
     "source_title": "Executive Order 9981",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "nato-founded",
@@ -6887,7 +7523,8 @@
     "source_title": "NATO",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "edsac-first-program",
@@ -6913,7 +7550,8 @@
     "source_title": "EDSAC",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "korean-war-begins",
@@ -6939,7 +7577,8 @@
     "source_title": "Korean War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "elizabeth-ii-accession",
@@ -6965,7 +7604,8 @@
     "source_title": "Elizabeth II",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "great-smog-london",
@@ -6991,7 +7631,8 @@
     "source_title": "Great Smog of London",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "dna-double-helix",
@@ -7017,7 +7658,8 @@
     "source_title": "Molecular structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "everest-first-ascent",
@@ -7043,7 +7685,8 @@
     "source_title": "1953 British Mount Everest expedition",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bannister-sub-four-mile",
@@ -7069,7 +7712,8 @@
     "source_title": "Roger Bannister",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "brown-v-board",
@@ -7095,7 +7739,8 @@
     "source_title": "Brown v. Board of Education",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "emmett-till",
@@ -7121,7 +7766,8 @@
     "source_title": "Emmett Till",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "rosa-parks-bus-boycott",
@@ -7147,7 +7793,8 @@
     "source_title": "Montgomery bus boycott",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "montgomery-boycott-ends",
@@ -7173,7 +7820,8 @@
     "source_title": "Montgomery bus boycott",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "little-rock-nine",
@@ -7199,7 +7847,8 @@
     "source_title": "Little Rock Nine",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "explorer-1",
@@ -7225,7 +7874,70 @@
     "source_title": "Explorer 1",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "alaska-statehood",
+    "date_start": "1959-01-03",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "juneau",
+    "lat": 58.3019,
+    "lon": -134.4197,
+    "country": "US",
+    "title_zh": "阿拉斯加正式加入美国联邦",
+    "title_en": "Alaska becomes the 49th U.S. state",
+    "summary_zh": "艾森豪威尔总统签署公告，宣布阿拉斯加依据1958年《阿拉斯加建州法》正式成为美国第49个州；朱诺继续为州首府。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "alaska-statehood",
+      "statehood"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Alaska_Statehood_Act",
+    "source_title": "Alaska Statehood Act",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-state"
+  },
+  {
+    "id": "hawaii-statehood",
+    "date_start": "1959-08-21",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "honolulu",
+    "lat": 21.3069,
+    "lon": -157.8583,
+    "country": "US",
+    "title_zh": "夏威夷正式成为美国第50州",
+    "title_en": "Hawaii becomes the 50th U.S. state",
+    "summary_zh": "艾森豪威尔总统签署《夏威夷建州法》后，夏威夷于1959年8月21日正式成为美国第50个州，檀香山为州首府；这是美国联邦中最晚加入的州之一。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "politics",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "hawaii",
+      "hawaii-statehood",
+      "statehood"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Hawaii_Admission_Act",
+    "source_title": "Hawaii Admission Act",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "hawaii-us-state"
   },
   {
     "id": "greensboro-sit-ins",
@@ -7251,7 +7963,8 @@
     "source_title": "Greensboro sit-ins",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "jfk-inauguration",
@@ -7277,7 +7990,8 @@
     "source_title": "Inauguration of John F. Kennedy",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "berlin-wall-built",
@@ -7303,7 +8017,8 @@
     "source_title": "Berlin Wall",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "moon-speech-rice",
@@ -7329,7 +8044,8 @@
     "source_title": "We choose to go to the Moon",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "love-me-do",
@@ -7355,7 +8071,8 @@
     "source_title": "Love Me Do",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "cuban-missile-crisis",
@@ -7381,7 +8098,8 @@
     "source_title": "Cuban Missile Crisis",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bristol-bus-boycott",
@@ -7407,7 +8125,8 @@
     "source_title": "Bristol bus boycott",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "she-loves-you",
@@ -7433,7 +8152,8 @@
     "source_title": "She Loves You",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "march-on-washington",
@@ -7459,7 +8179,8 @@
     "source_title": "March on Washington for Jobs and Freedom",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "birmingham-church-bombing",
@@ -7485,7 +8206,8 @@
     "source_title": "16th Street Baptist Church bombing",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "jfk-assassination",
@@ -7511,7 +8233,39 @@
     "source_title": "Assassination of John F. Kennedy",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "great-alaska-earthquake-1964",
+    "date_start": "1964-03-27",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "anchorage",
+    "lat": 61.2181,
+    "lon": -149.9003,
+    "country": "US",
+    "title_zh": "阿拉斯加大地震",
+    "title_en": "Great Alaska earthquake",
+    "summary_zh": "威廉王子湾发生矩震级约9.2的强震，是美国有记录以来最强地震；海啸与地面震动严重破坏安克雷奇及沿海地区，促使美国加强地震监测与抗震建筑标准。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "disaster",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "earthquake",
+      "anchorage"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
+    "source_title": "1964 Alaska earthquake",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-state"
   },
   {
     "id": "civil-rights-act-1964",
@@ -7537,7 +8291,8 @@
     "source_title": "Civil Rights Act of 1964",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "malcolm-x-assassinated",
@@ -7563,7 +8318,8 @@
     "source_title": "Assassination of Malcolm X",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bloody-sunday-selma",
@@ -7589,7 +8345,8 @@
     "source_title": "Selma to Montgomery marches",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "voting-rights-act",
@@ -7615,7 +8372,8 @@
     "source_title": "Voting Rights Act of 1965",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "death-penalty-abolished",
@@ -7641,7 +8399,8 @@
     "source_title": "Murder (Abolition of Death Penalty) Act 1965",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "england-world-cup",
@@ -7667,7 +8426,8 @@
     "source_title": "1966 FIFA World Cup final",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "loving-v-virginia",
@@ -7693,7 +8453,8 @@
     "source_title": "Loving v. Virginia",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "sexual-offences-act-1967",
@@ -7719,7 +8480,8 @@
     "source_title": "Sexual Offences Act 1967",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "mlk-assassinated",
@@ -7745,7 +8507,8 @@
     "source_title": "Assassination of Martin Luther King Jr.",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "rfk-assassinated",
@@ -7771,7 +8534,8 @@
     "source_title": "Assassination of Robert F. Kennedy",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "apollo-11-landing",
@@ -7797,7 +8561,8 @@
     "source_title": "Apollo 11",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "woodstock-festival",
@@ -7823,7 +8588,8 @@
     "source_title": "Woodstock",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "arpanet-first-message",
@@ -7849,7 +8615,8 @@
     "source_title": "ARPANET",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "decimal-day",
@@ -7875,7 +8642,8 @@
     "source_title": "Decimal Day",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bloody-sunday-derry",
@@ -7901,7 +8669,8 @@
     "source_title": "Bloody Sunday (1972)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "watergate-break-in",
@@ -7927,7 +8696,8 @@
     "source_title": "Watergate scandal",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uk-joins-eec",
@@ -7953,7 +8723,8 @@
     "source_title": "1973 enlargement of the European Communities",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "roe-v-wade",
@@ -7979,7 +8750,8 @@
     "source_title": "Roe v. Wade",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "world-trade-center-opens",
@@ -8005,7 +8777,8 @@
     "source_title": "World Trade Center (1973–2001)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "flixborough-disaster",
@@ -8031,7 +8804,8 @@
     "source_title": "Flixborough disaster",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "nixon-resigns",
@@ -8057,7 +8831,8 @@
     "source_title": "Richard Nixon",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "fall-of-saigon",
@@ -8083,7 +8858,8 @@
     "source_title": "Fall of Saigon",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "eec-referendum-1975",
@@ -8109,7 +8885,8 @@
     "source_title": "1975 United Kingdom European Communities membership referendum",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "us-bicentennial",
@@ -8135,7 +8912,39 @@
     "source_title": "United States Bicentennial",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "trans-alaska-pipeline-completed",
+    "date_start": "1977-05-31",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "prudhoe-bay",
+    "lat": 70.2553,
+    "lon": -148.3372,
+    "country": "US",
+    "title_zh": "跨阿拉斯加输油管道建成",
+    "title_en": "Trans-Alaska Pipeline is completed",
+    "summary_zh": "连接北冰洋沿岸普拉德霍湾与南部不冻港瓦尔迪兹的输油管道全面建成，全长约1280公里，成为阿拉斯加油气经济与北极工程的重要里程碑。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "economy",
+    "subcategory": null,
+    "importance": 4,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "pipeline",
+      "prudhoe-bay"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Trans-Alaska_Pipeline_System",
+    "source_title": "Trans-Alaska Pipeline System",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-state"
   },
   {
     "id": "elvis-presley-death",
@@ -8161,7 +8970,8 @@
     "source_title": "Elvis Presley",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "louise-brown-ivf",
@@ -8187,7 +8997,8 @@
     "source_title": "Louise Brown",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "camp-david-accords",
@@ -8213,7 +9024,8 @@
     "source_title": "Camp David Accords",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "thatcher-prime-minister",
@@ -8239,7 +9051,8 @@
     "source_title": "1979 United Kingdom general election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "mount-st-helens-eruption",
@@ -8265,7 +9078,8 @@
     "source_title": "1980 eruption of Mount St. Helens",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "sts-1",
@@ -8291,7 +9105,8 @@
     "source_title": "STS-1",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "falklands-war",
@@ -8317,7 +9132,8 @@
     "source_title": "Falklands War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "miners-strike-1984",
@@ -8343,7 +9159,8 @@
     "source_title": "1984–1985 United Kingdom miners' strike",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "live-aid",
@@ -8369,7 +9186,8 @@
     "source_title": "Live Aid",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "challenger-disaster",
@@ -8395,7 +9213,39 @@
     "source_title": "Space Shuttle Challenger disaster",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
+  },
+  {
+    "id": "exxon-valdez-oil-spill",
+    "date_start": "1989-03-24",
+    "date_end": null,
+    "date_precision": "day",
+    "place_id": "valdez",
+    "lat": 61.1308,
+    "lon": -146.3483,
+    "country": "US",
+    "title_zh": "瓦尔迪兹号油轮漏油事故",
+    "title_en": "Exxon Valdez oil spill",
+    "summary_zh": "埃克森·瓦尔迪兹号油轮在阿拉斯加威廉王子湾触礁，泄漏约1100万加仑原油，污染海岸并造成大量野生动物死亡，推动美国1990年《石油污染法》。",
+    "context_zh": null,
+    "significance_zh": null,
+    "category": "disaster",
+    "subcategory": null,
+    "importance": 5,
+    "key_people": [],
+    "tags": [
+      "alaska",
+      "oil-spill",
+      "valdez"
+    ],
+    "related_event_ids": [],
+    "source_url": "https://en.wikipedia.org/wiki/Exxon_Valdez_oil_spill",
+    "source_title": "Exxon Valdez oil spill",
+    "source_publisher": "Wikipedia",
+    "source_status": "seed",
+    "verified_at": null,
+    "historical_affiliation": "alaska-state"
   },
   {
     "id": "loma-prieta-earthquake",
@@ -8421,7 +9271,8 @@
     "source_title": "1989 Loma Prieta earthquake",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "poll-tax-riots",
@@ -8447,7 +9298,8 @@
     "source_title": "Poll Tax riots",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "thatcher-resigns",
@@ -8473,7 +9325,8 @@
     "source_title": "Margaret Thatcher",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "soviet-union-dissolved",
@@ -8499,7 +9352,8 @@
     "source_title": "Dissolution of the Soviet Union",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "la-riots",
@@ -8525,7 +9379,8 @@
     "source_title": "1992 Los Angeles riots",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "northridge-earthquake",
@@ -8551,7 +9406,8 @@
     "source_title": "1994 Northridge earthquake",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "channel-tunnel-opens",
@@ -8577,7 +9433,8 @@
     "source_title": "Channel Tunnel",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "oklahoma-city-bombing",
@@ -8603,7 +9460,8 @@
     "source_title": "Oklahoma City bombing",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "dolly-sheep-born",
@@ -8629,7 +9487,8 @@
     "source_title": "Dolly (sheep)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "blair-prime-minister",
@@ -8655,7 +9514,8 @@
     "source_title": "1997 United Kingdom general election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "diana-death",
@@ -8681,7 +9541,8 @@
     "source_title": "Death of Diana, Princess of Wales",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "good-friday-agreement",
@@ -8707,7 +9568,8 @@
     "source_title": "Good Friday Agreement",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "google-founded",
@@ -8733,7 +9595,8 @@
     "source_title": "Google",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "scottish-parliament-convenes",
@@ -8759,7 +9622,8 @@
     "source_title": "Scottish Parliament",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "bush-v-gore",
@@ -8785,7 +9649,8 @@
     "source_title": "Bush v. Gore",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "september-11-attacks",
@@ -8811,7 +9676,8 @@
     "source_title": "September 11 attacks",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "us-invasion-afghanistan-2001",
@@ -8837,7 +9703,8 @@
     "source_title": "United States invasion of Afghanistan",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "iraq-war-2003",
@@ -8863,7 +9730,8 @@
     "source_title": "Iraq War",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "facebook-founded",
@@ -8889,7 +9757,8 @@
     "source_title": "Facebook",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "london-bombings-2005",
@@ -8915,7 +9784,8 @@
     "source_title": "7 July 2005 London bombings",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "hurricane-katrina",
@@ -8941,7 +9811,8 @@
     "source_title": "Hurricane Katrina",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "iphone-unveiled",
@@ -8967,7 +9838,8 @@
     "source_title": "iPhone (1st generation)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "lehman-collapse",
@@ -8993,7 +9865,8 @@
     "source_title": "Lehman Brothers",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "obama-elected",
@@ -9019,7 +9892,8 @@
     "source_title": "2008 United States presidential election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "london-olympics-2012",
@@ -9045,7 +9919,8 @@
     "source_title": "2012 Summer Olympics",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "curiosity-lands-mars",
@@ -9071,7 +9946,8 @@
     "source_title": "Curiosity (rover)",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "boston-marathon-bombing",
@@ -9097,7 +9973,8 @@
     "source_title": "Boston Marathon bombing",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "same-sex-marriage-england-wales",
@@ -9123,7 +10000,8 @@
     "source_title": "Same-sex marriage in the United Kingdom",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "obergefell",
@@ -9149,7 +10027,8 @@
     "source_title": "Obergefell v. Hodges",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "eu-referendum-2016",
@@ -9175,7 +10054,8 @@
     "source_title": "2016 United Kingdom European Union membership referendum",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "trump-elected-2016",
@@ -9201,7 +10081,8 @@
     "source_title": "2016 United States presidential election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "article-50-triggered",
@@ -9227,7 +10108,8 @@
     "source_title": "United Kingdom invocation of Article 50 of the Treaty on European Union",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "brexit-takes-effect",
@@ -9253,7 +10135,8 @@
     "source_title": "Brexit",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "covid-emergency",
@@ -9279,7 +10162,8 @@
     "source_title": "COVID-19 pandemic in the United States",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "uk-covid-lockdown",
@@ -9305,7 +10189,8 @@
     "source_title": "COVID-19 lockdown in the United Kingdom",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "george-floyd-murder",
@@ -9331,7 +10216,8 @@
     "source_title": "Murder of George Floyd",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "biden-elected-2020",
@@ -9357,7 +10243,8 @@
     "source_title": "2020 United States presidential election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "capitol-attack-2021",
@@ -9383,7 +10270,8 @@
     "source_title": "January 6 United States Capitol attack",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "dobbs-decision",
@@ -9409,7 +10297,8 @@
     "source_title": "Dobbs v. Jackson Women's Health Organization",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "elizabeth-ii-death",
@@ -9435,7 +10324,8 @@
     "source_title": "Death and state funeral of Elizabeth II",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "sunak-prime-minister",
@@ -9461,7 +10351,8 @@
     "source_title": "Rishi Sunak",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "chatgpt-released",
@@ -9487,7 +10378,8 @@
     "source_title": "ChatGPT",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "charles-iii-coronation",
@@ -9513,7 +10405,8 @@
     "source_title": "Coronation of Charles III and Camilla",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "labour-election-2024",
@@ -9539,7 +10432,8 @@
     "source_title": "2024 United Kingdom general election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "trump-elected-2024",
@@ -9565,7 +10459,8 @@
     "source_title": "2024 United States presidential election",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "carter-death",
@@ -9591,7 +10486,8 @@
     "source_title": "Jimmy Carter",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "la-wildfires-2025",
@@ -9617,7 +10513,8 @@
     "source_title": "2025 California wildfires",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "trump-inauguration-2025",
@@ -9643,7 +10540,8 @@
     "source_title": "Second inauguration of Donald Trump",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "liverpool-premier-league-2025",
@@ -9669,7 +10567,8 @@
     "source_title": "2024–25 Premier League",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   },
   {
     "id": "nyc-mayor-2025",
@@ -9695,6 +10594,7 @@
     "source_title": "Mayoralty of Zohran Mamdani",
     "source_publisher": "Wikipedia",
     "source_status": "seed",
-    "verified_at": null
+    "verified_at": null,
+    "historical_affiliation": null
   }
 ]

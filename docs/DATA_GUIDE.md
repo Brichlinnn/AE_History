@@ -61,7 +61,7 @@
 
 ### 3.2 新增的可选治理字段（全部向后兼容）
 
-这些字段在旧数据中可以缺失；新生成器会为当前全部 373 条事件输出默认值。字段存在时按下表校验。
+这些字段在旧数据中可以缺失；新生成器会为当前全部 390 条事件输出默认值。字段存在时按下表校验。
 
 | 字段 | 类型 / 默认 | 说明与规则 |
 | --- | --- | --- |
@@ -155,7 +155,7 @@
 
 | 值 | 意义 | `date_start` | `date_end` | 典型用法 |
 | --- | --- | --- | --- | --- |
-| `day` | 按日记录（缺省）；精确到日或已知起止日 | 真实起始日 | `null`（单日）或 ≥起始真实结束日 | 绝大多数事件；当前 373 条全为 `day` |
+| `day` | 按日记录（缺省）；精确到日或已知起止日 | 真实起始日 | `null`（单日）或 ≥起始真实结束日 | 绝大多数事件；当前390条中387条为`day`，3条年度事件（Kamehameha统一1810、Klondike1897、Fairbanks1903）为`year`并规范为整年范围 |
 | `month` | 只确定到月份（含整段月份范围） | 该月第 1 天 (`YYYY-MM-01`) | 必须是某月最后一天（结束月的最后一天），不能 null | 只知道月份时，用整月范围避免窗口漏选 |
 | `year` | 只确定到年份（可跨整年） | 当年 1 月 1 日 (`YYYY-01-01`) | 必须为某年 12 月 31 日，不能 null | 只知道年份时；不要用 `jan1` 伪装精确日 |
 | `era` | 仅确定到时期/时代 | 时期下界（显式给定） | 时期上界（非 null，>=起始） | 时代、战争/运动等无明确月日范围；综述性/背景性事件要标明近似边界 |
@@ -198,7 +198,7 @@ npm run build
 5. 修改后运行 `npm run lint`、`npm test`、`npm run build`；若本次包含 UI 或打包变更再按发布流程运行 `npm run dist:win`。
 6. 只有完成 §4 的人工核验才可改 `source_status:"verified"` 并填 `verified_at`，并记录证据/差异；否则继续 `seed`。
 
-## 9. 本轮来源复核快照（2026-12-26）
+## 9. 来源复核快照（2026-12-26，历史记录；当前 v10 见 §15）
 
 - `events.json`：**373 条事件、368 个唯一 source_url**；全部为 `https://en.wikipedia.org/wiki/...`（`en.wikipedia.org: 373`）；空 URL 0，格式错误 0；`source_publisher: "Wikipedia"` 373 条；`source_status: seed` **373**、`verified` **0**；`verified_at` 非空 **0**。
 - 来源 URL 复用：5 组同一 URL 对应相关但不同的里程碑（如人物出生/逝世、抵制开始/结束），属允许情况；无空/非法主机；所有 URL 由 `scripts/build-data.mjs` 生成，不指向短链、搜索结果或本地路径。
@@ -272,7 +272,7 @@ npm run build
 
 ## 12. 历史地图 v2：真实海岸线派生的示意疆域、配色与标注（2026-12-26）
 
-> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；当前为 **124 features / 23,683,187 bytes / 280,390 vertices**（112 具体政权/属地 + 7 全球陆地兜底 + 5 英国内部 outline），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
+> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；v10最终为 **134 features / 25,077,215 bytes / 296,400 vertices**（122具体政权/属地 + 7全球陆地兜底 +5英国内部 outline；见§15），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
 
 ### 12.1 为什么重建、来源与许可
 
@@ -365,7 +365,7 @@ npm run build
 
 ### 14.1 数据模型与数量
 
-- **`data/territories.geojson`**：**124 features / 23,683,187 bytes（约22.59 MiB）/ 280,390 vertices**。其中 **112** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
+- **`data/territories.geojson`**：**134 features / 25,077,215 bytes（约23.92 MiB）/ 296,400 vertices**。其中 **122** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
 - **新源文件 `scripts/sources/territoryCoverageDefinitions.json`（58 条）**：与既有 `territoryDefinitions.json` 一起由 `scripts/sources/territories.mjs` 合并生成；`build-data` 仍是一条命令，生成时一次性计算并写回 `data/territories.geojson`（不手工改生成文件）。新增 `color_key`（italian/belgian/norwegian/centralEuropean/baltic/balkan/caribbean）及 land fallback 的显式 `fill_color/fill_opacity/stroke_opacity/no_label` 字段。
 - **land fallback 构建**：读取同一 `data/countries.geojson`（Natural Earth 1:50m admin-0，242 国）；按 `CONTINENT` 分组（Seven seas open-ocean 岛按邻近大洲归类）；每个洲保留 **全部国家原始多边形（不简化、不抽稀、不丢弃小岛）** 合并为 MultiPolygon，因此与历史几何共用完全相同的 NE50m 海岸线数据。`cleanGeometry` 对 land 分支使用 `keepTiny:true`，避免旧最小面积门槛删掉小岛。feature 属性：`polity_type:"undivided"`、`active_from:"1600-01-01"`、`active_to:null`、`fill_opacity:0.92`、`fill_color` 为暖灰褐/橄榄（如 #5a4e3b；`stroke_opacity:0`）；Europe/North America 因具体覆盖已很密，不生成误导性 fallback label（`no_label:true`），Africa/Asia/South America/Oceania/Antarctica 生成低对比度 fallback 标签（`label_importance:1.25`、`min_zoom:1.2`、`max_zoom:4.7`、kind `fallback`）。
 - **已有数据时间线修订**（避免交接缺年）：`sweden-1600` 止于1813；`netherlands-1813` 止于1814（保留1813–1814 主权公国）；`russian-empire` 止于1794（1721–1794 段）；`soviet-union` 止于1939（1922–1939 段，不含波罗的海）；`austria-hungary` 止于1917；`austria-1919` 从1918开始。新 feature IDs与交接在 §14.2。
@@ -402,7 +402,7 @@ npm run build
 - **单测**：新增 `tests/unit/territoryCoverage.test.ts` 3例：①7个 land fallback 全区间active、opaque/warm/自然地球来源、fallback label kind/低importance；②关键点特定历史覆盖（每点逐年426）；③交接年ID断言（1713/1714/1794/1795/1815/1831/1839、1808/1809/1813/1814/1905、1700/1701、1794/1795/1809/1917/1918/1939/1940/1991/1992、1815/1861/1946、1847/1848等）。更新 data/historicalMap counts 66→124、1845 netherlands ID→netherlands-1831；当前 **15文件/107用例**。
 - **E2E**：更新 boot bridgeInfo territory count124；在历史切换场景逐检查年断言 `data-active-land-fallback-count="7"`；新增 `1848 Europe fills the systematic coverage handoffs while global land fallback stays active`：1848 default active ids 包含 SWEDEN–NORWAY / DENMARK / NETHERLANDS / BELGIUM / LUXEMBOURG / SWITZERLAND / PRUSSIA / AUSTRIAN EMPIRE / GERMAN CONFEDERATION / ITALIAN STATES / GREECE / OTTOMAN BALKANS / RUSSIAN EMPIRE / UK / US；可见标签包含这些关键名与 `UNDIVIDED LAND · AFRICA`；UK view 显示 NETHERLANDS/BELGIUM/LUXEMBOURG/SWEDEN–NORWAY/GERMAN CONFEDERATION，active ids 不变、overlaps0；原有 1753/1845/1654/1776/1801/1861/1922/1991/2025 检查、自动聚焦/暂停/搜索/筛选/图层/相机/WASD 全部通过。
 - 视觉截图：`docs/screenshots/21-history-1848-atlantic.png`、`22-history-1848-europe.png`；并刷新 01/10/16–20。手工检查：1848 挪威/瑞典联合、低地三国、莱茵兰、意大利、德意志、巴尔干、希腊、俄帝国全境、加拿大/美国/墨西哥/加勒比、格陵兰、非洲 fallback 均为连续暖色填充+低干扰斜线；无大片海洋色空洞；标签/标记矩形overlap 0。
-- 性能预期：数据22.59MB在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
+- 性能预期：v6当时数据22.59MB；v10最终约23.92MiB（25,077,215 bytes）仍在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
 
 ### 14.5 已知限制（v6）
 
@@ -411,3 +411,49 @@ npm run build
 - fallback 标签 low-contrast、importance1.25，拥挤时由原碰撞规则让位；关闭“周边标注”或“历史疆域”时仅隐藏对应层，land base/hatch仍始终在底。fallback 区域不响应 click 展示政权说明（`territories-fill`只查询 territory；land 不冒充具体政权）；内部 UK 边界近似限制沿用 §13.4。
 - 数据增大到22.59MB可能增加首次启动解析/内存；仍无在线依赖/每帧解析。新增真实小国轮廓46顶点造成 validator 最小顶点阈值从80调到40（总280k顶点/大型宏观几何仍密集）；不代表回退为凸包。`countries-fill`/land fallback颜色与hatch已调暖、低对比，若用户显卡不支持 Canvas ImageData pattern则退化为更浅暖色叠层（仍不会露海洋色）。
 - 未改 events/places/key_places/相机/自动聚焦/暂停/筛选/合并逻辑；未新增运行时依赖；未 push、未建新 Tag/Release；未签名exe等既有条件沿用。
+
+
+
+## 15. 阿拉斯加、夏威夷与早期原住民叠加（v10，2026-12-27）
+
+### 15.1 源文件与生成原则
+
+- 所有数据修改只在源文件：`scripts/sources/territoryDefinitions.json`（`indigenous-regions.active_to='1847-12-31'`、说明早期示意）、`territoryCoverageDefinitions.json`（原58→68条：Alaska/Hawaii各5阶段）、`territories.mjs`（几何/颜色/保留岛屿/offset/island markers）、`places.mjs`+`placeHistory.mjs`、`events-*.mjs`；随后只运行 `npm run data:build` 生成 data/。生成物没有手改。
+- `territories.mjs` 直接读取 `places.mjs` 作标签锚点（不再依赖上一次的 data/places.json，避免新增地点要二次生成）；导入 `US-AK`/`US-HI` Natural Earth 1:50m admin-1 几何；新增属性 `keep_tiny`（所有五阶段 true，保留全部62/8个多边形）、`island_markers`（Hawaii五阶段各8个，涵盖Big Island/Maui/Oahu/Kauai/Molokai/Lanai/Niihau/Midway，均验证在对应岛内）、`label_offset`（Hawaii五阶段[0,-38]像素，仅标签框避让，锚点仍在陆内）。输出 `island_markers`/`label_offset`；MapLabel offset照用，动态锚点也应用offset；Hawaii低zoom标签不会被 Honolulu/Pearl Harbor 事件 marker挤掉。
+- 最终 `data/territories.geojson`：**134 features / 25,077,215 bytes（约23.92 MiB）/ 296,400 vertices**；`layer_role` =122 territory +7 land +5 internal；全部 `source_status:"seed"`、年粒度示意，不是精确条约边界。US view从 `[-125.5,24]..[-66.5,49.5]` 扩为 `[-180,18]..[-65,72]`，同一相机显示 Alaska（含Aleutians）、Hawaii与lower48。
+
+### 15.2 领土时间线与1997修复
+
+| 地区 | 阶段（active_from..active_to） | id / 显示名（英） | 填色 |
+| --- | --- | --- | --- |
+| Alaska | 1600-01-01..1740-12-31 | alaska-indigenous / ALASKA · INDIGENOUS PEOPLES | pacificIndigenous 低饱和橄榄 |
+| Alaska | 1741-01-01..1866-12-31 | russian-america / RUSSIAN AMERICA（中：俄属美洲（示意）） | russian plum #8d6273（不共享US青绿） |
+| Alaska | 1867-01-01..1911-12-31 | alaska-us-district / ALASKA · U.S. DISTRICT（美国阿拉斯加属地/军区） | american #3e8184 |
+| Alaska | 1912-01-01..1958-12-31 | alaska-territory / TERRITORY OF ALASKA（阿拉斯加领地） | american |
+| Alaska | 1959-01-01..2025-12-31 | alaska-state / ALASKA · UNITED STATES（阿拉斯加·美国） | american |
+| Hawaii | 1600-01-01..1794-12-31 | hawaii-indigenous / HAWAII · INDIGENOUS CHIEFDOMS（夏威夷原住民/酋邦示意） | pacificIndigenous |
+| Hawaii | 1795-01-01..1892-12-31 | hawaii-kingdom / HAWAIIAN KINGDOM（夏威夷王国） | hawaiian 暖珊瑚褐 #b17f68 |
+| Hawaii | 1893-01-01..1897-12-31 | hawaii-republic / REPUBLIC OF HAWAII（过渡示意） | hawaiianRepublic 金褐 #c09a58 |
+| Hawaii | 1898-01-01..1958-12-31 | hawaii-territory / HAWAII · U.S. TERRITORY（美国夏威夷领地） | american #3e8184 |
+| Hawaii | 1959-01-01..2025-12-31 | hawaii-state / HAWAII · UNITED STATES（夏威夷·美国） | american #3e8184 |
+
+- 年快照只能按日历年切换（`selectActiveTerritories`基于年份），时点事件按真实日期：Alaska Purchase/Sitka transfer发生在1867年，地图1867起显示US district；Hawaii annexation1898、statehood1959-08-21、Alaska statehood1959-01-03分别在对应年份起状态链中显示state。实际日期在事件源中保留，领土年粒度交接为示意。
+- **1997**：`united-states-1865`（lower48）+ `alaska-state` + `hawaii-state` active；三者fill_color均为#3e8184；`indigenous-regions` inactive且任何标签/覆盖不会出现在1997现代美国上。**原住民层修复**：原跨州 `indigenous-regions` 不只改着色，而是将active_to明确为 **1847-12-31**（1848美国lower48 geometry起不再示意覆盖）；同时将其从 `territories-fill`/`territories-outline` 分离为独立 `territories-indigenous-fill` 底层，放在所有主权填充之下（仍随历史疆域开关），点击主权不把它算入。运行时诊断 `data-active-indigenous-overlay-ids/count`、`data-island-marker-count=8`。land fallback的暖色+低对比hatch仍是始终可见底纹（不是原住民层；v7既有），不因此关闭兜底。
+- 阿拉斯加与加拿大育空/BC采用Natural Earth US-AK与CAN各自边界；validator在Dawson/Whitehorse/PrinceGeorge/Vancouver等点断言Alaska不在Canada内、Canada active覆盖这些点；Fairbanks及经NE50m多边形验证的panhandle/Kodiak/Unalaska interior点均在Alaska内（城市点可能落在简化海岸外，不拿城市坐标作多边形包含断言）。Hawaii全8岛 polygons/8 markers仍在。
+
+### 15.3 事件/地点的去重与新增审计（STATUS要求数字）
+
+- **已有匹配清单**：在 `events-uk.mjs`（0）、`events-us-early.mjs`（0）、`events-us-modern.mjs`（1）、`events-shared.mjs`（0）及生成 data 中检索 Alaska/Sitka/Juneau/Anchorage/Aleutian/Dutch Harbor/Kodiak/Prudhoe/Valdez/Hawaii/Honolulu/Pearl Harbor/Kamehameha/Liliuokalani/Alaska Purchase/Alaska Statehood/Hawaii Statehood 及中文“阿拉斯加/夏威夷/珍珠港/俄属美洲/檀香山”等：唯一已有 `pearl-harbor | 1941-12-07 | 日本袭击珍珠港 / Attack on Pearl Harbor | 21.367,-157.95 | pearl-harbor | US | seed | events-us-modern.mjs`。无第二珍珠港/偷袭/Attack on Pearl Harbor，无需合并。
+- **修复1**：原位补 `pearl-harbor` 元数据 `historical_affiliation:"hawaii-us-territory"`、tags `hawaii/pearl-harbor/world-war-ii`；保留日期、坐标、place、country=US、source标题/status seed，未新增重复。**合并0**。**新增17**：early9 + modern8（见 §15.4）。最终**390事件 / 149地点 / 16关键地点**；country UK163、US203、BOTH19、OTHER5；全部seed；唯一来源URL384条；390个source_url全Wikipedia；**Alaska相关12条、Hawaii相关6条**（按regional tags/historical_affiliation，含Pearl Harbor）。
+- 新事件源约定：保持11项基础元组+第12项对象；新增可选治理字段 **`historical_affiliation`**（string|null，区域时代代码见下）；`tags` 标区域/主题。三个年度事件使用`date_precision:'year'`（Kamehameha1810、Klondike1897、Fairbanks1903），其余日精度。新事件全部 seed、未直接核验Wikipedia；摘要为事实性简述。
+- **Alaska新增12**：`bering-expedition-alaska`1741-07-15(OTHER,russian-america,Kayak Island)；`shelikhov-kodiak-settlement`1784-08-03(OTHER,russian-america,Kodiak)；`alaska-purchase-treaty`1867-03-30(US,alaska-us-district,Washington DC)；`alaska-transfer-sitka`1867-10-18(US,alaska-us-district,Sitka)；`klondike-gold-rush-skagway`1897年(US,alaska-us-district,Skagway)；`fairbanks-established`1903年(US,alaska-us-district,Fairbanks)；`alaska-territory-established`1912-08-24(US,alaska-territory,Juneau)；`battle-dutch-harbor`1942-06-03..04(US,alaska-territory,Dutch Harbor)；`alaska-statehood`1959-01-03(US,alaska-state,Juneau)；`great-alaska-earthquake-1964`1964-03-27(US,alaska-state,Anchorage)；`trans-alaska-pipeline-completed`1977-05-31(US,alaska-state,Prudhoe Bay)；`exxon-valdez-oil-spill`1989-03-24(US,alaska-state,Valdez)。
+- **Hawaii新增5+已有1**：`cook-arrives-hawaiian-islands`1778-01-18(UK,hawaii-indigenous,Waimea Kauai)；`kamehameha-unifies-hawaii`1810年(OTHER,hawaii-kingdom,Waimea)；`overthrow-hawaiian-kingdom`1893-01-17(OTHER,hawaii-republic,Honolulu)；`hawaii-annexation`1898-08-12(US,hawaii-us-territory,Honolulu)；`hawaii-statehood`1959-08-21(US,hawaii-us-state,Honolulu)+已有`pearl-harbor`1941-12-07。Alaska Purchase treaty与Sitka transfer是不同里程碑（条约/移交），不因使用同一Wikipedia来源标题判重；Gettysburg演说/公墓落成等既有同日同place异事件也不误报。
+- **地点新增12**：kayak-island、kodiak、sitka、juneau、skagway、anchorage、fairbanks、dutch-harbor、prudhoe-bay、valdez、waimea-kauai、honolulu；已有pearl-harbor。`placeHistory`：Sitka founded1799 active_from1799-01-01 historical name New Archangel1799–1867；Kodiak1784；Waimea1778；Honolulu1804（historical 火奴鲁鲁）；Juneau1880；Skagway1897；Valdez1898；Fairbanks1903；Pearl Harbor1908；Anchorage1914；Dutch Harbor1941；Prudhoe Bay1968；Kayak Island1741。现代城市在1867/1778/1898年前错误地标为美国城市由founded_year/active_from与事件显式历史口径共同防止；非key places仅按事件/搜索出现，未改为常驻地图marker。
+
+### 15.4 强制校验器扩展（继续沿用原两个）
+
+- `scripts/lib/eventQuality.mjs` 为共享纯函数，由 `scripts/lib/validateData.mjs` 与 `tooling/validate-data.mjs` 同时调用（不是新validator CLI）。
+  - **重复**：保留并列出 duplicate ids；新增 `findDuplicateEventPairs`：同日英文/中文标题等价或高相似（英文词袋Jaccard≥0.72/中文bigram Dice≥0.78/摘要≥0.86等）；同日≤15km或same-source同主题高相似；数天内（≤3）≤15km且主题/标题/source摘要高相似→输出 `Duplicate event candidates idA / idB: ...`。同源不同里程碑、同日同地不同主题（Gettysburg演说 vs 公墓落成）不误报。当前390 pairs=0；单测构造“Attack on Pearl Harbor”vs“Pearl Harbor attack/偷袭珍珠港”必须失败并列出IDs，修改其中一个id重复的治理Validator失败路径也有测试。
+  - **Alaska/Hawaii口径**：`validateRegionalAffiliations` 根据tags/显式code/经纬度识别区域（Alaska Purchase在DC由tags/id识别）；要求每个区域事件有合法 `historical_affiliation`，且与日期应得代码一致；禁止1867前Alaska标US/BOTH、禁止1898前Hawaii标US/BOTH；要求关键ID（pearl-harbor/alaska-purchase-treaty/alaska-statehood/hawaii-annexation/hawaii-statehood）存在。错误逐条带event id。当前390事件通过：alaskaEvents12、hawaiiEvents6。
+- `tooling/validate-territories.mjs` 扩展：REQUIRED_YEARS加入 **1741/1867/1898/1959/1997**（以及既有1654/1776/2025）；KEY_POINTS加入 Alaska interior [-152,64] 和 Hawaii Big Island [-155.5,19.6]，所以 **28关键区域×426年=11,928区域年**；采样年份 **64**。所有1600–2025每年对Alaska/Hawaii断言expected stage ID active且包含对应点、无同链重叠；1654/1741/1776/1867/1898/1959/1997/2025样本断言；Alaska≥60多边形/Hawaii8多边形+8 markers；1959+ Alaska/Hawaii fill与US #3e8184一致，Russian America/Hawaiian Kingdom不共享US色；1848/1861/1922/1959/1997/2025断言indigenous-regions不active；1997全美本土10个采样点由united-states-1865覆盖且indigenous active=0；Alaska/Canada育空BC边界点不越界；Alaska interior点属于Alaska。输出新增alaskaHawaiiSampleYears/alaskaHawaiiYearsChecked426/indigenousOverlayActiveTo1847-12-31/indigenousOverlayInModern false/alaskaHawaiiUsColorMatches1997 true。当前 `verify:data` exit0：134/122/7、uncovered0/fallbackMisses0、4971点×64年、28关键区×426=11928。`verify:data:governance` exit0（390事件/149地点；重复候选0；Alaska12/Hawaii6）。
+- 测试：新增unit `alaskaHawaiiCoverage.test.ts`（6例）、`eventQuality.test.ts`（4例）；historicalAffiliation加Alaska/Hawaii三阶段/显式metadata测试；data/dataLoader/governance数量更新为390/149/134（tests保留legacy兼容：非区域legacy事件可省略optional，区域事件必须带新口径field）。总Vitest **18文件/132用例**。E2E新增Alaska/Hawaii时间线+1997底层/搜索同义消歧两例（US view要显示 Alaska/Hawaii label/cards；搜索“阿拉斯加购买/阿拉斯加建州/珍珠港/偷袭珍珠港/Alaska Statehood/Hawaii Statehood”各只返回对应唯一事件；Bering详情俄属美洲、Kamehameha详情夏威夷王国、Pearl Harbor详情美国夏威夷领地）。最终测试数/截图/哈希见ACCEPTANCE §27与STATUS v10。

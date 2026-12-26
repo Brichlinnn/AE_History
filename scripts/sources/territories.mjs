@@ -11,13 +11,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import polygonClipping from 'polygon-clipping';
 import polylabelModule from 'polylabel';
+import { places } from './places.mjs';
 
 const polylabel = polylabelModule.default ?? polylabelModule;
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(sourceDir, name), 'utf8'));
 const definitions = readJson('territoryDefinitions.json');
 const coverageDefinitions = readJson('territoryCoverageDefinitions.json');
-const places = JSON.parse(fs.readFileSync(path.join(sourceDir, '../../data/places.json'), 'utf8'));
 const PLACE_ANCHORS = places.map((place) => [place.lon, place.lat]);
 const admin0 = JSON.parse(fs.readFileSync(path.join(sourceDir, '../../data/countries.geojson'), 'utf8'));
 const admin1 = readJson('geodata/ne_50m_admin_1_states_provinces.geojson');
@@ -114,6 +114,12 @@ const US_1848 = states(LOWER_48);
 const UNION_GEOMETRY = states(UNION_STATES);
 const CONFEDERATE_GEOMETRY = states(CONFEDERATE);
 const US_1865 = states(LOWER_48);
+// Alaska and Hawaii are separate Natural Earth admin-1 units. Their full
+// island chains are retained (keep_tiny below) so Aleutian/Hawaiian polygons
+// are not silently pruned by the area cleanup.
+const alaska = admin1ByIso.get('US-AK');
+const hawaii = admin1ByIso.get('US-HI');
+if (!alaska || !hawaii) throw new Error('Natural Earth 50m Alaska/Hawaii admin1 geometry missing');
 const NEW_FRANCE_STATES = ['US-WI', 'US-MI', 'US-IL', 'US-IN', 'US-OH', 'US-MN', 'US-IA', 'US-MO', 'US-AR', 'US-LA'];
 const NEW_SPAIN_STATES = ['US-CA', 'US-NV', 'US-UT', 'US-AZ', 'US-NM', 'US-CO', 'US-TX'];
 const INDIGENOUS_STATES = ['US-MT', 'US-ND', 'US-SD', 'US-WY', 'US-NE', 'US-KS', 'US-OK', 'US-IA', 'US-MN'];
@@ -242,6 +248,16 @@ const landFallbackGeometries = Object.fromEntries(
 );
 
 const geometries = {
+  'alaska-indigenous': alaska,
+  'russian-america': alaska,
+  'alaska-us-district': alaska,
+  'alaska-territory': alaska,
+  'alaska-state': alaska,
+  'hawaii-indigenous': hawaii,
+  'hawaii-kingdom': hawaii,
+  'hawaii-republic': hawaii,
+  'hawaii-territory': hawaii,
+  'hawaii-state': hawaii,
   'england-1600': englandWales,
   'england-commonwealth': englandWales,
   'england-restoration': englandWales,
@@ -457,6 +473,9 @@ const STYLES = {
   polish: { fill: '#946c9c', stroke: '#d6b3e0', opacity: 0.25 },
   independent: { fill: '#8d9b77', stroke: '#c6d1ac', opacity: 0.20 },
   indigenous: { fill: '#8e8262', stroke: '#c8b991', opacity: 0.03 },
+  pacificIndigenous: { fill: '#8e8262', stroke: '#c8b991', opacity: 0.16 },
+  hawaiian: { fill: '#b17f68', stroke: '#e4bd9f', opacity: 0.30 },
+  hawaiianRepublic: { fill: '#c09a58', stroke: '#e8d09a', opacity: 0.30 },
   italian: { fill: '#6f9078', stroke: '#b6d2b3', opacity: 0.24 },
   belgian: { fill: '#b19450', stroke: '#e3cd95', opacity: 0.24 },
   norwegian: { fill: '#6f8b91', stroke: '#b5ced2', opacity: 0.23 },
@@ -628,7 +647,10 @@ const features = allDefinitions.map((definition) => {
   const internal = INTERNAL_IDS.has(definition.id);
   const layerRole = definition.layer_role ?? (internal ? 'internal' : 'territory');
   const land = layerRole === 'land';
-  const geometry = cleanGeometry(rawGeometry, land ? { keepTiny: true } : undefined);
+  const geometry = cleanGeometry(
+    rawGeometry,
+    land || definition.keep_tiny ? { keepTiny: true } : undefined,
+  );
   const style = land
     ? { fill: definition.fill_color, stroke: definition.stroke_color, opacity: definition.fill_opacity }
     : definition.color_key
@@ -678,6 +700,12 @@ const features = allDefinitions.map((definition) => {
       // never discarded by zoom; see selectActiveTerritories in historicalMap.
       min_zoom: internal ? definition.min_zoom : land ? definition.min_zoom ?? 1.2 : 1.2,
       max_zoom: internal ? definition.max_zoom : 12.0,
+      ...(definition.island_markers
+        ? { island_markers: definition.island_markers }
+        : {}),
+      ...(definition.label_offset
+        ? { label_offset: definition.label_offset }
+        : {}),
       source_url: definition.source_url,
       source_status: definition.source_status,
       ...(labelPoint

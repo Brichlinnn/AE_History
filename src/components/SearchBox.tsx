@@ -260,6 +260,7 @@ export function SearchBox({
                       event.country,
                       event.lat,
                       event.lon,
+                      event.historical_affiliation,
                     );
                     return (
                       <button

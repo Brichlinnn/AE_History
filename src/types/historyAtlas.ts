@@ -45,6 +45,8 @@ export interface HistoryEvent {
   related_event_ids?: string[];
   source_publisher?: string | null;
   verified_at?: string | null;
+  /** Optional explicit era/region affiliation code for date-aware chips. */
+  historical_affiliation?: string | null;
 }
 
 export interface Place {

@@ -14,6 +14,54 @@ const DAY_1783 = '1783-09-03';
 const DAY_1801 = '1801-01-01';
 const DAY_1922 = '1922-12-06';
 const DAY_1937 = '1937-12-29';
+const DAY_1795 = '1795-01-01';
+const DAY_1893 = '1893-01-01';
+const DAY_1898 = '1898-01-01';
+const DAY_1741 = '1741-01-01';
+const DAY_1867 = '1867-01-01';
+const DAY_1912 = '1912-01-01';
+const DAY_1959 = '1959-01-01';
+
+function isAlaskaLocation(lat: number, lon: number): boolean {
+  return lat >= 51 && lat <= 72.6 && lon >= -180 && lon <= -129;
+}
+
+function isHawaiiLocation(lat: number, lon: number): boolean {
+  return lat >= 18 && lat <= 29 && lon >= -179 && lon <= -154;
+}
+
+export function getExpectedRegionalCode(date: string, lat: number, lon: number): string | null {
+  if (isAlaskaLocation(lat, lon)) {
+    if (date < DAY_1741) return 'alaska-indigenous';
+    if (date < DAY_1867) return 'russian-america';
+    if (date < DAY_1912) return 'alaska-us-district';
+    if (date < DAY_1959) return 'alaska-territory';
+    return 'alaska-state';
+  }
+  if (isHawaiiLocation(lat, lon)) {
+    if (date < DAY_1795) return 'hawaii-indigenous';
+    if (date < DAY_1893) return 'hawaii-kingdom';
+    if (date < DAY_1898) return 'hawaii-republic';
+    if (date < DAY_1959) return 'hawaii-us-territory';
+    return 'hawaii-us-state';
+  }
+  return null;
+}
+
+const REGIONAL_AFFILIATIONS: Record<string, { label: string; labelEn: string; shortEn: string }> = {
+  'alaska-indigenous': { label: '阿拉斯加原住民区域（示意）', labelEn: 'Alaska · Indigenous Peoples (schematic)', shortEn: 'AK-IND' },
+  'russian-america': { label: '俄属美洲（示意）', labelEn: 'Russian America (schematic)', shortEn: 'RUS-AM' },
+  'alaska-us-district': { label: '美国阿拉斯加属地/军区', labelEn: 'Alaska · U.S. District', shortEn: 'AK-DIST' },
+  'alaska-territory': { label: '阿拉斯加领地', labelEn: 'Territory of Alaska', shortEn: 'AK-TERR' },
+  'alaska-state': { label: '美国阿拉斯加州', labelEn: 'Alaska · United States', shortEn: 'AK-US' },
+  'hawaii-indigenous': { label: '夏威夷原住民/酋邦（示意）', labelEn: 'Hawaiian Islands · Chiefdoms (schematic)', shortEn: 'HI-PRE' },
+  'hawaii-kingdom': { label: '夏威夷王国', labelEn: 'Hawaiian Kingdom', shortEn: 'HI-KING' },
+  'hawaii-republic': { label: '夏威夷共和国（过渡示意）', labelEn: 'Republic of Hawaii (transitional)', shortEn: 'HI-REP' },
+  'hawaii-us-territory': { label: '美国夏威夷领地', labelEn: 'Hawaii · U.S. Territory', shortEn: 'HI-TERR' },
+  'hawaii-us-state': { label: '美国夏威夷州', labelEn: 'Hawaii · United States', shortEn: 'HI-US' },
+};
+
+export const REGIONAL_AFFILIATION_CODES = Object.keys(REGIONAL_AFFILIATIONS);
 
 function isIrishLocation(lat: number, lon: number): boolean {
   return lat >= 51.2 && lat <= 55.65 && lon >= -11.2 && lon <= -5.2;
@@ -46,7 +94,20 @@ export function getHistoricalAffiliation(
   country: CountryCode,
   lat: number,
   lon: number,
+  affiliationCode?: string | null,
 ): HistoricalAffiliation {
+  if (affiliationCode && REGIONAL_AFFILIATIONS[affiliationCode]) {
+    const regional = REGIONAL_AFFILIATIONS[affiliationCode];
+    return affiliation(regional.label, regional.labelEn, regional.shortEn, country);
+  }
+  // Alaska and Hawaii are judged by their own historical timeline before the
+  // generic British/US colonial rules (e.g. Cook reaching Hawaii is not
+  // "Kingdom of England", and 19th-century Alaska is not the United States).
+  const regionalCode = getExpectedRegionalCode(date, lat, lon);
+  if (regionalCode) {
+    const regional = REGIONAL_AFFILIATIONS[regionalCode];
+    return affiliation(regional.label, regional.labelEn, regional.shortEn, country);
+  }
   if (country === 'UK') {
     const irish = isIrishLocation(lat, lon);
     if (irish && date >= DAY_1922) {

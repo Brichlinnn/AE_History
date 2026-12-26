@@ -210,11 +210,11 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
       };
     });
     expect(bridgeInfo).toEqual({
-      events: 373,
-      places: 137,
+    events: 390,
+    places: 149,
       keyPlaces: 16,
       countries: 242,
-      territories: 124,
+    territories: 134,
       nodeGlobals: false,
       openExternal: 'function',
     });
@@ -264,7 +264,7 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
     expect(context.consoleErrors).toEqual([]);
     const log = readMainLog(context);
     expect(log).toContain('Atlas data loaded');
-    expect(log).toContain('"events":373');
+    expect(log).toContain('"events":390');
     expect(log).toContain('Offline map ready');
     expect(log).not.toContain('[network-guard]');
 
@@ -647,8 +647,8 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
     const dialog = page.locator('[data-testid="about-dialog"]');
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('关于这座地图');
-    await expect(dialog).toContainText('373');
-    await expect(dialog).toContainText('137');
+    await expect(dialog).toContainText('390');
+    await expect(dialog).toContainText('149');
     await expect(dialog).toContainText('Natural Earth');
     await expect(dialog).toContainText('含演示数据');
     await expect(dialog).toContainText(context.userDataDir);
@@ -828,7 +828,9 @@ test('switches regional map views, resolves canonical topics, and opens the Magn
     await expect
       .poll(async () => {
         const [lon, lat] = ((await stage.getAttribute('data-map-center')) ?? '').split(',').map(Number);
-        return lon > -130 && lon < -60 && lat > 24 && lat < 51;
+        // The Alaska/Hawaii-aware North America view fits a taller Mercator
+        // extent, so its visual centre sits near 52.5°N rather than 45°N.
+        return lon > -130 && lon < -60 && lat > 24 && lat < 56;
       }, { timeout: 5_000 })
       .toBe(true);
 
@@ -1885,25 +1887,25 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
     {
       year: 1861,
       territories: ['union-states', 'confederate-states', 'british-north-america', 'mexico-1821'],
-      labels: ['UNION', 'CONFEDERACY', 'UNITED KINGDOM', 'BRITISH NORTH AMERICA', 'MEXICO', 'INDIGENOUS PEOPLES'],
+      labels: ['UNION', 'CONFEDERACY', 'UNITED KINGDOM', 'BRITISH NORTH AMERICA', 'MEXICO'],
       forbidden: ['DOMINION OF CANADA', 'CANADA', 'NEW SPAIN'],
     },
     {
       year: 1922,
       territories: ['united-kingdom-1922', 'irish-free-state', 'canada-dominion', 'united-states-1865'],
-      labels: ['UNITED KINGDOM', 'IRISH FREE STATE', 'DOMINION OF CANADA', 'UNITED STATES', 'INDIGENOUS PEOPLES'],
+      labels: ['UNITED KINGDOM', 'IRISH FREE STATE', 'DOMINION OF CANADA', 'UNITED STATES'],
       forbidden: ['UNION', 'CONFEDERACY', 'GREAT BRITAIN'],
     },
     {
       year: 1991,
       territories: ['united-kingdom-1922', 'ireland-1937', 'canada-1982', 'united-states-1865'],
-      labels: ['UNITED KINGDOM', 'IRELAND', 'CANADA', 'UNITED STATES', 'MEXICO', 'INDIGENOUS PEOPLES'],
+      labels: ['UNITED KINGDOM', 'IRELAND', 'CANADA', 'UNITED STATES', 'MEXICO'],
       forbidden: ['SOVIET UNION', 'WEST GERMANY', 'EAST GERMANY', 'DOMINION OF CANADA', 'IRISH FREE STATE'],
     },
     {
       year: 2025,
       territories: ['united-kingdom-1922', 'ireland-1937', 'canada-1982', 'united-states-1865'],
-      labels: ['UNITED KINGDOM', 'IRELAND', 'CANADA', 'UNITED STATES', 'MEXICO', 'INDIGENOUS PEOPLES'],
+      labels: ['UNITED KINGDOM', 'IRELAND', 'CANADA', 'UNITED STATES', 'MEXICO'],
       forbidden: ['SOVIET UNION', 'WEST GERMANY', 'EAST GERMANY', 'DOMINION OF CANADA', 'IRISH FREE STATE'],
     },
   ];
@@ -2341,6 +2343,145 @@ test('formal polity labels persist at regional/city zoom across 1707, 1762, 1801
     const newYork1922 = await readHistoryMapState(page);
     expect(newYork1922.visibleLabelIds).toContain('united-states-1865');
     expect(newYork1922.labelMarkerOverlaps).toEqual([]);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('Alaska and Hawaii switch eras in US view; Alaska/Hawaii belong to the US in 1997 and the indigenous overlay is absent', async () => {
+  test.setTimeout(120_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const stage = page.locator('[data-testid="map-stage"]');
+    await page.locator('[data-testid="map-view-us"]').click();
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 6_000 }).toBeGreaterThan(1.8);
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 6_000 }).toBeLessThan(2.5);
+    // 1654 early view: native Alaska/Hawaii placeholders exist, no modern US layer.
+    await seekTimelineToDate(page, '1654-07-01');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear).toBe(1654);
+    await expect.poll(async () => (await readHistoryMapState(page)).visibleLabelIds).toEqual(expect.arrayContaining(['alaska-indigenous', 'hawaii-indigenous', 'indigenous-regions']));
+    await page.waitForTimeout(180);
+    const early1654 = await readHistoryMapState(page);
+    expect(early1654.activeTerritoryIds).not.toContain('united-states-1776');
+    await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect(stage).toHaveAttribute('data-active-indigenous-overlay-count', '1');
+    const cases = [
+      { year: 1741, ids: ['russian-america', 'hawaii-indigenous'], absent: ['alaska-us-district', 'alaska-state'], labels: ['russian-america', 'hawaii-indigenous'], overlay: 1 },
+      { year: 1776, ids: ['russian-america', 'hawaii-indigenous'], absent: ['alaska-us-district', 'hawaii-kingdom'], labels: ['russian-america', 'hawaii-indigenous', 'united-states-1776'], overlay: 1 },
+      { year: 1867, ids: ['alaska-us-district', 'hawaii-kingdom', 'united-states-1865'], absent: ['russian-america', 'indigenous-regions'], labels: ['alaska-us-district', 'hawaii-kingdom', 'united-states-1865'], overlay: 0 },
+      { year: 1897, ids: ['alaska-us-district', 'hawaii-republic'], absent: ['hawaii-kingdom', 'hawaii-territory'], labels: ['alaska-us-district', 'hawaii-republic'], overlay: 0 },
+      { year: 1898, ids: ['alaska-us-district', 'hawaii-territory'], absent: ['hawaii-republic', 'hawaii-state'], labels: ['alaska-us-district', 'hawaii-territory'], overlay: 0 },
+      { year: 1941, ids: ['alaska-territory', 'hawaii-territory'], absent: ['alaska-state', 'russian-america'], labels: ['alaska-territory', 'hawaii-territory'], overlay: 0 },
+      { year: 1959, ids: ['alaska-state', 'hawaii-state'], absent: ['alaska-territory', 'hawaii-territory'], labels: ['alaska-state', 'hawaii-state'], overlay: 0 },
+      { year: 1997, ids: ['alaska-state', 'hawaii-state', 'united-states-1865'], absent: ['indigenous-regions', 'russian-america'], labels: ['alaska-state', 'hawaii-state', 'united-states-1865'], overlay: 0 },
+      { year: 2025, ids: ['alaska-state', 'hawaii-state', 'united-states-1865'], absent: ['indigenous-regions'], labels: ['alaska-state', 'hawaii-state', 'united-states-1865'], overlay: 0 },
+    ];
+    for (const checkpoint of cases) {
+      const year = checkpoint.year;
+      await seekTimelineToDate(page, `${year}-07-01`);
+      await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 4_000 }).toBe(year);
+      await expect
+        .poll(async () => (await readHistoryMapState(page)).visibleLabelIds, { timeout: 4_000 })
+        .toEqual(expect.arrayContaining(checkpoint.labels));
+      await page.waitForTimeout(120);
+      const state = await readHistoryMapState(page);
+      expect(state.activeTerritoryIds, `${year} active`).toEqual(expect.arrayContaining(checkpoint.ids));
+      for (const id of checkpoint.absent) expect(state.activeTerritoryIds, `${year} absent ${id}`).not.toContain(id);
+      for (const id of checkpoint.labels) expect(state.visibleLabelIds, `${year} label ${id}`).toContain(id);
+      if (checkpoint.overlay === 0) {
+        expect(state.visibleLabelNames, `${year} modern overlay label`).not.toContain('INDIGENOUS PEOPLES');
+      }
+      await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
+      await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+      await expect(stage).toHaveAttribute('data-active-indigenous-overlay-count', String(checkpoint.overlay));
+      await expect(stage).toHaveAttribute('data-island-marker-count', '8');
+    }
+
+    // Year 1867: the Alaska purchase/transfer are real cards with US district wording.
+    await seekTimelineToDate(page, '1867-07-01');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear).toBe(1867);
+    for (const id of ['alaska-purchase-treaty', 'alaska-transfer-sitka']) {
+      const card = page.locator(`[data-testid="stream-item"][data-event-id="${id}"]`);
+      await expect(card, id).toHaveCount(1);
+      expect(await card.locator('[data-testid="country-chip"]').textContent()).toContain('美国阿拉斯加属地/军区');
+    }
+    // 1898 annexation card and 1941 Pearl Harbor card are distinct and dated correctly.
+    await seekTimelineToDate(page, '1898-07-01');
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="hawaii-annexation"] [data-testid="country-chip"]')).toContainText('美国夏威夷领地');
+    await seekTimelineToDate(page, '1941-07-01');
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="pearl-harbor"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="pearl-harbor"] [data-testid="country-chip"]')).toContainText('美国夏威夷领地');
+    await seekTimelineToDate(page, '1959-07-01');
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="alaska-statehood"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="hawaii-statehood"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="alaska-statehood"] [data-testid="country-chip"]')).toContainText('美国阿拉斯加州');
+    await expect(page.locator('[data-testid="stream-item"][data-event-id="hawaii-statehood"] [data-testid="country-chip"]')).toContainText('美国夏威夷州');
+
+    // 1997 surface: no indigenous overlay id/label; all three US polities share one fill_color
+    // in the generated data (verified in unit tests); island dots remain 8.
+    await seekTimelineToDate(page, '1997-07-01');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear).toBe(1997);
+    const state1997 = await readHistoryMapState(page);
+    expect(state1997.activeTerritoryIds).toEqual(expect.arrayContaining(['united-states-1865', 'alaska-state', 'hawaii-state']));
+    expect(state1997.activeTerritoryIds).not.toContain('indigenous-regions');
+    expect(state1997.visibleLabelIds).toEqual(expect.arrayContaining(['united-states-1865', 'alaska-state', 'hawaii-state']));
+    await expect(stage).toHaveAttribute('data-active-indigenous-overlay-count', '0');
+    await expect(stage).toHaveAttribute('data-island-marker-count', '8');
+    await expect(page.locator('[data-testid="map-view-uk"]')).toBeEnabled();
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('Alaska/Hawaii search resolves one canonical event per synonym and shows era-correct chips', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const search = page.locator('[data-testid="search-input"]');
+    const eventIds = async () =>
+      page.locator('[data-testid^="search-result-event-"]').evaluateAll((elements) =>
+        elements.map((element) => (element.getAttribute('data-testid') ?? '').replace('search-result-event-', '')),
+      );
+    const queries = [
+      ['阿拉斯加购买', ['alaska-purchase-treaty']],
+      ['Alaska Purchase', ['alaska-purchase-treaty']],
+      ['阿拉斯加建州', ['alaska-statehood']],
+      ['Alaska Statehood', ['alaska-statehood']],
+      ['珍珠港', ['pearl-harbor']],
+      ['偷袭珍珠港', ['pearl-harbor']],
+      ['Pearl Harbor attack', ['pearl-harbor']],
+      ['Hawaii Statehood', ['hawaii-statehood']],
+    ] as const;
+    for (const [query, expected] of queries) {
+      await search.fill(query);
+      await expect.poll(eventIds, { timeout: 3_000 }).toEqual([...expected]);
+      const ids = await eventIds();
+      expect(new Set(ids).size, query).toBe(ids.length);
+    }
+    const chip = async () =>
+      (await page.locator('[data-testid="event-detail"] [data-testid="country-chip"]').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+    await search.fill('Bering expedition reaches Alaska');
+    await page.locator('[data-testid="search-result-event-bering-expedition-alaska"]').click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Bering expedition reaches Alaska');
+    expect(await chip()).toContain('俄属美洲（示意）');
+    expect(await chip()).not.toContain('美国');
+    await page.keyboard.press('Escape');
+    await search.fill('Kamehameha I unifies the Hawaiian Islands');
+    await page.locator('[data-testid="search-result-event-kamehameha-unifies-hawaii"]').click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Kamehameha I unifies the Hawaiian Islands');
+    expect(await chip()).toContain('夏威夷王国');
+    expect(await chip()).not.toContain('美国');
+    await page.keyboard.press('Escape');
+    await search.fill('Pearl Harbor attack');
+    await page.locator('[data-testid="search-result-event-pearl-harbor"]').click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Attack on Pearl Harbor');
+    expect(await chip()).toBe('美国夏威夷领地HI-TERR');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

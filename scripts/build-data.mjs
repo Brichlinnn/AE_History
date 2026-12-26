@@ -57,6 +57,7 @@ const OPTIONAL_METADATA_KEYS = new Set([
   'source_publisher',
   'source_status',
   'verified_at',
+  'historical_affiliation',
 ]);
 const MIN_DATE = '1600-01-01';
 const MAX_DATE = '2025-12-31';
@@ -162,6 +163,7 @@ function buildEvents() {
       fail(`Invalid source_publisher at ${where}`);
     }
     const sourcePublisher = rawPublisher.trim();
+    const historicalAffiliation = optionalText('historical_affiliation');
     if (sourceStatus === 'verified' && sourcePublisher === 'Wikipedia') {
       fail(`Wikipedia alone cannot be the publisher of a verified event at ${where}`);
     }
@@ -209,6 +211,7 @@ function buildEvents() {
       source_publisher: sourcePublisher,
       source_status: sourceStatus,
       verified_at: verifiedAt,
+      historical_affiliation: historicalAffiliation,
     };
   });
 

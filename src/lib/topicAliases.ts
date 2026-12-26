@@ -111,4 +111,24 @@ export const TOPIC_ALIASES: readonly TopicAlias[] = [
       'treaty-of-paris-1783',
     ],
   },
+  {
+    phrases: ['阿拉斯加购买', 'Alaska Purchase'],
+    eventIds: ['alaska-purchase-treaty'],
+  },
+  {
+    phrases: ['阿拉斯加建州', 'Alaska Statehood', 'Alaska Statehood Act'],
+    eventIds: ['alaska-statehood'],
+  },
+  {
+    phrases: ['夏威夷建州', 'Hawaii Statehood', 'Hawaii Admission Act'],
+    eventIds: ['hawaii-statehood'],
+  },
+  {
+    phrases: ['珍珠港事件', '偷袭珍珠港', 'Pearl Harbor attack', 'Attack on Pearl Harbor'],
+    eventIds: ['pearl-harbor'],
+  },
+  {
+    phrases: ['夏威夷并吞', 'Annexation of Hawaii', 'Newlands Resolution'],
+    eventIds: ['hawaii-annexation'],
+  },
 ];

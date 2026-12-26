@@ -33,6 +33,7 @@ const OPTIONAL_FIELDS = [
   'related_event_ids',
   'source_publisher',
   'verified_at',
+  'historical_affiliation',
 ];
 
 describe('data governance schema', () => {
@@ -41,32 +42,36 @@ describe('data governance schema', () => {
     const result = validateGovernanceData(governanceInput(bundle));
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.stats.totalEvents).toBe(373);
-    expect(result.stats.totalPlaces).toBe(137);
+    expect(result.stats.totalEvents).toBe(390);
+    expect(result.stats.totalPlaces).toBe(149);
     expect(result.stats.keyPlaces).toBe(16);
     expect(result.stats.minKeyPlaceEvents).toBe(5);
     expect(result.stats.dateRange).toEqual({ earliest: '1600-12-31', latest: '2025-11-04' });
     expect(result.stats.sourceUrlMissing).toBe(0);
     expect(result.stats.sourceUrlFormatErrors).toBe(0);
-    expect(result.stats.uniqueSourceUrls).toBe(368);
-    expect(result.stats.sourceHosts).toEqual({ 'en.wikipedia.org': 373 });
-    expect(result.stats.sourceStatusCounts).toEqual({ seed: 373 });
+    expect(result.stats.uniqueSourceUrls).toBe(384);
+    expect(result.stats.sourceHosts).toEqual({ 'en.wikipedia.org': 390 });
+    expect(result.stats.sourceStatusCounts).toEqual({ seed: 390 });
     expect(result.stats.seedWithVerifiedAt).toBe(0);
     expect(result.stats.verifiedMissingVerifiedAt).toBe(0);
     expect(result.stats.optionalFieldCoverage).toEqual({
-      datePrecision: 373,
+      datePrecision: 390,
       subcategory: 0,
       contextZh: 0,
       significanceZh: 0,
       keyPeopleNonEmpty: 0,
-      tagsNonEmpty: 0,
+      tagsNonEmpty: 18,
       relatedEventIdsNonEmpty: 0,
-      sourcePublisher: 373,
+      sourcePublisher: 390,
       verifiedAt: 0,
     });
     for (const event of bundle.events) {
       for (const field of OPTIONAL_FIELDS) expect(event, `${String(event.id)}.${field}`).toHaveProperty(field);
-      expect(event.date_precision).toBe('day');
+      expect(event.date_precision).toBe(
+        ['kamehameha-unifies-hawaii', 'klondike-gold-rush-skagway', 'fairbanks-established'].includes(String(event.id))
+          ? 'year'
+          : 'day',
+      );
       expect(event.source_status).toBe('seed');
       expect(event.source_publisher).toBe('Wikipedia');
       expect(event.verified_at).toBeNull();
@@ -75,7 +80,10 @@ describe('data governance schema', () => {
 
   it('still accepts legacy events that omit every optional governance field', () => {
     const bundle = loadBundle();
+    // Regional Alaska/Hawaii events require the new affiliation code; legacy
+    // compatibility continues to cover all pre-existing event records.
     const legacyEvents = bundle.events.map((event) => {
+      if (event.historical_affiliation) return event;
       const legacy = { ...event };
       for (const field of OPTIONAL_FIELDS) delete legacy[field];
       return legacy;

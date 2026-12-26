@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getHistoricalAffiliation, getHistoricalGroupMeta } from '../../src/lib/historicalAffiliation';
+import {
+  getExpectedRegionalCode,
+  getHistoricalAffiliation,
+  getHistoricalGroupMeta,
+} from '../../src/lib/historicalAffiliation';
 
 const BOSTON = { lat: 42.3601, lon: -71.0589 };
 const LONDON = { lat: 51.5074, lon: -0.1278 };
@@ -72,5 +76,80 @@ describe('era-appropriate filter/count headings', () => {
     expect(getHistoricalGroupMeta('UK', '1922-12-06').label).toBe('联合王国（含北爱尔兰）');
     expect(getHistoricalGroupMeta('US', '1783-09-03').label).toBe('美国');
     expect(getHistoricalGroupMeta('BOTH', '1801-01-01').label).toBe('联合王国与美国');
+  });
+});
+
+describe('Alaska and Hawaii era-specific affiliations', () => {
+  const alaska = { lat: 64.2, lon: -149.9 };
+  const hawaii = { lat: 21.3, lon: -157.86 };
+
+  it('switches Alaska from indigenous to Russian America to US district/territory/state', () => {
+    const cases: Array<[string, string]> = [
+      ['1600-01-01', '阿拉斯加原住民区域（示意）'],
+      ['1740-12-31', '阿拉斯加原住民区域（示意）'],
+      ['1741-01-01', '俄属美洲（示意）'],
+      ['1784-08-03', '俄属美洲（示意）'],
+      ['1866-12-31', '俄属美洲（示意）'],
+      ['1867-01-01', '美国阿拉斯加属地/军区'],
+      ['1911-12-31', '美国阿拉斯加属地/军区'],
+      ['1912-01-01', '阿拉斯加领地'],
+      ['1958-12-31', '阿拉斯加领地'],
+      ['1959-01-01', '美国阿拉斯加州'],
+      ['1997-07-01', '美国阿拉斯加州'],
+      ['2025-12-31', '美国阿拉斯加州'],
+    ];
+    for (const [date, label] of cases) {
+      const value = getHistoricalAffiliation(date, date < '1867-01-01' ? 'OTHER' : 'US', alaska.lat, alaska.lon);
+      expect(value.label, date).toBe(label);
+      expect(value.labelEn, date).toContain(
+        date < '1741-01-01'
+          ? 'Indigenous'
+          : date < '1867-01-01'
+            ? 'Russian America'
+            : date < '1912-01-01'
+              ? 'District'
+              : date < '1959-01-01'
+                ? 'Alaska'
+                : 'United States',
+      );
+    }
+    expect(getExpectedRegionalCode('1741-07-15', alaska.lat, alaska.lon)).toBe('russian-america');
+    expect(getExpectedRegionalCode('1867-10-18', 57.05, -135.33)).toBe('alaska-us-district');
+    expect(getHistoricalAffiliation('1741-07-15', 'OTHER', alaska.lat, alaska.lon).label).not.toContain('美国');
+    expect(getHistoricalAffiliation('1997-07-01', 'US', alaska.lat, alaska.lon).shortEn).toBe('AK-US');
+  });
+
+  it('switches Hawaii from chiefdoms to kingdom, republic, US territory and US state', () => {
+    const cases: Array<[string, string]> = [
+      ['1600-01-01', '夏威夷原住民/酋邦（示意）'],
+      ['1778-01-18', '夏威夷原住民/酋邦（示意）'],
+      ['1794-12-31', '夏威夷原住民/酋邦（示意）'],
+      ['1795-01-01', '夏威夷王国'],
+      ['1810-01-01', '夏威夷王国'],
+      ['1892-12-31', '夏威夷王国'],
+      ['1893-01-01', '夏威夷共和国（过渡示意）'],
+      ['1897-12-31', '夏威夷共和国（过渡示意）'],
+      ['1898-01-01', '美国夏威夷领地'],
+      ['1941-12-07', '美国夏威夷领地'],
+      ['1958-12-31', '美国夏威夷领地'],
+      ['1959-01-01', '美国夏威夷州'],
+      ['1997-07-01', '美国夏威夷州'],
+      ['2025-12-31', '美国夏威夷州'],
+    ];
+    for (const [date, label] of cases) {
+      const value = getHistoricalAffiliation(date, date < '1898-01-01' ? 'OTHER' : 'US', hawaii.lat, hawaii.lon);
+      expect(value.label, date).toBe(label);
+    }
+    expect(getExpectedRegionalCode('1778-01-18', 21.9567, -159.7861)).toBe('hawaii-indigenous');
+    expect(getExpectedRegionalCode('1898-08-12', hawaii.lat, hawaii.lon)).toBe('hawaii-us-territory');
+    expect(getExpectedRegionalCode('1959-08-21', hawaii.lat, hawaii.lon)).toBe('hawaii-us-state');
+  });
+
+  it('honours explicit event affiliation metadata and maps Pearl Harbor to the US territory', () => {
+    const district = getHistoricalAffiliation('1867-03-30', 'US', 38.9072, -77.0369, 'alaska-us-district');
+    expect(district).toMatchObject({ label: '美国阿拉斯加属地/军区', shortEn: 'AK-DIST', group: 'US' });
+    const pearl = getHistoricalAffiliation('1941-12-07', 'US', 21.367, -157.95, 'hawaii-us-territory');
+    expect(pearl).toMatchObject({ label: '美国夏威夷领地', shortEn: 'HI-TERR', group: 'US' });
+    expect(getHistoricalAffiliation('1941-12-07', 'US', 21.367, -157.95).label).toBe('美国夏威夷领地');
   });
 });

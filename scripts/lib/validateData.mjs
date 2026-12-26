@@ -1,3 +1,5 @@
+import { findDuplicateEventPairs, validateRegionalAffiliations } from './eventQuality.mjs';
+
 export const EVENT_CATEGORIES = [
   'politics',
   'war',
@@ -260,6 +262,13 @@ export function validateAtlasData(bundle) {
     if (keyPlacesSafe.some((entry) => entry?.id === event.place_id)) {
       keyPlaceEventCounts[event.place_id] = (keyPlaceEventCounts[event.place_id] ?? 0) + 1;
     }
+  }
+
+  const regionalQuality = validateRegionalAffiliations(events);
+  for (const message of regionalQuality.errors) addError(message);
+  const duplicateEventCandidates = findDuplicateEventPairs(events);
+  for (const pair of duplicateEventCandidates) {
+    addError(`Duplicate event candidates ${pair.ids.join(' / ')}: ${pair.reasons.join('; ')}`);
   }
 
   if (events.length < 200) addError(`At least 200 events are required; found ${events.length}`);
@@ -544,6 +553,9 @@ export function validateAtlasData(bundle) {
     totalPlaces: placesSafe.length,
     keyPlaces: keyPlacesSafe.length,
     countryCounts,
+    alaskaEventCount: regionalQuality.alaskaEvents,
+    hawaiiEventCount: regionalQuality.hawaiiEvents,
+    duplicateEventCandidates: duplicateEventCandidates.length,
     categoryCounts,
     sourceStatusCounts,
     seedCount: sourceStatusCounts.seed ?? 0,

@@ -66,7 +66,8 @@ function isHistoryEvent(value: unknown): value is HistoryEvent {
     isOptionalStringArray(value.tags) &&
     isOptionalStringArray(value.related_event_ids) &&
     isOptionalNullableString(value.source_publisher) &&
-    isOptionalNullableString(value.verified_at)
+    isOptionalNullableString(value.verified_at) &&
+    isOptionalNullableString(value.historical_affiliation)
   );
 }
 

@@ -21,6 +21,7 @@ import {
   isLastDayOfMonth,
   isValidDateString,
 } from '../scripts/lib/validateData.mjs';
+import { findDuplicateEventPairs, validateRegionalAffiliations } from '../scripts/lib/eventQuality.mjs';
 
 export const REQUIRED_EVENT_FIELDS = [
   'id',
@@ -240,6 +241,13 @@ export function validateGovernanceData(bundle) {
     }
   }
 
+  const regionalQuality = validateRegionalAffiliations(events);
+  for (const message of regionalQuality.errors) addError(message);
+  const duplicateEventCandidates = findDuplicateEventPairs(events);
+  for (const pair of duplicateEventCandidates) {
+    addError(`Duplicate event candidates ${pair.ids.join(' / ')}: ${pair.reasons.join('; ')}`);
+  }
+
   const keyIds = new Set();
   for (const [index, entry] of keyPlaces.entries()) {
     const label = isRecord(entry) && isNonEmptyString(entry.id) ? `key place ${entry.id}` : `key_places[${index}]`;
@@ -304,6 +312,9 @@ export function validateGovernanceData(bundle) {
       (event) => event?.source_status === 'verified' && !isNonEmptyString(event?.verified_at),
     ).length,
     duplicateIdCounts,
+    alaskaEventCount: regionalQuality.alaskaEvents,
+    hawaiiEventCount: regionalQuality.hawaiiEvents,
+    duplicateEventCandidates: duplicateEventCandidates.length,
     keyPlaceEventCounts,
     minKeyPlaceEvents: keyPlaceCounts.size > 0 ? Math.min(...keyPlaceCounts.values()) : 0,
     optionalFieldCoverage,
@@ -320,6 +331,7 @@ function formatStats(stats) {
     `events: ${stats.totalEvents}; places: ${stats.totalPlaces}; key_places: ${stats.keyPlaces}`,
     `date range: ${stats.dateRange.earliest ?? '—'} .. ${stats.dateRange.latest ?? '—'}`,
     `duplicate ids: events=${stats.duplicateIdCounts.events}, places=${stats.duplicateIdCounts.places}, key_places=${stats.duplicateIdCounts.keyPlaces}`,
+    `editorial duplicates: candidates=${stats.duplicateEventCandidates}; alaskaEvents=${stats.alaskaEventCount}; hawaiiEvents=${stats.hawaiiEventCount}`,
     `source_url: missing=${stats.sourceUrlMissing}, invalidFormat=${stats.sourceUrlFormatErrors}, unique=${stats.uniqueSourceUrls}, hosts=${JSON.stringify(stats.sourceHosts)}`,
     `source_status: ${JSON.stringify(stats.sourceStatusCounts)}; seedWithVerifiedAt=${stats.seedWithVerifiedAt}; verifiedMissingVerifiedAt=${stats.verifiedMissingVerifiedAt}`,
     `optional coverage: date_precision=${stats.optionalFieldCoverage.datePrecision}/${stats.totalEvents}; subcategory=${stats.optionalFieldCoverage.subcategory}; context_zh=${stats.optionalFieldCoverage.contextZh}; significance_zh=${stats.optionalFieldCoverage.significanceZh}; key_people(non-empty)=${stats.optionalFieldCoverage.keyPeopleNonEmpty}; tags(non-empty)=${stats.optionalFieldCoverage.tagsNonEmpty}; related_event_ids(non-empty)=${stats.optionalFieldCoverage.relatedEventIdsNonEmpty}; source_publisher=${stats.optionalFieldCoverage.sourcePublisher}; verified_at(non-empty)=${stats.optionalFieldCoverage.verifiedAt}`,

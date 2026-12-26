@@ -8,14 +8,14 @@
 
 | 项目 | 数值 |
 | --- | ---: |
-| 事件总数 | 373 |
-| 纯 UK 事件 | 162 |
-| 纯 US 事件 | 191 |
+| 事件总数 | 390 |
+| 纯 UK 事件 | 163 |
+| 纯 US 事件 | 203 |
 | BOTH 事件 | 19 |
-| OTHER 事件 | 1 |
-| 地点总数 | 137 |
+| OTHER 事件 | 5 |
+| 地点总数 | 149 |
 | 关键地点数 | 16 |
-| 来源为 seed 的事件 | 373 |
+| 来源为 seed 的事件 | 390 |
 | 来源标为 verified 的事件 | 0 |
 | 资料时间范围 | 1600-12-31 至 2025-11-04 |
 | 类别数 | 10 / 10 均有事件 |
@@ -44,7 +44,7 @@ US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美�
 | jamestown | 詹姆斯敦 | 5 |
 | gettysburg | 葛底斯堡 | 5 |
 
-类别计数：politics 91、rights 61、war 50、science 37、culture 33、society 29、economy 24、disaster 22、treaty 15、exploration 11。
+类别计数：politics 98、rights 61、war 51、science 37、culture 33、society 30、economy 26、disaster 24、treaty 16、exploration 14。
 
 ## 2. Natural Earth 底图
 
@@ -53,7 +53,7 @@ US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美�
 - 上游：<https://github.com/nvkelso/natural-earth-vector>；v2 从 `https://fastly.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson` 获取；州/省界使用同标签的 `ne_50m_admin_1_states_provinces.geojson`（2,325,694 bytes，SHA-256 `69a0e06e640b2d505858ae1cb63034e4677f3000b35a98e16312932b98c426b9`，只取 USA/加拿大）。
 - 授权：Natural Earth 数据属于公有领域（Public Domain），详见
   <https://www.naturalearthdata.com/about/terms-of-use/>。
-- 限制：1:50m 现代海岸线只用于地形/陆地参照及可选现代参考点线（默认关闭），不代表 1600–2025 年间任何具体年份的精确历史疆界。`territories.geojson`（**124 features / 23,683,187 bytes / 280,390 vertices**，全部 `source_status:"seed"`；112 个具体历史政权/属地 + 7 个由同一 NE50m admin-0 全部原始多边形按洲分组构成的 `layer_role:"land"` 全陆地兜底 + 5 个 `layer_role:"internal"` 英国内部 outline/高层级标签，Wales 陆界近似）由上述 50m 海岸线与现代州省轮廓离线 union/clip 派生，是**高质量但仍为示意**的政权几何，不能当作已核验历史边界；land fallback 暖色/斜线纹理/未细分标签不声称未建模区域没有历史政权。详见 `docs/DATA_GUIDE.md` §12–§14 和 `docs/ACCEPTANCE.md` §20–§24。应用运行时不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
+- 限制：1:50m 现代海岸线只用于地形/陆地参照及可选现代参考点线（默认关闭），不代表 1600–2025 年间任何具体年份的精确历史疆界。`territories.geojson`（**134 features / 25,077,215 bytes / 296,400 vertices**，全部 `source_status:"seed"`；122 个具体历史政权/属地（含 Alaska/Hawaii 各5阶段）+ 7 个由同一 NE50m admin-0 全部原始多边形按洲分组构成的 `layer_role:"land"` 全陆地兜底 + 5 个 `layer_role:"internal"` 英国内部 outline/高层级标签，Wales 陆界近似）由上述 50m 海岸线与现代州省轮廓离线 union/clip 派生，是**高质量但仍为示意**的政权几何，不能当作已核验历史边界；land fallback 暖色/斜线纹理/未细分标签不声称未建模区域没有历史政权。详见 `docs/DATA_GUIDE.md` §12–§14 和 `docs/ACCEPTANCE.md` §20–§24。应用运行时不加载任何在线瓦片、在线样式、在线字体或 API 密钥。
 
 ## 3. 事件与地点
 
@@ -65,7 +65,7 @@ US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美�
   对战争、危机、围城、博览会等持续过程，用 `date_start` 与 `date_end` 表示区间；其余事件取
   当天或法定生效日。个别历史事件存在新旧历或史料日期差异（如 5 月花公约、华盛顿生日、牛顿逝世等），
   种子采用常见现代日期，需待人工核验。
-- 所有 373 条事件初始 `source_status` 为 `seed`：构建机的网络无法连接 `en.wikipedia.org`（连接超时/失败），
+- 所有 390 条事件初始 `source_status` 为 `seed`：构建机的网络无法连接 `en.wikipedia.org`（连接超时/失败），
   无法逐条打开 Wikipedia 页面核对。我们使用通用网络搜索对部分高风险日期做了交叉抽查，例如：
   《1965 年投票权法》签署日 1965-08-06、1868-06-02 首届 TUC 大会、1963-04-30 布里斯托公交抵制、
   1846-06-26 谷物法正式成为法律、1952-12-05 伦敦烟雾事件、2025-04-27 利物浦提前夺得英超冠军、
@@ -94,15 +94,23 @@ npm run verify:data
 ## 5. Schema 兼容升级与来源复核（2026-12-26）
 
 - 事件新增可选且向后兼容的治理字段：`date_precision`、`subcategory`、`context_zh`、`significance_zh`、
-  `key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`。现有 373 条上默认写入
+  `key_people[]`、`tags[]`、`related_event_ids[]`、`source_publisher`、`verified_at`。现有 390 条上默认写入
   `date_precision:"day"`、`source_publisher:"Wikipedia"`、`verified_at:null`，`subcategory`/`context_zh`/
   `significance_zh` 为 `null`，三个数组为 `[]`；没有自动生成叙事/人物/关联。旧数据缺少这些可选字段仍能加载。
 - `node tooling/validate-data.mjs`（`npm run verify:data:governance`）新增本地离线治理校验；`npm run verify:data`
   的产品级结构校验保留并扩展了可选字段/时间精度/伪 verified 检查。字段与核验规则见
   [DATA_GUIDE.md](DATA_GUIDE.md)。
-- **来源复核**：373 个事件、368 个唯一 URL，全部为 `https://en.wikipedia.org/wiki/...`；空 URL 0、格式非法 0；
-  `source_status` 仍为 seed 373 / verified 0，`verified_at` 非空 0。`source_publisher` 全部为 `Wikipedia`。
+- **来源复核**：390 个事件、384 个唯一 URL，全部为 `https://en.wikipedia.org/wiki/...`；空 URL 0、格式非法 0；
+  `source_status` 仍为 seed 390 / verified 0，`verified_at` 非空 0。`source_publisher` 全部为 `Wikipedia`。
   本机 DNS 可解析 en.wikipedia.org，但抽取 10 个来源 URL 的 HTTPS HEAD 请求均超时（4.5 秒），而对照站点
   nationalarchives.gov.uk 返回 200：属于本机到 Wikipedia 的链路不可用，不能确认页面实时可访问，也未把任何条目
-  晋级为 verified。`places.json` 137 条没有 `source_url` 字段，本轮不适用 URL 检查。详细规则与快照见
+  晋级为 verified。`places.json` 149 条没有 `source_url` 字段，本轮不适用 URL 检查。详细规则与快照见
   [DATA_GUIDE.md](DATA_GUIDE.md) §9。
+
+## 6. 阿拉斯加、夏威夷与早期原住民叠加审计（2026-12-27）
+
+- **唯已有相关条目**：在四个 `events-*.mjs` 源及生成文件中检索 Alaska/Sitka/Juneau/Anchorage/Aleutian/Dutch Harbor/Kodiak/Prudhoe/Valdez/Hawaii/Honolulu/Pearl Harbor/Kamehameha/Liliuokalani/Purchase/Statehood 及中文译名：仅 `events-us-modern.mjs` 的 `pearl-harbor`（1941-12-07，Attack on Pearl Harbor，place_id=pearl-harbor，US，seed，Wikipedia `Attack_on_Pearl_Harbor`）一条。**已有匹配1、原位修复1（补 `historical_affiliation:"hawaii-us-territory"`、tags并保持唯一）、合并0、新增17**；最终事件 **390**（UK163/US203/BOTH19/OTHER5；全部seed）；Alaska相关 **12**、Hawaii相关 **6**（含Pearl Harbor）。
+- **新事件源位置**：`events-us-early.mjs` 追加9条（Bering1741-07-15、Shelikhov Kodiak1784-08-03、Cook抵达夏威夷1778-01-18、Kamehameha统一1810年度、Alaska Purchase treaty1867-03-30、Sitka transfer1867-10-18、Klondike gold rush1897年度、Overthrow of Hawaiian Kingdom1893-01-17、Hawaii annexation1898-08-12）；`events-us-modern.mjs` 追加8条（Fairbanks1903年度、Alaska Territory1912-08-24、Battle of Dutch Harbor1942-06-03/04、Alaska Statehood1959-01-03、Great Alaska Earthquake1964-03-27、Trans-Alaska Pipeline1977-05-31、Exxon Valdez spill1989-03-24、Hawaii Statehood1959-08-21）。三条仅有年份史料的新增/年度条目用 `date_precision:"year"` 完整年范围，其余精确日（见 DATA_GUIDE §7）；全部 `source_status:"seed"`、`source_url` 指向英文 Wikipedia 条目线索，未直接抓取核验，不能当作已核验定论。
+- **历史口径**：每条 Alaska/Hawaii 事件显式 `historical_affiliation`：Alaska `alaska-indigenous`(≤1740)/`russian-america`(1741–1866)/`alaska-us-district`(1867–1911)/`alaska-territory`(1912–1958)/`alaska-state`(1959+)；Hawaii `hawaii-indigenous`(≤1794)/`hawaii-kingdom`(1795–1892)/`hawaii-republic`(1893–1897)/`hawaii-us-territory`(1898–1958)/`hawaii-us-state`(1959+)。1867前 Alaska 的 Bering/Shelikhov 为 `OTHER`，1898前 Hawaii 的 Cook 为 `UK`、Kamehameha/Overthrow 为 `OTHER`，不标 US；Pearl Harbor 1941 为 US 夏威夷领地；Alaska Purchase 1867-03-30 在 Washington 签署但以 tags/显式metadata归 Alaska。
+- **地点**：`places.mjs`/`placeHistory.mjs` 新增 `kayak-island,kodiak,sitka,juneau,skagway,anchorage,fairbanks,dutch-harbor,prudhoe-bay,valdez,waimea-kauai,honolulu` 12个；已有 `pearl-harbor` 补历史元数据（founded1908）。总地点149（16关键地点不变）。Sitka founded1799/historical New Archangel1799–1867；Kodiak1784；Honolulu1804；Juneau1880；Skagway1897；Valdez1898；Fairbanks1903；Anchorage1914；Dutch Harbor1941；Pearl Harbor1908；Prudhoe Bay1968；Waimea1778；Kayak Island1741。不是永久定居点历史断言，是年代显示门槛；早于美国主权时期的现代城市不显示为美国/英国城市。
+- **疆域来源**：新增阿拉斯加/Hawaii链全部从同仓库 Natural Earth **1:50m admin-1** `US-AK`（62 polygons，含Aleutians）与 `US-HI`（8 polygons，含Midway）直接经 `keep_tiny:true` 清理，仍为公开领域 Natural Earth 海岸线；阿拉斯加与加拿大育空/BC只采用 NE 的 `US-AK`/`CAN` 分界，未改写精确条约界，示意图仍 seed。`territories.geojson` 最终 **134 features / 25,077,215 bytes (约23.92 MiB) / 296,400 vertices**（122 territory +7 land +5 internal）；全部seed。详见 DATA_GUIDE §15 / ACCEPTANCE §27。

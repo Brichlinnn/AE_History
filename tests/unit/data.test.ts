@@ -25,13 +25,13 @@ describe('bundled atlas dataset', () => {
     const result = validateAtlasData(bundle);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.stats.totalEvents).toBe(373);
-    expect(result.stats.totalPlaces).toBe(137);
+    expect(result.stats.totalEvents).toBe(390);
+    expect(result.stats.totalPlaces).toBe(149);
     expect(result.stats.keyPlaces).toBe(16);
-    expect(result.stats.countryCounts.UK).toBe(162);
-    expect(result.stats.countryCounts.US).toBe(191);
+    expect(result.stats.countryCounts.UK).toBe(163);
+    expect(result.stats.countryCounts.US).toBe(203);
     expect(result.stats.countryCounts.BOTH).toBe(19);
-    expect(result.stats.countryCounts.OTHER).toBe(1);
+    expect(result.stats.countryCounts.OTHER).toBe(5);
     expect(result.stats.countryCounts.UK).toBeGreaterThanOrEqual(80);
     expect(result.stats.countryCounts.US).toBeGreaterThanOrEqual(80);
     expect(result.stats.earliest).toBe('1600-12-31');
@@ -55,11 +55,14 @@ describe('bundled atlas dataset', () => {
       expect(result.stats.keyPlaceEventCounts[required]).toBeGreaterThanOrEqual(5);
     }
     for (const count of Object.values(result.stats.keyPlaceEventCounts) as number[]) expect(count).toBeGreaterThanOrEqual(5);
-    expect(result.stats.seedCount).toBe(373);
+    expect(result.stats.seedCount).toBe(390);
     expect(result.stats.verifiedCount).toBe(0);
     expect(result.stats.countryFeatures).toBe(242);
-    expect(result.stats.territoryFeatures).toBe(124);
-    expect(result.stats.territorySeedCount).toBe(124);
+    expect(result.stats.territoryFeatures).toBe(134);
+    expect(result.stats.territorySeedCount).toBe(134);
+    expect(result.stats.alaskaEventCount).toBe(12);
+    expect(result.stats.hawaiiEventCount).toBe(6);
+    expect(result.stats.duplicateEventCandidates).toBe(0);
   });
 
   it('keeps every topic alias pointing at a real bundled event', () => {

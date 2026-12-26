@@ -118,6 +118,7 @@ export function DetailPanel({
                 date={selectedEvent.date_start}
                 lat={selectedEvent.lat}
                 lon={selectedEvent.lon}
+                affiliationCode={selectedEvent.historical_affiliation}
                 size="md"
               />
             </div>
@@ -335,6 +336,7 @@ export function DetailPanel({
                                 date={placeEvent.date_start}
                                 lat={placeEvent.lat}
                                 lon={placeEvent.lon}
+                                affiliationCode={placeEvent.historical_affiliation}
                               />
                               <span>{categoryLabel(placeEvent.category)}</span>
                               <span className="place-event-importance">重要度 {placeEvent.importance}</span>

@@ -75,19 +75,22 @@ try {
     const places = await bridge.readData('places.json');
     const keyPlaces = await bridge.readData('key_places.json');
     const countries = await bridge.readData('countries.geojson');
+    const territories = await bridge.readData('territories.geojson');
     return {
       application,
       events: Array.isArray(events) ? events.length : -1,
       places: Array.isArray(places) ? places.length : -1,
       keyPlaces: Array.isArray(keyPlaces) ? keyPlaces.length : -1,
       countries: countries?.features?.length ?? -1,
+      territories: territories?.features?.length ?? -1,
     };
   });
   assert.equal(info.application.packaged, true);
-  assert.equal(info.events, 373);
-  assert.equal(info.places, 137);
+  assert.equal(info.events, 390);
+  assert.equal(info.places, 149);
   assert.equal(info.keyPlaces, 16);
   assert.equal(info.countries, 242);
+  assert.equal(info.territories, 134);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(pageErrors, []);
 
@@ -108,6 +111,7 @@ try {
         places: info.places,
         keyPlaces: info.keyPlaces,
         countryFeatures: info.countries,
+        territoryFeatures: info.territories,
         consoleErrors: consoleErrors.length,
         pageErrors: pageErrors.length,
       },

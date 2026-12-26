@@ -27,6 +27,10 @@ export interface TerritoryProperties {
   label_lng?: number;
   label_lat?: number;
   label_candidates?: Array<[number, number]>;
+  /** Small island-chain point markers for low-zoom visibility (e.g. Hawaii). */
+  island_markers?: Array<[number, number]>;
+  /** Optional screen-pixel label offset (anchor still on interior land). */
+  label_offset?: [number, number];
 }
 
 export type TerritoryFeature = Feature<Geometry, TerritoryProperties>;
@@ -227,6 +231,7 @@ function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
         }
       : {}),
     lngLat: [properties.label_lng, properties.label_lat],
+    ...(properties.label_offset ? { offset: properties.label_offset } : {}),
     kind:
       properties.polity_type === 'undivided'
         ? 'fallback'

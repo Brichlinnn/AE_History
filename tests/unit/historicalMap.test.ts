@@ -26,7 +26,7 @@ const idsFor = (year: number, zoom?: number): string[] =>
 
 describe('historical territory year snapshots', () => {
   it('keeps the 1600–1648 early colonial / Stuart repertoire distinct', () => {
-    expect(territories.features).toHaveLength(124);
+    expect(territories.features).toHaveLength(134);
     expect(territories.features.every((feature) => feature.properties.source_status === 'seed')).toBe(true);
     const ids = idsFor(1654);
     for (const expected of [

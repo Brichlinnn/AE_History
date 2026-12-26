@@ -32,4 +32,36 @@ export const placeHistory = {
   'san-francisco': { founded_year: 1776, active_from: '1776-01-01', active_to: null, historical_names: [] },
   jamestown: { founded_year: 1607, active_from: '1607-01-01', active_to: null, historical_names: [] },
   gettysburg: { founded_year: 1786, active_from: '1786-01-01', active_to: null, historical_names: [] },
+  // Alaska: Russian-era and later American settlements carry only the names
+  // that existed in their own era (e.g. Sitka was New Archangel until 1867).
+  'kayak-island': { founded_year: 1741, active_from: '1741-01-01', active_to: null, historical_names: [] },
+  kodiak: {
+    founded_year: 1784,
+    active_from: '1784-01-01',
+    active_to: null,
+    historical_names: [{ name_zh: '科迪亚克（俄属定居点）', name_en: 'Kodiak (Russian settlement)', from_year: 1784, to_year: 1867 }],
+  },
+  sitka: {
+    founded_year: 1799,
+    active_from: '1799-01-01',
+    active_to: null,
+    historical_names: [{ name_zh: '新阿尔汉格尔斯克', name_en: 'New Archangel', from_year: 1799, to_year: 1867 }],
+  },
+  juneau: { founded_year: 1880, active_from: '1880-01-01', active_to: null, historical_names: [] },
+  skagway: { founded_year: 1897, active_from: '1897-01-01', active_to: null, historical_names: [] },
+  fairbanks: { founded_year: 1903, active_from: '1903-01-01', active_to: null, historical_names: [] },
+  anchorage: { founded_year: 1914, active_from: '1914-01-01', active_to: null, historical_names: [] },
+  'dutch-harbor': { founded_year: 1941, active_from: '1941-01-01', active_to: null, historical_names: [] },
+  valdez: { founded_year: 1898, active_from: '1898-01-01', active_to: null, historical_names: [] },
+  'prudhoe-bay': { founded_year: 1968, active_from: '1968-01-01', active_to: null, historical_names: [] },
+  // Hawaii: no American city label before the period in which these places
+  // became capitals/ports; Honolulu's court moved there in 1804.
+  'waimea-kauai': { founded_year: 1778, active_from: '1778-01-01', active_to: null, historical_names: [] },
+  honolulu: {
+    founded_year: 1804,
+    active_from: '1804-01-01',
+    active_to: null,
+    historical_names: [{ name_zh: '火奴鲁鲁', name_en: 'Honolulu', from_year: 1804, to_year: null }],
+  },
+  'pearl-harbor': { founded_year: 1908, active_from: '1908-01-01', active_to: null, historical_names: [] },
 };
