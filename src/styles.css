@@ -1811,22 +1811,14 @@ kbd {
   color: #f1d5a2;
 }
 
-.territory-empty-notice {
-  position: absolute;
-  top: 20px;
-  left: 50%;
-  z-index: 13;
-  max-width: min(370px, 45%);
-  padding: 7px 11px;
-  border: 1px solid rgba(225, 190, 129, 0.28);
-  border-radius: 5px;
-  background: rgba(7, 22, 31, 0.88);
-  color: #c7b391;
-  font-size: 10px;
-  line-height: 1.4;
-  text-align: center;
-  transform: translateX(-50%);
-  pointer-events: none;
+.legend-territory-empty {
+  margin: 7px 0 0;
+  padding: 5px 8px;
+  border-left: 2px solid rgba(222, 190, 129, 0.34);
+  background: rgba(10, 25, 33, 0.45);
+  color: rgba(213, 198, 169, 0.82);
+  font-size: 9.5px;
+  line-height: 1.45;
 }
 
 .seed-corner-notice {
@@ -2113,6 +2105,17 @@ kbd {
   letter-spacing: 0.1em;
 }
 
+.map-label[data-label-role='internal'] .map-label-en {
+  color: rgba(247, 234, 211, 0.94);
+  font-size: 11px;
+  letter-spacing: 0.085em;
+}
+
+.map-label[data-label-role='internal'] .map-label-zh {
+  color: rgba(237, 222, 196, 0.85);
+  font-size: 9.2px;
+}
+
 /* Cross-Atlantic overview: smaller (still high-contrast) type so the real
    islands/countries can carry labels without turning into a wall of text. */
 .map-shell.is-overview .map-label {
@@ -2172,9 +2175,28 @@ kbd {
   display: none;
 }
 
+.map-shell.is-overview .map-label[data-map-label='dutch-republic']:not(.map-label-ocean):not(.map-label-settlement) .map-label-en {
+  max-width: 56px;
+  font-size: 8px;
+  line-height: 1.03;
+  letter-spacing: 0.025em;
+}
+
 .map-shell.is-overview .key-place-label {
   padding: 1px 4px;
   font-size: 9px;
+}
+
+/* Far overview is for the great-power gallery; city dots remain, names and
+   country labels get the limited pixels instead. They return at zoom >= 2.05. */
+.map-shell.is-far-overview .key-place-label {
+  display: none;
+}
+
+.map-shell.is-far-overview .key-place-marker {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .key-place-marker {

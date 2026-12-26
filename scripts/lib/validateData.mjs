@@ -366,6 +366,13 @@ export function validateAtlasData(bundle) {
       if (properties.parent_id !== null && !isNonEmptyString(properties.parent_id)) {
         addError(`${label} parent_id must be a non-empty string or null`);
       }
+      if (
+        properties.layer_role !== undefined &&
+        properties.layer_role !== 'territory' &&
+        properties.layer_role !== 'internal'
+      ) {
+        addError(`${label} layer_role must be territory or internal`);
+      }
       if (!isValidDateString(properties.active_from)) addError(`${label} has invalid active_from`);
       if (properties.active_to !== null && !isValidDateString(properties.active_to)) {
         addError(`${label} has invalid active_to`);

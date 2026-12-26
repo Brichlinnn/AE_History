@@ -73,8 +73,11 @@ interface EventMarkerEntry {
 const HOME_CENTER: [number, number] = [-52, 44];
 const HOME_ZOOM = 2.55;
 const HOME_BOUNDS: [[number, number], [number, number]] = [
-  [-129, 24],
-  [4.5, 60],
+  // True cross-Atlantic camera: the eastern colonies/New France at left through
+  // Great Britain and the full western/central European gallery at right
+  // (France, Iberia, Low Countries, Prussia, Habsburg, Poland, Scandinavia).
+  [-123, 24],
+  [28, 61],
 ];
 const UK_BOUNDS: [[number, number], [number, number]] = [
   [-11.5, 49.6],
@@ -198,6 +201,7 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         id: 'territories-fill',
         type: 'fill',
         source: 'territories',
+        filter: ['==', ['get', 'layer_role'], 'territory'],
         paint: {
           'fill-color': ['get', 'fill_color'],
           'fill-opacity': ['get', 'fill_opacity'],
@@ -207,10 +211,25 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         id: 'territories-outline',
         type: 'line',
         source: 'territories',
+        filter: ['==', ['get', 'layer_role'], 'territory'],
         paint: {
           'line-color': ['get', 'stroke_color'],
           'line-opacity': ['get', 'stroke_opacity'],
           'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 0.5, 4, 0.9, 8, 1.4],
+        },
+      },
+      {
+        // Internal constituent detail is outline-only and only enters at
+        // regional zoom; it never replaces the parent UK/GB polygon fill.
+        id: 'territories-internal-outline',
+        type: 'line',
+        source: 'territories',
+        filter: ['==', ['get', 'layer_role'], 'internal'],
+        minzoom: 3.8,
+        paint: {
+          'line-color': ['get', 'stroke_color'],
+          'line-opacity': ['get', 'stroke_opacity'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 3.8, 0.35, 5, 0.55, 8, 0.95],
         },
       },
     ],
@@ -361,8 +380,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   );
   const territoryCollection = data.territories as unknown as TerritoryCollection;
   const activeTerritories = useMemo(
-    () => selectActiveTerritories(territoryCollection, snapshotYear, mapZoomValue),
-    [territoryCollection, snapshotYear, mapZoomValue],
+    () => selectActiveTerritories(territoryCollection, snapshotYear),
+    [territoryCollection, snapshotYear],
   );
   const allMapLabels = useMemo(() => getAllMapLabels(territoryCollection), [territoryCollection]);
   const markerModel = useMemo(
@@ -543,7 +562,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       element.className = `map-label map-label-${label.kind}`;
       element.dataset.testid = `map-label-${label.id}`;
       element.dataset.mapLabel = label.id;
-      element.dataset.labelKind = label.kind;
+  element.dataset.labelKind = label.kind;
+  element.dataset.labelRole = label.layer_role ?? 'base';
       element.dataset.labelImportance = String(label.label_importance);
       element.dataset.labelYearFrom = label.active_from.slice(0, 4);
       element.dataset.labelYearTo = label.active_to ? label.active_to.slice(0, 4) : '';
@@ -811,7 +831,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     }
   }, [focusPulse, mapReady, markerModel, windowSignature]);
 
-  // Historical polygons are filtered to the current year snapshot and zoom.
+  // Historical polygons are filtered by the current year snapshot only.
+  // Zoom never removes an active polity; it only changes label density.
   // The 50m countries geometry is always the warm land base; its outlines are a
   // separate, default-off dotted modern reference so they never fight history.
   useEffect(() => {
@@ -822,6 +843,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       const territoryVisibility = mapLayers.territories ? 'visible' : 'none';
       map.setLayoutProperty('territories-fill', 'visibility', territoryVisibility);
       map.setLayoutProperty('territories-outline', 'visibility', territoryVisibility);
+      map.setLayoutProperty('territories-internal-outline', 'visibility', territoryVisibility);
       const modernVisibility = mapLayers.modernBoundaries ? 'visible' : 'none';
       map.setLayoutProperty('countries-outline', 'visibility', modernVisibility);
     } catch (error) {
@@ -833,15 +855,24 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     if (!mapReady) return;
     const map = mapRef.current;
     if (!map) return;
-    const ids = activeTerritories.map((feature) => feature.properties.id);
+    const mainFeatures = activeTerritories.filter((feature) => feature.properties.layer_role !== 'internal');
+    const detailFeatures = activeTerritories.filter((feature) => feature.properties.layer_role === 'internal');
+    const ids = mainFeatures.map((feature) => feature.properties.id);
+    const detailIds = detailFeatures.map((feature) => feature.properties.id);
     const filter = (
       ids.length > 0
         ? ['in', ['get', 'id'], ['literal', ids]]
         : ['==', ['get', 'id'], '__no_territory_snapshot__']
     ) as never;
+    const detailFilter = (
+      detailIds.length > 0
+        ? ['in', ['get', 'id'], ['literal', detailIds]]
+        : ['==', ['get', 'id'], '__no_internal_detail__']
+    ) as never;
     try {
       map.setFilter('territories-fill', filter);
       map.setFilter('territories-outline', filter);
+      map.setFilter('territories-internal-outline', detailFilter);
     } catch (error) {
       safeLog('warn', 'map', 'Failed to apply historical territory filter', { message: errorMessage(error) });
     }
@@ -849,6 +880,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     if (shell) {
       shell.dataset.activeTerritoryIds = ids.join(',');
       shell.dataset.activeTerritoryCount = String(ids.length);
+      shell.dataset.activeInternalRegionIds = detailIds.join(',');
+      shell.dataset.activeInternalRegionCount = String(detailIds.length);
     }
   }, [mapReady, activeTerritories, mapLayers.territories, attempt]);
 
@@ -919,7 +952,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         );
       }
       for (const element of shell.querySelectorAll<HTMLElement>(
-        '.epoch-plaque, .map-controls, .map-region-switch, .seed-corner-notice, .territory-note, .territory-empty-notice',
+        '.epoch-plaque, .map-controls, .map-region-switch, .seed-corner-notice, .territory-note',
       )) {
         const rect = element.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) continue;
@@ -1148,7 +1181,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   return (
     <div
       ref={shellRef}
-      className={`map-shell ${lowZoom ? 'is-low-zoom' : 'is-high-zoom'} ${mapZoomValue < 3.25 ? 'is-overview' : 'is-regional'}`}
+      className={`map-shell ${lowZoom ? 'is-low-zoom' : 'is-high-zoom'} ${mapZoomValue < 3.25 ? 'is-overview' : 'is-regional'} ${mapZoomValue < 2.05 ? 'is-far-overview' : ''}`}
       data-testid="map-stage"
       data-focus-phase={focusPhase}
       data-map-interaction-locked={interactionLocked ? 'true' : 'false'}
@@ -1230,12 +1263,6 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         <div className="seed-corner-notice is-clean" data-testid="seed-notice" role="note">
           <span className="clean-dot" aria-hidden="true" />
           <span>全部来源已核验</span>
-        </div>
-      )}
-
-      {mapLayers.territories && activeTerritories.length === 0 && (
-        <div className="territory-empty-notice" data-testid="territory-empty-notice" role="note">
-          该年份暂无疆域快照，仅显示现代参考底图
         </div>
       )}
 

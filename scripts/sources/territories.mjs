@@ -76,6 +76,16 @@ const scotlandClip = fromPolygons([[[
 ]]]);
 const scotland = intersection(greatBritain, scotlandClip);
 const englandWales = difference(greatBritain, scotland);
+// Wales' coastline still comes from the 50m Great Britain polygon. Its land
+// border with England is a deliberately approximate Dee–Severn line; this is
+// internal detail only (seed) and never changes the outer UK/GB coastline.
+const walesClip = fromPolygons([[[
+  [-9.5, 51.2], [-2.55, 51.55], [-2.7, 51.78], [-2.95, 52.0], [-3.22, 52.3],
+  [-3.3, 52.65], [-3.28, 53.05], [-3.15, 53.3], [-3.4, 53.55], [-9.5, 53.55],
+  [-9.5, 51.2],
+]]]);
+const wales = intersection(englandWales, walesClip);
+const england = difference(englandWales, wales);
 const irelandIsland = union([country('IRL'), northernIreland]);
 const irelandRepublic = country('IRL');
 
@@ -201,6 +211,11 @@ const geometries = {
   'union-states': UNION_GEOMETRY,
   'confederate-states': CONFEDERATE_GEOMETRY,
   'united-states-1865': US_1865,
+  'england-in-union': england,
+  'scotland-in-union': scotland,
+  'wales-in-union': wales,
+  'ireland-in-uk': irelandIsland,
+  'northern-ireland-in-uk': northernIreland,
 };
 
 // 1649–1663 British colonies exclude Dutch NY/NJ/DE; add a separate early
@@ -212,6 +227,72 @@ const definitionsWithEarly = definitions.map((definition) =>
     ? { ...definition, active_from: '1664-01-01' }
     : definition,
 ).concat({ ...earlyBritish, id: 'british-colonies-1607', active_from: '1607-01-01', active_to: '1663-12-31' });
+
+// High-zoom internal detail: never an extra opaque fill, never a claim of a
+// precise border. The outline layer shows these only from regional zoom up,
+// while the parent Great Britain / United Kingdom polygon keeps the fill.
+const internalDefinitions = [
+  {
+    id: 'england-in-union', name_zh: '英格兰', name_en: 'ENGLAND', polity_type: 'constituent',
+    active_from: '1707-01-01', active_to: null, parent_id: 'british-isles', label_importance: 4.6,
+    min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/England', source_status: 'seed',
+  },
+  {
+    id: 'scotland-in-union', name_zh: '苏格兰', name_en: 'SCOTLAND', polity_type: 'constituent',
+    active_from: '1707-01-01', active_to: null, parent_id: 'british-isles', label_importance: 4.35,
+    min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Scotland', source_status: 'seed',
+  },
+  {
+    id: 'wales-in-union', name_zh: '威尔士', name_en: 'WALES', polity_type: 'constituent',
+    active_from: '1707-01-01', active_to: null, parent_id: 'british-isles', label_importance: 3.9,
+    min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Wales', source_status: 'seed',
+  },
+  {
+    id: 'ireland-in-uk', name_zh: '爱尔兰', name_en: 'IRELAND', polity_type: 'constituent',
+    active_from: '1801-01-01', active_to: '1921-12-31', parent_id: 'british-isles', label_importance: 4.15,
+    min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Ireland', source_status: 'seed',
+  },
+  {
+    id: 'northern-ireland-in-uk', name_zh: '北爱尔兰', name_en: 'NORTHERN IRELAND', polity_type: 'constituent',
+    active_from: '1922-01-01', active_to: null, parent_id: 'british-isles', label_importance: 3.7,
+    min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Northern_Ireland', source_status: 'seed',
+  },
+];
+const INTERNAL_IDS = new Set(internalDefinitions.map((definition) => definition.id));
+const allDefinitions = definitionsWithEarly.concat(internalDefinitions);
+
+// At overview zoom these are the powers that must remain legible even when
+// the whole Atlantic spans only a few hundred pixels. Their former low values
+// were only safe because zoom filtering used to hide them entirely.
+const LABEL_IMPORTANCE_BOOST = {
+  'france-1600': 4.6,
+  'spain-1600': 4.5,
+  'portugal-1600': 3.95,
+  'dutch-republic': 4.45,
+  'batavian-republic': 4.35,
+  'kingdom-holland': 4.35,
+  'netherlands-1813': 4.35,
+  'sweden-1600': 4.05,
+  'denmark-norway': 4.05,
+  'denmark-1814': 3.95,
+  'prussia-1701': 4.4,
+  'german-empire': 4.4,
+  'germany-1919': 4.3,
+  'west-germany': 4.2,
+  'east-germany': 4.15,
+  'germany-1991': 4.3,
+  'habsburg-monarchy': 4.45,
+  'austrian-empire': 4.4,
+  'austria-hungary': 4.45,
+  'austria-1919': 4.05,
+  'russian-tsardom': 4.15,
+  'russian-empire': 4.25,
+  'soviet-union': 4.25,
+  'russia-1991': 4.2,
+  'ottoman-empire': 4.15,
+  'turkey-1923': 4.0,
+  'poland-lithuania': 4.15,
+};
 
 // ── Colour families: distinct low-saturation fills with same-family strokes.
 const STYLES = {
@@ -235,6 +316,7 @@ const STYLES = {
 };
 const colorKey = (id) => {
   if (/^(england|scotland|great-britain|united-kingdom)/.test(id)) return 'british';
+  if (id === 'wales-in-union' || id === 'ireland-in-uk' || id === 'northern-ireland-in-uk') return 'british';
   if (/^(ireland-1937|irish-free-state)/.test(id)) return 'independent';
   if (/^(ireland-1600|scotland|british-colonies|british-north-america|canada-|british-india)/.test(id)) return 'britishOverseas';
   if (id === 'new-france' || id === 'france-1600') return 'french';
@@ -373,10 +455,11 @@ function labelCandidates(multi, override) {
   return chosen;
 }
 
-const features = definitionsWithEarly.map((definition) => {
+const features = allDefinitions.map((definition) => {
   const rawGeometry = geometries[definition.id];
   if (!rawGeometry) throw new Error(`No geometric source for ${definition.id}`);
   const geometry = cleanGeometry(rawGeometry);
+  const internal = INTERNAL_IDS.has(definition.id);
   const style = STYLES[colorKey(definition.id)];
   const candidates = labelCandidates(geometry, ANCHOR_OVERRIDES[definition.id]);
   const labelPoint = candidates[0];
@@ -390,15 +473,20 @@ const features = definitionsWithEarly.map((definition) => {
       active_from: definition.active_from,
       active_to: definition.active_to,
       parent_id: definition.parent_id,
+      layer_role: internal ? 'internal' : 'territory',
       fill_color: style.fill,
-      fill_opacity: style.opacity,
+      fill_opacity: internal ? 0 : style.opacity,
       stroke_color: style.stroke,
-      stroke_opacity: definition.id === 'indigenous-regions' ? 0.10 : 0.48,
+      stroke_opacity: internal ? 0.34 : definition.id === 'indigenous-regions' ? 0.10 : 0.48,
       label_importance: ['ireland-1600', 'irish-free-state', 'ireland-1937'].includes(definition.id)
         ? 5.2
-        : definition.label_importance,
-      min_zoom: definition.min_zoom,
-      max_zoom: 6.5,
+        : internal
+          ? definition.label_importance
+          : LABEL_IMPORTANCE_BOOST[definition.id] ?? definition.label_importance,
+      // min_zoom/max_zoom now govern *label density* only. Polygon rendering is
+      // never discarded by zoom; see selectActiveTerritories in historicalMap.
+      min_zoom: internal ? definition.min_zoom : 1.2,
+      max_zoom: internal ? definition.max_zoom : 5.0,
       source_url: definition.source_url,
       source_status: definition.source_status,
       label_lng: labelPoint[0],

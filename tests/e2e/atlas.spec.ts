@@ -40,6 +40,7 @@ async function readHistoryMapState(page: Page): Promise<{
   visibleKeyPlaceIds: string[];
   keyPlaceLabels: Record<string, string>;
   labelMarkerOverlaps: string[];
+  labelLabelOverlaps: string[];
   territoryLayer: string | null;
   labelLayer: string | null;
   modernLayer: string | null;
@@ -82,6 +83,16 @@ async function readHistoryMapState(page: Page): Promise<{
         }
       }
     }
+    const labelLabelOverlaps: string[] = [];
+    for (let index = 0; index < labels.length; index += 1) {
+      const first = labels[index].getBoundingClientRect();
+      for (let other = index + 1; other < labels.length; other += 1) {
+        const second = labels[other].getBoundingClientRect();
+        if (first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top) {
+          labelLabelOverlaps.push(`${labels[index].dataset.mapLabel} <> ${labels[other].dataset.mapLabel}`);
+        }
+      }
+    }
     const keyPlaceLabels: Record<string, string> = {};
     for (const marker of keyMarkers) {
       keyPlaceLabels[marker.dataset.placeId ?? ''] =
@@ -99,6 +110,7 @@ async function readHistoryMapState(page: Page): Promise<{
       visibleKeyPlaceIds: keyMarkers.map((element) => element.dataset.placeId ?? ''),
       keyPlaceLabels,
       labelMarkerOverlaps: overlaps,
+      labelLabelOverlaps,
       territoryLayer: stage.getAttribute('data-map-layer-territories'),
       labelLayer: stage.getAttribute('data-map-layer-labels'),
       modernLayer: stage.getAttribute('data-map-layer-modern-boundaries'),
@@ -156,7 +168,7 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
       places: 137,
       keyPlaces: 16,
       countries: 242,
-      territories: 61,
+      territories: 66,
       nodeGlobals: false,
       openExternal: 'function',
     });
@@ -1667,6 +1679,7 @@ test('1654 renders early Stuart and colonial polities without modern labels or f
     }
     expect(state.visibleLabelCountAttribute).toBe(state.visibleLabelIds.length);
     expect(state.labelMarkerOverlaps).toEqual([]);
+    expect(state.labelLabelOverlaps).toEqual([]);
 
     for (const hidden of ['chicago', 'los-angeles', 'san-francisco', 'washington-dc', 'philadelphia', 'gettysburg']) {
       await expect(page.locator(`[data-testid="key-place-${hidden}"]`), hidden).toHaveCount(0);
@@ -1768,21 +1781,29 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
         expect(state.visibleLabelNames, `${checkpoint.year} forbidden ${forbidden}`).not.toContain(forbidden);
       }
       expect(state.labelMarkerOverlaps, `${checkpoint.year} overlaps`).toEqual([]);
+      expect(state.labelLabelOverlaps, `${checkpoint.year} label overlaps`).toEqual([]);
     }
 
-    // UK zoom reveals peripheral powers (zoom-gated France / Dutch Republic territory
-    // and the Dutch Republic / North Sea labels) without colliding with markers.
+    // Polygons never disappear by zoom. The widened Atlantic overview already
+    // renders all active European powers; zoom only changes label density.
     await seekTimelineToDate(page, '1654-07-01');
     await expect
       .poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 3_000 })
       .toBe(1654);
     const beforeUk = await readHistoryMapState(page);
-    expect(beforeUk.visibleLabelNames).not.toContain('DUTCH REPUBLIC');
+    expect(beforeUk.visibleLabelNames).toEqual(
+      expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC', 'SWEDEN', 'DENMARK–NORWAY', 'HABSBURG MONARCHY']),
+    );
+    expect(beforeUk.activeTerritoryIds).toEqual(
+      expect.arrayContaining(['france-1600', 'spain-1600', 'dutch-republic', 'sweden-1600', 'ottoman-empire']),
+    );
     expect(beforeUk.visibleLabelNames).not.toContain('NORTH SEA');
-    expect(beforeUk.activeTerritoryIds).not.toContain('france-1600');
     await page.locator('[data-testid="map-view-uk"]').click();
     await expect
-      .poll(async () => (await readHistoryMapState(page)).visibleLabelNames.includes('DUTCH REPUBLIC'), { timeout: 4_000 })
+      .poll(async () => Number(await page.locator('[data-testid="map-stage"]').getAttribute('data-map-zoom')), { timeout: 4_000 })
+      .toBeGreaterThan(4);
+    await expect
+      .poll(async () => (await readHistoryMapState(page)).visibleLabelNames.includes('NORTH SEA'), { timeout: 4_000 })
       .toBe(true);
     const ukState = await readHistoryMapState(page);
     expect(ukState.visibleLabelNames).toEqual(
@@ -1791,7 +1812,8 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
     expect(ukState.activeTerritoryIds).toEqual(
       expect.arrayContaining(['france-1600', 'spain-1600', 'dutch-republic', 'sweden-1600', 'ottoman-empire']),
     );
-    expect(ukState.activeTerritoryCount).toBeGreaterThan(beforeUk.activeTerritoryCount);
+    expect(ukState.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
+    expect(ukState.activeTerritoryCount).toBe(beforeUk.activeTerritoryCount);
     expect(ukState.labelMarkerOverlaps).toEqual([]);
     const ukLayerOrder = await page.evaluate(() => {
       const label = document.querySelector('[data-testid^="map-label-"][data-visible="true"]') as HTMLElement;
@@ -1814,6 +1836,81 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
     expect(usState.labelMarkerOverlaps).toEqual([]);
     // Event markers and focused key markers remain interactive/topmost while labels are on.
     await expect(page.locator('[data-testid="map-zoom-in"]')).toBeEnabled();
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal regions and labels', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  const stage = page.locator('[data-testid="map-stage"]');
+  try {
+    await seekTimelineToDate(page, '1753-07-01');
+    await expect
+      .poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 3_000 })
+      .toBe(1753);
+    const overview = await readHistoryMapState(page);
+    for (const id of [
+      'great-britain-1707', 'ireland-1600', 'france-1600', 'spain-1600', 'portugal-1600',
+      'dutch-republic', 'sweden-1600', 'denmark-norway', 'prussia-1701', 'habsburg-monarchy',
+      'poland-lithuania', 'ottoman-empire', 'new-france', 'british-colonies', 'new-spain', 'indigenous-regions',
+    ]) {
+      expect(overview.activeTerritoryIds, `${id} polygon`).toContain(id);
+      expect(overview.visibleLabelIds, `${id} label`).toContain(id);
+    }
+    expect(overview.labelMarkerOverlaps).toEqual([]);
+    expect(overview.labelLabelOverlaps).toEqual([]);
+    await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
+
+    await seekTimelineToDate(page, '1845-07-01');
+    await expect
+      .poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 3_000 })
+      .toBe(1845);
+    const beforeUk = await readHistoryMapState(page);
+    for (const id of ['united-kingdom-1801', 'united-states-1819', 'british-north-america', 'france-1600', 'prussia-1701']) {
+      expect(beforeUk.activeTerritoryIds, id).toContain(id);
+    }
+    await page.locator('[data-testid="map-view-uk"]').click();
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(4);
+    await expect(stage).toHaveAttribute('data-active-internal-region-ids', /england-in-union/);
+    await expect(stage).toHaveAttribute('data-active-internal-region-ids', /scotland-in-union/);
+    await expect(stage).toHaveAttribute('data-active-internal-region-ids', /wales-in-union/);
+    await expect(stage).toHaveAttribute('data-active-internal-region-ids', /ireland-in-uk/);
+    const ukView = await readHistoryMapState(page);
+    expect(ukView.visibleLabelNames).toContain('UNITED KINGDOM');
+    expect(ukView.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
+    expect(ukView.labelMarkerOverlaps).toEqual([]);
+    expect(ukView.labelLabelOverlaps).toEqual([]);
+    await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
+
+    await page.locator('[data-testid="map-zoom-in"]').click();
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(5.3);
+    await expect
+      .poll(async () => (await readHistoryMapState(page)).visibleLabelIds, { timeout: 4_000 })
+      .toEqual(expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk']));
+    const detailView = await readHistoryMapState(page);
+    expect(detailView.visibleLabelNames).not.toContain('UNITED KINGDOM');
+    expect(detailView.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
+    expect(detailView.labelMarkerOverlaps).toEqual([]);
+    expect(detailView.labelLabelOverlaps).toEqual([]);
+    for (let step = 0; step < 2; step += 1) {
+      await page.locator('[data-testid="map-zoom-in"]').click();
+      await page.waitForTimeout(500);
+    }
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(7);
+    const cityZoom = await readHistoryMapState(page);
+    expect(cityZoom.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
+    expect(cityZoom.activeTerritoryCount).toBeGreaterThan(10);
+    expect(cityZoom.visibleLabelIds.length).toBeGreaterThan(0);
+    expect(cityZoom.labelMarkerOverlaps).toEqual([]);
+    expect(cityZoom.labelLabelOverlaps).toEqual([]);
+    await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -1883,7 +1980,7 @@ test('clicking a schematic territory shows its source note; layer switches persi
   }
 });
 
-test('an empty historical snapshot shows the explicit modern-reference-only notice', async () => {
+test('an empty historical snapshot uses a quiet legend note instead of a map overlay', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
@@ -1900,9 +1997,11 @@ test('an empty historical snapshot shows the explicit modern-reference-only noti
     }, files);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForAtlasReady(context);
-    await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveText(
-      '该年份暂无疆域快照，仅显示现代参考底图',
-    );
+    await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
+    const emptyNote = page.locator('[data-testid="legend"] [data-testid="territory-empty-note"]');
+    await expect(emptyNote).toBeVisible();
+    await expect(emptyNote).toContainText('当前年份暂无历史疆域快照');
+    await expect(emptyNote).toContainText('陆地与可选现代参考边界');
     await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-active-territory-count', '0');
     await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-map-layer-territories', 'on');
     await expect(page.locator('[data-testid^="key-place-"]')).toHaveCount(11);

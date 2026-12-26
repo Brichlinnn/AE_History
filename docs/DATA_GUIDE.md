@@ -272,6 +272,8 @@ npm run build
 
 ## 12. 历史地图 v2：真实海岸线派生的示意疆域、配色与标注（2026-12-26）
 
+> **v3 校正（§13）**：本节保留 v2 的几何来源、配色与标注设计；其中特征数/字节/顶点数（v2: 61 / 10,166,401 / 120,624）以及“按 min/max zoom 过滤 polygon/高 zoom >6.5 隐藏标签”的旧缩放描述已被 §13 取代。当前为 **66 features / 10,288,534 bytes / 121,961 vertices**；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置也见 §13/ACCEPTANCE §21。
+
 ### 12.1 为什么重建、来源与许可
 
 第一版（§11）由少量手写顶点组成，在 1756 欧洲视图中英国、爱尔兰、法国、低地、普鲁士、波兰-立陶宛、哈布斯堡等呈凸包/六边形拼块，邻国覆盖使虚线网格变成脏补丁。本轮只重建地图几何/底图/配色/标签/标记/图例与必要测试，不重写时间轴、自动聚焦、事件流等整体 UI。
@@ -315,3 +317,44 @@ npm run build
 - `scripts/lib/validateData.mjs` 在 §11 的全部 schema 校验上加：`stroke_opacity` 范围、`label_candidates` 点合法性、每个 territory feature 至少 80 顶点、全库至少 50,000 顶点（当前 `stats.territoryVertexCount=120624`，`territoryFeatures=61`、`territorySeedCount=61`；`countryFeatures=242`）。`npm run verify:data` / `verify:data:governance` 必须为 0；`npm run data:build` 重建输出 61 features 与这些 stats；packaged `verify` 读 countries=242。
 - 单元测试新增“dense Natural Earth 50m coastlines instead of coarse hand-drawn blocks”：总顶点 >100,000，England/Scotland/Ireland/France/Spain/Dutch/Habsburg/Poland 各 >200，New France >5,000，British Colonies >500，England 多部件且候选锚点 >5。历史地图/图层偏好/数据测试相应更新到 61 / 242 / default modern off / 移除 base new-amsterdam。E2E 1654 检查 14 个可见标签、New Netherland 可见、`british-colonies-1607` active、New Amsterdam 仍由关键地点标签呈现、现代边界默认关、无 visible 重叠；1756 由 probe 截图/全目标标签清单实测（见 `docs/ACCEPTANCE.md` §20）。
 - 仍为示意 seed；现代 50m 海岸线不能充当 1600s 精确岸线；历史内部边界主要用现代国家/州省边界裁并，部分政权为现代继承国轮廓近似；原住民大平原为低透明重叠；选编略去许多小邦/战争占领/殖民地内部边界；标签字位和 DOM 碰撞是近似，低 zoom 会隐藏部分次要标签，动画途中仅靠 z-index。运行时仅读入一次 10.17MB GeoJSON，启动/滑动性能实测见 ACCEPTANCE §20；不需要在线 glyph/字体。
+
+## 13. 历史地图 v3：取消多边形 zoom 隐藏、补齐英国内部区域与提示降噪（2026-12-26）
+
+### 13.1 问题与数据更新
+
+- **问题 1**：v2 的 `selectActiveTerritories(collection, year, zoom)` 同时按 feature 的 `min_zoom/max_zoom` 过滤；默认总览仅保留少数英美标签，法国/西班牙/荷兰/普鲁士/哈布斯堡/北欧/奥斯曼/波兰等多边形在低 zoom 根本不进入 `setFilter`（1753 跨大西洋仅英美颜色），拉远到 zoom1.47 时只剩2个标签。**修复**：polygon 一律只按年份激活，zoom 不再删除任何 active 主权；标签用独立 zoom 密度窗口。总览相机也扩大为 `HOME_BOUNDS=[-123,24]→[28,61]`（默认 `center=-47.5,45.4309, zoom=2.292`，`HOME_CENTER/HOME_ZOOM` 初值仅作 fallback），使右侧真正纳入法国、伊比利亚、低地与中欧/北欧/波兰。`UK_BOUNDS`/`US_BOUNDS` 不变；`US` 视角仍全美，`英国` 仍聚焦不列颠群岛；`跨大西洋`/重置/窗口 resize 回新的 HOME_BOUNDS。`map-view-atlantic` 行为不变。
+- **问题 2**：v2 将所有 feature 的 `max_zoom` 设为6.5；用户放大到 >6.5（或自动聚焦 zoom7）时 `setFilter` 把全部多边形/标签清零，导致英国成暗灰陆地底 + 顶部黑框“该年份暂无疆域快照，仅显示现代参考底图”。**修复**：主 feature 的 `min_zoom/max_zoom` 现在仅作为**标签密度窗口**（主标签1.2–5.0）；`selectActiveTerritories` 保留可选参数但不使用，所有 active 多边形在任何 zoom 都在 `territories-fill/outline` filter 中。`selectMapLabels` 独立检查 `isZoomInRange(zoom,label.min_zoom,label.max_zoom)`，高 zoom 仅减少主标签、不删除填充/边界/内部区域。**1845 不是空洞**：`united-kingdom-1801`（1801–1921）与 `united-states-1819`、`british-north-america`、法国/西班牙/葡萄牙/荷兰-1813/瑞典/丹麦-1814/普鲁士-1701/奥地利帝国/俄罗斯帝国/奥斯曼/英属印度/墨西哥/原住民等 16 个主权 active；1600–2025 每年 validator 仍有连续覆盖（新增内部区域只叠加，不填空洞）。
+- **5 个内部 UK 区域**（`layer_role:"internal"`，`fill_opacity:0`、`stroke_opacity:0.34`、`stroke_color`英国同系）：
+
+| id | 名称 | active | geometry | 顶点 |
+| --- | --- | --- | --- | ---: |
+| `england-in-union` | 英格兰 / ENGLAND | 1707– | `englandWales − walesClip`（50m GB 海岸） | 251 |
+| `scotland-in-union` | 苏格兰 / SCOTLAND | 1707– | 既有50m GB 北界裁出 | 595 |
+| `wales-in-union` | 威尔士 / WALES | 1707– | `englandWales ∩ walesClip`（50m GB 海岸） | 89 |
+| `ireland-in-uk` | 爱尔兰 / IRELAND | 1801–1921 | 全爱尔兰岛（IRL+Ulster） | 303 |
+| `northern-ireland-in-uk` | 北爱尔兰 / NORTHERN IRELAND | 1922– | GBR 的 Ulster 50m 分块 | 99 |
+
+  `walesClip` 是近似 **Dee–Severn** 内部边界裁线（真实海岸仍来自 50m GBR），并非行政界考证。新增后 `territories.geojson` 为 **66 features / 10,288,534 字节（约10.29MB）/ 121,961 顶点**：61 个主权 + 5 个内部区域。主特征最小仍 Portugal 186 顶点，内部 Wales 89、North Ireland 99（validator 80 顶点下限通过）；独立/内部重叠检查排除 `layer_role:"internal"` 与低透明 indigenous 后，10 个检查年（1600/1654/1700/1756/1776/1801/1861/1922/1991/2025）主要主权间 >0.03 平方度交集仍为 **0 对**。全部 source_status seed；Wales 与爱尔兰内部边界为示意，不能当精确省界/边界主张。
+- **schema 增量**：可选 `layer_role: "territory" | "internal"`（当前每个 feature 都显式输出）；`min_zoom/max_zoom`语义改为 **label-only**（不再参与 polygon 可见性）：主 feature 输出 `1.2 / 5.0`，内部 `5.05 / 10.5`；基础 ocean/settlement 的各自 zoom 范围不变。`validateData` 增加 `layer_role` 枚举校验；stats 当前 `territoryFeatures=66, territorySeedCount=66, territoryVertexCount=121961, countryFeatures=242`。`layer_role` / `fill_opacity` / `stroke_opacity` / `label_candidates` 等字段仍全部随数据离线分发。
+
+### 13.2 渲染与标签 LOD 策略
+
+1. **数据只解析一次**：启动仍读取/解析一次 `territories.geojson`；`selectActiveTerritories` 按年份返回全部 active（含 internal），`AtlasMap` 分成 `mainIds`（`layer_role !== internal`）和 `detailIds`。`territories-fill` / `territories-outline` initial filter `layer_role='territory'`，effect 用 `mainIds` setFilter；`territories-internal-outline` initial filter `internal`、`minzoom:3.8`、细实线 `0.35→0.55→0.95`（zoom3.8/5/8，颜色同 stroke、opacity get stroke_opacity）、effect 用 `detailIds` setFilter；三者 visibility 同 `mapLayers.territories`。**无 maxzoom 过滤 main polygon**，所以任意 zoom（≥min1.2）都能看到当前历史填充/实线；内部边界在 zoom≥3.8 自动叠加，不依赖现代参考开关。
+2. **统计/调试属性**：`data-active-territory-ids/count` 仍统计**主权**（例如 1753=19、1654=20、1845=16），新增 `data-active-internal-region-ids/count` 统计内部层（1753=3: England/Scotland/Wales；1845=4 加 Ireland；1922+=4: England/Scotland/Wales/Northern Ireland）。1830 等 internal 只在 active 年；1845 全部4个出现。
+3. **标签层级**：`selectMapLabels` 先按年取全部 label，再按 `min_zoom<=zoom<=max_zoom` 筛选。主标签下限1.2，所以 **1753 默认20+ 标签**（实测21）包含法国/西班牙/葡萄牙/荷兰/瑞典/丹麦-挪威/普鲁士/哈布斯堡/奥斯曼/波兰/英国/爱尔兰/北美殖民地/新法兰西/新西班牙/佛罗里达/原住民等；**1654 默认22**；**1700 21、1776 21、1801 18、1861 18、1922/1991/2025 18**。zoom4.389 UK view 仍主标签（如1845 UNITED KINGDOM）；**zoom≥5.05 主标签退出，内部 ENGLAND/SCOTLAND/WALES/IRELAND（1922+ NORTHERN IRELAND）标签进入**；1845 zoom5.389 实测6标签（四个内部+北海+Dublin），zoom7.389 仍1个内部标签且16个主权 active；London 焦点（place search，zoom6）显示 ENGLAND/WALES 与城市/事件 marker。主权标签的高 zoom “隐藏”是层级让位，不是无标签/无边界；关闭 labels 开关时才全无标签。
+4. **极宽总览**：`mapZoomValue<2.05` 加 `is-far-overview` CSS：隐藏所有 city marker dot 和 key label（DOM/窗口事件计数/点击语义仍在，恢复于≥2.05），使有限像素给国家/大区标签。1753 zoom1.292（默认基础上按一次缩小）实测17标签：仍有法国/西班牙/瑞典/丹麦-挪威/普鲁士/哈布斯堡/俄罗斯/奥斯曼/波兰/英属印度/新法兰西/英属殖民地/原住民/新西班牙等所有区域，只是荷兰/葡萄牙等挤压标签按碰撞让位；**多边形19个仍全部渲染**。不能将“某些极宽标签让位”理解为只显示英美；默认 zoom2.292 1753 完整显示21个含荷兰、伊比利亚、北欧。
+5. **空提示降噪**：删除 `AtlasMap` 顶部绝对定位 `territory-empty-notice` 与其 z-index/UI collision 条目；`App` 用 `selectActiveTerritories(...,getSnapshotYear(startDate)).length` 派生 `hasTerritorySnapshot` 经 `EventStream` 传 `Legend`；仅当 `mapLayers.territories && !hasTerritorySnapshot` 时在左栏图例显示 `<p class="legend-territory-empty" data-testid="territory-empty-note" role="status">当前年份暂无历史疆域快照；底图仍显示陆地与可选现代参考边界。</p>`。正常1600–2025数据任何时候都不会触发；空 territories 夹具验证只出现图例备注、无任何地图遮挡浮层。
+6. **相机**：HOME_BOUNDS 扩为上述；1453? 不涉及，实际 1753 默认 center=-47.50,45.4309 zoom2.292，1753 默认截图同屏含北美东部/北部与完整法国、西班牙、低地、中欧、北欧（波兰/奥斯曼/俄罗斯部分）；`map-view-atlantic` / reset / resize 回同一 HOME；`map-view-uk`/`map-view-us`/自动聚焦 fitBounds/flyTo/同城合并的 view 代码未改。颜色/线宽/50m 基础数据/countries 242/现代参考默认关闭等 §12 内容继续有效。
+
+### 13.3 本轮验证
+
+- 最终日志目录 `_tooling/historymap-v3-release-logs`：`npm run lint` 0；`npm test` 0 — Vitest **12 文件 / 95 用例**（新增 zoom-independent polygon / 1845 internal coverage / label-only zoom / high-zoom UK labels 等；数据数量66），Playwright **26 用例（22 atlas +4 resilience）全过，2.4m**；`npm run build` 0（Vite3.63s；JS1,056.93 kB/gzip300.51；CSS133.48 kB/gzip23.76；HTML0.78）；`npm run dist:win` 0。`npm run data:build` 0；`npm run verify:data` 0（countryFeatures242, territoryFeatures66, territorySeedCount66, territoryVertexCount121961）；`verify:data:governance` 0；typecheck 0。最终 `npm test` 完整通过（此前单独 atlas 22/22、empty retry 通过记录保留）。
+- 新增/更新 E2E：`1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal regions and labels`（1753默认 19主权 `activeTerritoryIds` + 21 labels目标 id含法/西/葡/荷/北欧/普/哈/奥/波/奥斯曼等；1845 UK view active=16、内部身份证含 England/Scotland/Wales/Ireland、zoom5.389 显示4内部标签且主UK标签不再、zoom7.389 active ids不变且仍有标签、top空提示count0、label/marker重叠0；label-label重叠0）；1654 E2E 更新为22标签并检查欧洲 gallery；快照6年 E2E 全部含“labels不重叠”；空 territories E2E改测图例低干扰备注且 `territory-empty-notice` count0。旧自动聚焦/暂停锁定/同日fitBounds/合并/事件流/搜索/详情全部回归通过。
+- 探针/截图：最终 `probe-v3-final.log` 1753-default zoom2.292 labels21 active19 overlaps0；1753-wide zoom1.292 labels17 active19；1845-uk-view zoom4.389 labels9 active16；1845-uk-zoom-plus-1 zoom5.389 labels6 active16；plus2 zoom6.389 labels3；plus3 zoom7.389 labels1 active16；London place focus zoom6 labels2 active16，empty notice none。最终 `probe-classic-final.log` 1654默认22 labels、1700默认21、1756欧洲居中15、1776/1801/1861/1922/1991/2025各对应 labels（21/18/18/18/18/18），overlaps0、console errors none。截图新增 `docs/screenshots/16-history-1753-atlantic.png`、`17-history-1753-wide.png`、`18-history-1845-uk.png`、`19-history-1845-uk-internal.png`、`20-history-1845-london-focus.png`，并刷新01/10–15。
+- 性能：dev Electron fresh-profile 冷启动 **2,012 ms**；24次跨年时间轴跳转 **median2.4ms/p95 3.1ms/max4.2ms**；zoom-in到新zoom **265.7ms**（含260ms动画）；DOM 603 nodes（比v2 588+15）。打包冒烟：已安装exe启动 **2,121ms**（含400ms settle），portable **4,588ms**（自解压开销）；全部多边形/更多标签下拖动缩放无明显卡顿，无每帧解析。最终安装 Setup/portable 断网CDP结果：1700 initial21标签、1654 early22标签、earlyOverlaps0/ukOverlaps0、modern off→on→off、reload全off且0 labels、errors/nonlocal/network-guard0、packaged:true、child exited；pause/focus smoke最终安装+portable均通过。具体产物哈希/大小/时间见 ACCEPTANCE §21。
+
+### 13.4 已知限制（v3）
+
+- 内部 UK 区域仍是示意：Wales–England 用近似 Dee–Severn 裁线；England/Scotland/Wales 是现代 constituent 区域骨架；Ireland 1801–1921 全岛、Northern Ireland 1922+ 来自身份/边界示意，不声称是精确历史省界。它们 `fill_opacity:0` 仅边界/标签，不计入 `activeTerritoryIds` 主权统计；主要主权重叠检查排除 internal/indigenous。
+- 极宽 zoom1.292 只显示17个较重要标签（部分如荷兰/葡萄牙让位，但所有19主权填充仍渲染；默认zoom2.292完整显示含荷兰等21 labels）。关闭“周边标注”会隐藏全部标签（用户选择）；高zoom时主权标签让位给英国内部标签/城市，不表示历史政权消失；碰撞为矩形近似，动画中仅靠 z-index。1753默认相机更偏大西洋两岸但最西到-123°，美国西海岸边缘城市在美国视图仍全；DOM/ARIA/事件/焦点等不受影响。
+- 未改 events/places/key_places 数据、合并/自动聚焦/暂停/筛选/搜索/详情代码语义；未引入在线瓦片/字体/glyph/API，未新增运行时依赖；`polygon-clipping`/`polylabel`仍是 dev-only。未推送、未重打 Tag/Release；未签名exe等限制沿用。

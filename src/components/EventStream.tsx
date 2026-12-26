@@ -27,6 +27,7 @@ interface EventStreamProps {
   onJumpToYear: (year: number) => void;
   mapLayers: MapLayerState;
   onToggleMapLayer: (key: MapLayerKey) => void;
+  hasTerritorySnapshot?: boolean;
 }
 
 export function EventStream({
@@ -39,6 +40,7 @@ export function EventStream({
   onJumpToYear,
   mapLayers,
   onToggleMapLayer,
+  hasTerritorySnapshot = true,
 }: EventStreamProps): JSX.Element {
   const [filters, setFilters] = useState<StreamFilters>({
     country: 'ALL',
@@ -258,7 +260,11 @@ export function EventStream({
         )}
       </div>
       <div className="stream-legend-wrap">
-        <Legend mapLayers={mapLayers} onToggleMapLayer={onToggleMapLayer} />
+        <Legend
+          mapLayers={mapLayers}
+          onToggleMapLayer={onToggleMapLayer}
+          hasTerritorySnapshot={hasTerritorySnapshot}
+        />
       </div>
     </aside>
   );

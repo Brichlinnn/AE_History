@@ -26,7 +26,7 @@ const idsFor = (year: number, zoom?: number): string[] =>
 
 describe('historical territory year snapshots', () => {
   it('keeps the 1600–1648 early colonial / Stuart repertoire distinct', () => {
-    expect(territories.features).toHaveLength(61);
+    expect(territories.features).toHaveLength(66);
     expect(territories.features.every((feature) => feature.properties.source_status === 'seed')).toBe(true);
     const ids = idsFor(1654);
     for (const expected of [
@@ -86,12 +86,67 @@ describe('historical territory year snapshots', () => {
     expect(getSnapshotYear('2025-12-31')).toBe(2025);
   });
 
-  it('filters lower-priority peripheral territories by zoom but keeps the cross-Atlantic core', () => {
-    expect(idsFor(1654, 2.47)).not.toContain('france-1600');
-    expect(idsFor(1654, 4)).toContain('france-1600');
-    expect(idsFor(1654, 4)).toContain('spain-1600');
-    expect(idsFor(1654, 4)).toContain('dutch-republic');
-    expect(idsFor(1654, 2.47)).toEqual(expect.arrayContaining(['england-commonwealth', 'new-france', 'new-netherland', 'british-colonies-1607']));
+  it('never drops an active polity polygon by zoom; overview keeps all surrounding powers', () => {
+    const overview = idsFor(1654, 1.29);
+    const regional = idsFor(1654, 4);
+    const city = idsFor(1654, 10);
+    expect(overview).toEqual(regional);
+    expect(overview).toEqual(city);
+    expect(overview).toEqual(
+      expect.arrayContaining([
+        'england-commonwealth',
+        'scotland-1600',
+        'ireland-1600',
+        'france-1600',
+        'spain-1600',
+        'portugal-1600',
+        'dutch-republic',
+        'sweden-1600',
+        'denmark-norway',
+        'habsburg-monarchy',
+        'ottoman-empire',
+        'poland-lithuania',
+        'new-france',
+        'new-netherland',
+        'british-colonies-1607',
+      ]),
+    );
+  });
+
+  it('keeps 1845 continuous and exposes internal UK regions without replacing the UK polygon', () => {
+    const ids1845 = idsFor(1845);
+    expect(ids1845).toEqual(
+      expect.arrayContaining([
+        'united-kingdom-1801',
+        'united-states-1819',
+        'british-north-america',
+        'france-1600',
+        'spain-1600',
+        'netherlands-1813',
+        'prussia-1701',
+        'austrian-empire',
+      ]),
+    );
+    expect(ids1845).toEqual(
+      expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk']),
+    );
+    expect(ids1845).not.toContain('northern-ireland-in-uk');
+    expect(idsFor(1922)).toContain('northern-ireland-in-uk');
+    expect(idsFor(1922)).not.toContain('ireland-in-uk');
+    for (const id of ['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk', 'northern-ireland-in-uk']) {
+      const feature = territories.features.find((candidate) => candidate.properties.id === id)!;
+      expect(feature.properties.layer_role).toBe('internal');
+      expect(feature.properties.fill_opacity).toBe(0);
+      expect(feature.properties.stroke_opacity).toBeGreaterThan(0);
+      expect(feature.properties.label_importance).toBeGreaterThan(3);
+    }
+  });
+
+  it('has no gaps across 1600-2025 and the polygons remain active at city zoom', () => {
+    for (let year = 1600; year <= 2025; year += 1) {
+      expect(idsFor(year), String(year)).not.toHaveLength(0);
+      expect(idsFor(year, 10), `${year}@zoom10`).toEqual(idsFor(year));
+    }
   });
 
   it('keeps dense Natural Earth 50m coastlines instead of coarse hand-drawn blocks', () => {
@@ -166,10 +221,20 @@ describe('dynamic historical labels', () => {
     expect(labels.map((label) => label.id)).toEqual(expect.arrayContaining(['plymouth', 'dublin']));
     expect(getAllMapLabels(territories).length).toBeGreaterThan(labels.length);
     expect(getAllMapLabels(territories).map((label) => label.name_en)).toContain('UNITED KINGDOM');
-    // Full zoom range is far wider than the cross-Atlantic default; peripheral labels appear later.
-    expect(selectMapLabels(territories, 1654, 4).map((label) => label.name_en)).toEqual(
-      expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC']),
-    );
+    // Zoom reduces label density only; the overview still includes the major
+    // European gallery (France/Spain/Dutch/Habsburg/Nordic).
+    for (const zoom of [1.29, 2.29, 4]) {
+      expect(selectMapLabels(territories, 1654, zoom).map((label) => label.name_en)).toEqual(
+        expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC', 'SWEDEN', 'DENMARK–NORWAY']),
+      );
+    }
+    // At city zoom the parent UK/GB labels yield to internal UK regions.
+    const labels1845Regional = selectMapLabels(territories, 1845, 4.39).map((label) => label.name_en);
+    expect(labels1845Regional).toContain('UNITED KINGDOM');
+    expect(labels1845Regional).not.toContain('ENGLAND');
+    const labels1845City = selectMapLabels(territories, 1845, 7.3).map((label) => label.name_en);
+    for (const expected of ['ENGLAND', 'SCOTLAND', 'WALES', 'IRELAND']) expect(labels1845City).toContain(expected);
+    expect(labels1845City).not.toContain('UNITED KINGDOM');
     // High city-level zoom hides polity labels so markers and events dominate.
     expect(selectMapLabels(territories, 1654, 10)).toEqual([]);
   });

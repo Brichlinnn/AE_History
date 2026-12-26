@@ -5,6 +5,7 @@ import type { MapLayerKey, MapLayerState } from '../lib/mapLayerPreferences';
 interface LegendProps {
   mapLayers: MapLayerState;
   onToggleMapLayer: (key: MapLayerKey) => void;
+  hasTerritorySnapshot?: boolean;
 }
 
 const LAYER_OPTIONS: Array<{
@@ -37,7 +38,7 @@ const LAYER_OPTIONS: Array<{
   },
 ];
 
-export function Legend({ mapLayers, onToggleMapLayer }: LegendProps): JSX.Element {
+export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = true }: LegendProps): JSX.Element {
   const [expanded, setExpanded] = useState(() => window.innerHeight >= 820);
 
   return (
@@ -124,6 +125,11 @@ export function Legend({ mapLayers, onToggleMapLayer }: LegendProps): JSX.Elemen
             <p className="legend-layer-note" data-testid="legend-territory-note">
               历史疆域为简化示意（seed，来源待核），非精确边界；现代参考默认关闭。
             </p>
+            {mapLayers.territories && !hasTerritorySnapshot && (
+              <p className="legend-territory-empty" data-testid="territory-empty-note" role="status">
+                当前年份暂无历史疆域快照；底图仍显示陆地与可选现代参考边界。
+              </p>
+            )}
           </div>
         </div>
       )}

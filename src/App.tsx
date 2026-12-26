@@ -31,6 +31,7 @@ import {
   transitionPlaybackMode,
   type PlaybackMode,
 } from './lib/playbackState';
+import { getSnapshotYear, selectActiveTerritories, type TerritoryCollection } from './lib/historicalMap';
 import {
   loadMapLayerState,
   saveMapLayerState,
@@ -156,6 +157,15 @@ export default function App(): JSX.Element {
   const data = loadState.status === 'ready' ? loadState.data : null;
   const events = data ? data.events : EMPTY_EVENTS;
   const places = data ? data.places : EMPTY_PLACES;
+  const hasTerritorySnapshot = useMemo(
+    () =>
+      !data ||
+      selectActiveTerritories(
+        data.territories as unknown as TerritoryCollection,
+        getSnapshotYear(startDate),
+      ).length > 0,
+    [data, startDate],
+  );
 
   const placeById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
   const eventById = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
@@ -692,6 +702,7 @@ export default function App(): JSX.Element {
           onJumpToYear={handleJumpToYear}
           mapLayers={mapLayers}
           onToggleMapLayer={handleToggleMapLayer}
+          hasTerritorySnapshot={hasTerritorySnapshot}
         />
         <section className="stage-area" aria-label="地图与详情">
           <AtlasMap

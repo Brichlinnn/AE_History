@@ -9,6 +9,8 @@ export interface TerritoryProperties {
   active_from: string;
   active_to: string | null;
   parent_id: string | null;
+  /** Internal constituent detail (boundary/label only) vs. main polity polygon. */
+  layer_role?: 'territory' | 'internal';
   fill_color: string;
   fill_opacity: number;
   stroke_color: string;
@@ -41,6 +43,7 @@ export interface MapLabel {
   active_to: string | null;
   parent_id: string | null;
   source_status: 'seed' | 'verified';
+  layer_role?: 'territory' | 'internal';
   offset?: [number, number];
   alternatives?: Array<[number, number]>;
 }
@@ -134,7 +137,7 @@ export const BASE_MAP_LABELS: MapLabel[] = [
     name_en: 'DUBLIN',
     lngLat: [-6.2603, 53.3498],
     kind: 'settlement',
-    label_importance: 4.8,
+    label_importance: 5.3,
     min_zoom: 2.1,
     max_zoom: 6.2,
     active_from: '1600-01-01',
@@ -167,20 +170,21 @@ export function isTerritoryActiveInYear(properties: TerritoryProperties, year: n
 
 /**
  * Year snapshots are deliberately schematic: a feature becomes visible for its
- * active_from calendar year (not a survey-precise timestamp). An optional zoom
- * filter keeps only the major polities visible in the cross-Atlantic view.
+ * active_from calendar year (not a survey-precise timestamp). Zoom never
+ * removes a polity polygon: even the lowest overview renders every active
+ * regional power. The optional zoom argument is retained for compatibility
+ * but intentionally ignored here; zoom only gates label density.
  */
 export function selectActiveTerritories(
   collection: FeatureCollection<Geometry, TerritoryProperties | null> | null | undefined,
   year: number,
-  zoom?: number,
+  _zoom?: number,
 ): TerritoryFeature[] {
   if (!collection || !Array.isArray(collection.features)) return [];
   return collection.features.filter((feature): feature is TerritoryFeature => {
     const properties = feature.properties;
     if (!properties || typeof properties.id !== 'string') return false;
     if (!isTerritoryActiveInYear(properties, year)) return false;
-    if (zoom !== undefined && !isZoomInRange(zoom, properties.min_zoom, properties.max_zoom)) return false;
     return true;
   });
 }
@@ -217,6 +221,7 @@ function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
     active_to: properties.active_to,
     parent_id: properties.parent_id,
     source_status: properties.source_status,
+    layer_role: properties.layer_role,
     ...(alternatives.length > 1 ? { alternatives } : {}),
   };
 }
@@ -240,9 +245,9 @@ export function selectMapLabels(
   zoom: number,
 ): MapLabel[] {
   const labels: MapLabel[] = [];
-  for (const feature of selectActiveTerritories(collection, year, zoom)) {
+  for (const feature of selectActiveTerritories(collection, year)) {
     const label = territoryToMapLabel(feature);
-    if (label) labels.push(label);
+    if (label && isZoomInRange(zoom, label.min_zoom, label.max_zoom)) labels.push(label);
   }
   for (const label of BASE_MAP_LABELS) {
     if (!isYearInRange(year, label.active_from, label.active_to)) continue;
