@@ -1,17 +1,28 @@
-import { COUNTRY_META, importanceLabel } from '../lib/format';
+import { importanceLabel } from '../lib/format';
+import { getHistoricalAffiliation } from '../lib/historicalAffiliation';
 import type { CountryCode, SourceStatus } from '../types/historyAtlas';
 
 interface CountryChipProps {
   country: CountryCode;
+  date: string;
+  lat: number;
+  lon: number;
   size?: 'sm' | 'md';
 }
 
-export function CountryChip({ country, size = 'sm' }: CountryChipProps): JSX.Element {
+export function CountryChip({ country, date, lat, lon, size = 'sm' }: CountryChipProps): JSX.Element {
+  const historical = getHistoricalAffiliation(date, country, lat, lon);
   return (
-    <span className={`country-chip country-chip-${country.toLowerCase()} ${size === 'md' ? 'is-medium' : ''}`}>
+    <span
+      className={`country-chip country-chip-${country.toLowerCase()} ${size === 'md' ? 'is-medium' : ''}`}
+      data-testid="country-chip"
+      data-affiliation-group={historical.group}
+      data-affiliation-short={historical.shortEn}
+      title={`${historical.label} · ${historical.labelEn}`}
+    >
       <span className="country-dot" aria-hidden="true" />
-      {COUNTRY_META[country].label}
-      <span className="country-code">{COUNTRY_META[country].shortEn}</span>
+      {historical.label}
+      <span className="country-code">{historical.shortEn}</span>
     </span>
   );
 }

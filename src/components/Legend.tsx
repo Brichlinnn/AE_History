@@ -63,15 +63,15 @@ export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = tru
           <div className="legend-countries">
             <span className="legend-country">
               <span className="legend-event-dot country-uk" aria-hidden="true" />
-              英国
+              英国 / 英属（按年代）
             </span>
             <span className="legend-country">
               <span className="legend-event-dot country-us" aria-hidden="true" />
-              美国
+              美国（1776 后）
             </span>
             <span className="legend-country">
               <span className="legend-event-dot country-both" aria-hidden="true" />
-              英美共有
+              英美共有（跨大西洋）
             </span>
             <span className="legend-country">
               <span className="legend-event-dot country-other" aria-hidden="true" />

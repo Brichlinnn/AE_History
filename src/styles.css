@@ -1476,10 +1476,10 @@ kbd {
 }
 
 .legend-countries {
-  display: grid;
-  grid-template-columns: repeat(4, max-content);
-  justify-content: space-between;
-  gap: 4px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 10px;
 }
 
 .legend-country {
@@ -1488,7 +1488,7 @@ kbd {
   gap: 5px;
   color: #cdd8d4;
   font-size: 10px;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .legend-event-dot {
@@ -3490,6 +3490,54 @@ kbd {
   font-size: 12px;
 }
 
+.date-year.is-natural-unit {
+  font-size: 24px;
+  letter-spacing: 0.005em;
+}
+
+.date-anchor-sub {
+  color: #8ea3a2;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-event-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 2px;
+}
+
+.event-nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid rgba(215, 174, 109, 0.3);
+  border-radius: 4px;
+  background: rgba(215, 174, 109, 0.06);
+  color: #e4cda2;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.event-nav-button:hover:not(:disabled),
+.event-nav-button:focus-visible {
+  border-color: rgba(232, 195, 132, 0.7);
+  background: rgba(215, 174, 109, 0.15);
+  color: #fff2d8;
+}
+
+.event-nav-button:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
 .date-sub {
   display: flex;
   align-items: center;
@@ -3584,6 +3632,13 @@ kbd {
   color: #81979b;
   font-size: 10px;
   letter-spacing: 0.015em;
+  line-height: 1.35;
+}
+
+.timeline-ended {
+  padding-left: 3px;
+  color: #e5b777;
+  font-size: 10px;
   line-height: 1.35;
 }
 

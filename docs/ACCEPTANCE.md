@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§25**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与重打包，§17 为强调标记定位与重合渲染 bug 修复，§18 为自动聚焦系统暂停与用户暂停冲突修复，§19 为历史疆域/动态周边标注/关键地点年代过滤初版与重打包，§20 为历史地图几何/底图配色/标签/标记系统重构与重打包，§21 为取消多边形 zoom 隐藏、1845 连续覆盖、英国内部层级与提示降噪修复/重打包，§22 为键盘 WASD 平移地图视角及重打包，§23 为统一 rAF 相机控制器（WASD 平移与滚轮/双击/按钮/键盘缩放同帧合并、拖拽协调）及重打包，§24 为全球陆地兜底与系统性政权/属地拼图补齐、强制覆盖校验及重打包，§25 为高缩放政权标签持续显示、正式历史全名、多内部/动态可见锚点、城市优先级让位与最终重打包，**取代 §19/§20/§21/§22/§24 的旧哈希**；**最新 exe、安装目录状态以 §25 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§26**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能初版，§15 为初版重打包与覆盖安装验证，§16 为自动恢复循环/地图接管/同日分组的改进与重打包，§17 为强调标记定位与重合渲染 bug 修复，§18 为自动聚焦系统暂停与用户暂停冲突修复，§19 为历史疆域/动态周边标注/关键地点年代过滤初版与重打包，§20 为历史地图几何/底图配色/标签/标记系统重构与重打包，§21 为取消多边形 zoom 隐藏、1845 连续覆盖、英国内部层级与提示降噪修复/重打包，§22 为键盘 WASD 平移地图视角及重打包，§23 为统一 rAF 相机控制器（WASD 平移与滚轮/双击/按钮/键盘缩放同帧合并、拖拽协调）及重打包，§24 为全球陆地兜底与系统性政权/属地拼图补齐、强制覆盖校验及重打包，§25 为高缩放政权标签持续显示、正式历史全名、多内部/动态可见锚点、城市优先级让位与重打包，§26 为时间轴自然年/月/日窗口、按粒度速度、连续锚点自动聚焦、上一/下一事件导航、历史口径标签与最终重打包，**取代 §19/§20/§21/§22/§24/§25 的旧哈希**；**最新 exe、安装目录状态以 §26 为准**）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -971,3 +971,49 @@ key place coverage: 16 key places; min events=5
 ### 25.5 已知限制
 
 - 动态锚点是屏幕网格采样：若可见陆地窄到连标签盒/网格采样都容不下（例如仅几像素的海岸尖角），该标签仍可能让位；已保证正常城市级局部（London/Oxford/Cambridge、Ghent低地、Paris北法、Bristol zoom12）可见；锚点只在真实境内，盒可向境外伸展。候选元数据增加约111KB，data总22.59MiB仍在10–30MB内；候选最多74（USA阶段）只增加小量计算，静态候选常先成功、动态仅失败时运行且已debounce。18个正式全名覆盖主要英法西葡/低地/北欧/普–奥–俄–奥斯曼；USA/British colonies等保持原短名（不虚构额外正式名）。低zoom城市（含London）可因与大国名冲突而先让位，放大到≥5后硬城市恢复且需同时可读；这不改变关键地点点击/事件/搜索。land fallback内部标签/低对比说明沿用，不代表具体政权；全部seed示意。未push、未创建新Tag/Release、exe未签名、GitHub v0.1.0资产仍旧沿用。
+
+## 26. 时间轴自然单位、按粒度播放速度、事件导航与历史口径（2026-12-27）
+
+### 26.1 根因与范围
+
+- 原 `useTimeline` 用一个可含小数的 `dayPosition` 推进，但 `getTimelineWindow` 把年/月当作固定 **365/30 天滑动窗口**：年粒度从 `1630-03-15` 起显示 `1630-03-15 至 1631-03-14`，既不是1630自然年又跨年；闰年12月30日截断，1600年Dec31事件甚至要靠“跳到首条事件”特判。速度一直按 `DAYS_PER_YEAR × speed` 的**天/秒**推进，年/月/日切换不影响速度；单位写死年/秒。
+- 本次仅改时间/日期状态、播放循环、窗口/历史口径显示、时间轴/事件 chip 相关 UI 与测试；数据、地图几何、标注布局、统一相机内部算法、自动聚焦相机时序、暂停状态机/合并/搜索/筛选/地图层逻辑未重写。`docs/INTERACTION_SPEC.md` 原本缺失，本次补建为现行交互规范。
+
+### 26.2 时间模型与播放实现
+
+- `src/lib/time.ts`：`getTimelineWindow(dayIndex, granularity)` 由锚点 UTC 日期计算**完整自然单位**：年 `YYYY-01-01..YYYY-12-31`（真实366/365天）、月 `YYYY-MM-01..真实月末`（28/29/30/31）、日单日；`clampDayPosition` 支持连续日位置；新增 `snapIsoDateToNaturalUnit` / `snapDayIndexToNaturalUnit`（年→01-01、月→01日、日保留当天）、`formatAnchorDateZh`、`naturalUnitDayCount`。UTC 全程 `Date.UTC`/日序；范围严格1600-01-01..2025-12-31。`PRESET_YEARS` 按验收补入 **1630**（共14个）。
+- `advanceTimelinePosition(dayPosition, elapsedSeconds, speed, granularity)`：按当前自然单位真实天数换算并跨边界只消耗剩余部分——年1×从1630-01-01一秒到1631-01-01（闰年同样一自然年），月1×从1776-02-01到1776-03-01（29天），日1×到次日；0.25×/4×线性；单帧 `elapsedSeconds` 硬上限 `MAX_FRAME_DELTA_SECONDS=0.1`，负数/NaN不推进，位置到 `MAX_DAY_INDEX` clamp不回绕。
+- `src/hooks/useTimeline.ts` 重写：rAF 循环以 `playing` 启动，`speedRef/granularityRef` 读当前粒度/倍率（播放中切换不重置 loop/时间）；每帧 `elapsed=now-last` → `advanceTimelinePosition`；30ms提交UI；到达最大值强制精确停在2025-12-31并停止 `playing`；`play()` 在末端返回 false 不回1600；`jumpToDate` 精确事件日期，`jumpToDayIndex`（滑杆）按当前粒度吸附自然起点，`stepYears` 仍按年偏移并暂停。**关键修正**：`pause()/jumpToDate()/jumpToDayIndex()` 同步把 `playingRef=false`，已排队的旧 rAF tick 开头立即返回，避免自动聚焦定位到12月31日后残留一帧把锚点推到下一年。`setGranularity` 用当前锚点吸附（日保留）并保持播放/已处理去重；`currentDate/position/atEnd` 对外诊断。
+- UI `Timeline.tsx`：大徽章 `data-testid=current-year` 按粒度显示 `1630`（另有单位「年」）/`1630年3月`/`1630年3月15日`，`data-testid=current-anchor-date` 显示锚点ISO日期；窗口条自然起止；`timeline-window-hint` 精确为 `年粒度 · 自然年视窗` / `月粒度 · 自然月视窗` / `日粒度 · 单日视窗`；速度单位 `data-testid=speed-unit` 动态 `年/秒|月/秒|日/秒`，按钮title同步。末端显示 `已到 2025-12-31 · 时间轴结束（不循环）`（`data-testid=timeline-ended`），play title/aria同步说明，`data-at-end=true`，再次点击/空格仍userPaused不重置。滑杆键盘Home/End/拖动按当前粒度吸附；新增诊断 `data-anchor-position`（四位小数）供帧率无关速度测量。
+- 预设跳转 `handleJumpToYear` 不再强设 `granularity=year`、不再回退到当年首条事件：统一 `jumpToDate(YYYY-01-01)`，保持当前粒度，年/月/日窗口分别为自然年/一月/Jan1单日。空白日期建议按钮走同一规则。
+
+### 26.3 上一/下一事件导航
+
+- `App.tsx` 由全部事件 `date_start` 去重排序计算 `previousEventDate`（严格 `< currentDate` 最近）与 `nextEventDate`（严格 `> currentDate` 最近）；`handleNavigateEvent('previous'|'next')` 取消自动聚焦/计时器→`userPaused`→重置 handled/扫描游标→`jumpToDate(target)`→`startManualDateFocus(group)`。
+- `startManualDateFocus` 复用 `planEventGroupFocus/getPrimaryFocusEvent`：单点 flyTo；同日同地点/同城组按既有规则近景或 fitBounds；`focusPulse.events` 覆盖整组同时闪烁，选中主事件并写 `lastFocusedEventId`；`focusTarget.durationMs` 仍 `getEventFocusTiming(speed).flyMs`；保持 `autoFocusPhase=idle`、`playing=false`、`playbackMode=userPaused`，无自动恢复 timer。`focusPulse` 仍按现有动画时长清除后续，不改变 userPaused。
+- `Timeline.tsx` 在日期块加入 `上一事件`/`下一事件` 按钮（`data-testid=prev-event/next-event`，Chevron 图标、标题含 `Shift+←/→`、无上一/下一时原生 disabled 且 `title/aria-label` 为无上一/下一事件提示）。App 全局 keydown 在输入框/select/contenteditable 早退之后、普通 Arrow 年步进之前处理 `event.shiftKey && ArrowLeft/Right`；不抢控件。About快捷键表与 Timeline shortcut-hints 增加 Shift 导航提示；legend-countries CSS 由4列max-content改flex-wrap，长历史口径标题不裁切。
+
+### 26.4 历史口径
+
+- 新增 `src/lib/historicalAffiliation.ts`：`getHistoricalAffiliation(date,country,lat,lon)` 与 `getHistoricalGroupMeta(country,referenceDate)`，纯函数、内部组别保留。
+- 规则：US `<1776-07-04` →「英属北美 BNA」（tooltip British North America / English colonies）；`1776-07-04..1783-09-02` →「北美合众国（独立中）」；`≥1783-09-03` 美国 US。UK：爱尔兰地点 `<1801` 爱尔兰王国，1801–1922-12-05 联合王国；1922-12-06 起北部坐标（Belfast/Derry 等）北爱尔兰（联合王国）UK·NI，其他爱尔兰在1937-12-29前爱尔兰自由邦IFS、之后爱尔兰IE；不列颠/其他 UK 地点 `<1707` 按苏格兰坐标→苏格兰王国SCO，否则英格兰王国ENG；1707–1800 大不列颠王国GB；1801+ 联合王国UK。BOTH：`<1776-07-04` 英帝国跨大西洋ATL，1776–1800 大不列颠与美国GB–US，1801+ 联合王国与美国UK–US；OTHER不变。
+- `CountryChip`（`Badges.tsx`）改为必需 `date/lat/lon`，用统一历史标签 + 原分组样式/颜色；`data-testid=country-chip`、`data-affiliation-group/short`、`title` 带中文与英文全称。事件流卡片、DetailPanel 主事件和地点事件列表、SearchBox事件副标题全部使用它；事件流顶部三类计数与「国家」筛选 option 文案使用 `getHistoricalGroupMeta(country,currentDate)`：1630 为「英格兰 / 苏格兰王国」「英属北美」「英帝国跨大西洋」，1707大不列颠王国，1801联合王国，1922+联合王国（含北爱尔兰）；option value仍 UK/US/BOTH。Legend静态说明改「英国 / 英属（按年代）」「美国（1776 后）」「英美共有（跨大西洋）」。事件数据 `country`、筛选分组、地图配色均未改变。
+
+### 26.5 测试与验收
+
+- **单测**：`tests/unit/time.test.ts` 重写为16例（自然年/闰年366、真实月28/29/30/31、单日、最大范围仍完整自然单位、年/月/日吸附与越界 clamp、预设保持粒度、UTC、按自然单位的连续速度矩阵0.25/1/4×、跨月变长、100ms单帧上限、末端不循环）；新增 `historicalAffiliation.test.ts` 5例（Boston1630=BNA且绝不含“美国 US”、1776/1783分期、1630伦敦/爱丁堡、1707/1801、1922前/自由邦/1937后爱尔兰/北爱尔兰1972/1998、BOTH/OTHER、组标题时代口径）。全套 **16文件/119用例全过**。
+- **E2E 36（atlas27 + mapKeyboardPan2 + mapCameraController3 + resilience4）**。新增/重写：①`natural-unit playback: year/month/day speeds, snapping, year arrows and a terminal stop at 2025-12-31`：1630自然年窗口、徽章/状态/单位、对年/月/日各测0.25×/1×/4×（用 `data-anchor-position` 与 performance.now 计算实际单位/秒并断言倍率关系）、切粒度吸附、滑杆吸附、←→年步进、Home/End不同粒度吸附、2025-12-31结束提示且Space不重启；②`presets land on Jan 1 and preserve day granularity; switching to natural year exposes clickable events`覆盖14预设（含1630），日粒度落到各年Jan1单日、切年后自然年有可点击事件；③`auto-focus consumes continuous anchor dates inside a natural year without bulk-triggering its window`：1776自然年窗口一开始显示5条事件但handled=0；1×播放只先触发01-10 Common Sense(handled1)，自动恢复后到03-09 Adam Smith(handled2)，窗口/粒度保持1776自然年；锁暂停后下一事件Jul4 Declaration、上一事件回Mar9、Shift快捷键同样工作、保持userPaused无自动恢复、搜索框Shift+箭头不导航、1600起点prev禁用/2025-12-31终点next禁用与title；④`event cards, details, search and stream groups use era-appropriate historical affiliations`：1700 John Dryden=英格兰王国ENG、1630 Boston卡/详情/搜索副标题=英属北美BNA且流计数/筛选选项无“美国 US”；BOTH1765、Acts1707/1800、Good Friday1998各历史chip。既有同日pair/fitBounds、自动聚焦闪烁/自动继续/接管/手动暂停/关闭/快速切换、事件合并、搜索、筛选、图层、历史快照/高缩放正式标签、land fallback等测试全部通过。
+- **最终命令**：`npm run lint`0；`npm run typecheck`0；`npm test` **exit0 — Vitest 16/119 + Playwright 36/36 全过（6.3m）**（日志 `_tooling/historymap-v8-logs/test-final.log`；另 atlas全量27 pass单独记录）；`npm run verify:data`0（124/112/280390；4971点×59年、26区×426年、uncovered0/fallbackMisses0）；`governance`0；`npm run build`0；`npm run dist:win`0。
+- **v8截图**：`docs/screenshots/25-timeline-1630-day-boston.png`（实际Electron窗口1833×1129）：1630-09-07日粒度，单日窗口，大徽章1630年9月7日、日粒度·单日视窗、速度日/秒、上一/下一事件与Shift提示；Boston is founded卡片显示英属北美BNA，计数/图例长标签换行不裁切。
+
+### 26.6 最终产物与断网冒烟
+
+- `npm run build`0：Vite **8.23s**，JS `dist/assets/index-7YNbauMt.js` **1,076.73kB / gzip307.23**，CSS `index-B9dFKjjL.css` **134.93kB / gzip24.06**，HTML0.78；`npm run dist:win`0（重打包build8.51s）。
+- Setup **90,284,606 bytes（86.10 MiB）**，2026-12-27 01:05:22，SHA-256 `6c3b00ae3abee1c92d9b27e96a66686f297e72b5af89e200020fddbcfcbafc00`；portable **89,860,762 bytes（85.70 MiB）**，01:05:26，SHA-256 `09ad01e8988ddc376cef9cf00289d26e4466227a8abdf820485659214fb8a0a0`；已安装 exe **210,221,568 bytes**，01:05:18，SHA-256 `4ef48bd1ad25c69afe84f42ed5c45e078b9aa7df829b77e614232e3fc11a954d`（=win-unpacked 01:04:56）。`release/SHA256SUMS.txt`刷新；`/S`覆盖安装exit0；unpacked/installed `verify-packaged`0（373/137/16/242，errors0）；版本0.1.0/NotSigned。
+- **离线旧版冒烟均exit0**：安装/portable history：startup5,719/10,645ms，1700初始30labels、1654 31labels，overlaps0/0、console/page errors0、nonLocal0、guard0、packaged true、child exited；pause两版（初始userPaused冻结→恢复yale-founded/2→rapidTwo playing→anne-accession）passed；focus两版（London zoom7飞行锁定→flashing event-focus-dot-flash 2→dwell→自动恢复/取消/关闭）passed。
+- **新增离线 packaged time smoke**（`_tooling/packaged-time-v8-smoke.mjs`，安装/portable均exit0）：初始1700自然年；preset1630年→`当前窗口：1630-01-01 至 1630-12-31`/`1630年`/`年粒度 · 自然年视窗`/`年/秒`，Boston∈英属北美BNA、计数「英属北美 1」；月→Jan1-Jan31/`1630年1月`/月粒度/月/秒；日→Jan1单日/`1630年1月1日`/日粒度/日/秒；**下一事件**→Boston 1630-09-07单日窗口、标题Boston is founded、`lastFocused=boston-founded`、bostonFlashOnNext=true、保持userPaused；**上一事件**→1629-03-10 Charles I begins his Personal Rule同样暂停聚焦；切回年粒度吸附1629-01-01..12-31；1×年速度实测安装版 **1.00095年/秒**、portable **1.00828年/秒**（约630ms推进230–231天；速度测量时临时关闭聚焦）；滑杆max→2025-12-31单日、atEnd=true、显示结束文案、点击播放保持终止不循环。两版offline `consoleErrors[] pageErrors[] nonLocalResources[] networkGuardEntries0 packagedTrue resourceCount3 childExited=true`。
+
+### 26.7 已知限制
+
+- 月粒度速度按自然单位时间长度换算（1×=1自然月/秒），不是对任意日期做“日历月加法”；连续锚点仍是小数日位置，暂停/跳转/切换吸附后可能落在单位起点导致局部时间回退，属规格指定的当前年/月起点；handled事件不重复，人工导航重置handled计数（与搜索/预设一致）。预设保持当前粒度：日粒度点预设仅显示该年Jan1单日，该日无事件属预期，可切到月/年查看整个自然单位；1630已加入预设。上一/下一事件严格相对锚点前后（不含同一天）；同日组由点击某事件查看。
+- 历史口径为显示层UTC日期/坐标推断：苏格兰/爱尔兰/北爱尔兰用经纬度范围近似（数据中Belfast/Derry属于北爱尔兰，Dublin等属爱尔兰），不改变数据 country/筛选/地图着色；没有事件数据覆盖的爱尔兰自由邦条目通过函数规则支持（如Dublin1922-12-06..1937-12-28）。USA、British colonies、部分其他政权保留原有短名，未虚构额外正式名；内部group/option value仍UK/US/BOTH/OTHER。速度测试为墙钟测量，高CPU下有小幅抖动；正式单测验证精确自然单位速率；100ms单帧上限在极低帧率时会让实际推进慢于名义速度（防跳变优先）。未push、未新建Tag/Release、未签名exe/GitHub旧资产沿用。

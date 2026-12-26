@@ -113,7 +113,13 @@ export function DetailPanel({
                 <Tag size={12} strokeWidth={1.9} aria-hidden="true" />
                 {categoryLabel(selectedEvent.category)}
               </span>
-              <CountryChip country={selectedEvent.country} size="md" />
+              <CountryChip
+                country={selectedEvent.country}
+                date={selectedEvent.date_start}
+                lat={selectedEvent.lat}
+                lon={selectedEvent.lon}
+                size="md"
+              />
             </div>
 
             <h2 className="detail-title-en" data-testid="detail-title-en">
@@ -324,7 +330,12 @@ export function DetailPanel({
                             <span className="place-event-en">{placeEvent.title_en}</span>
                             <span className="place-event-zh">{placeEvent.title_zh}</span>
                             <span className="place-event-meta">
-                              <CountryChip country={placeEvent.country} />
+                              <CountryChip
+                                country={placeEvent.country}
+                                date={placeEvent.date_start}
+                                lat={placeEvent.lat}
+                                lon={placeEvent.lon}
+                              />
                               <span>{categoryLabel(placeEvent.category)}</span>
                               <span className="place-event-importance">重要度 {placeEvent.importance}</span>
                               {eventPlace?.key_place && <span>{eventPlace.name_zh}</span>}

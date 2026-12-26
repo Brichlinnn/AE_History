@@ -24,6 +24,7 @@ interface AboutDialogProps {
 const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
   { keys: ['Space'], label: '暂停 / 继续时间流动；事件聚焦暂停时转为锁定当前事件，不自动继续' },
   { keys: ['←', '→'], label: '向前或向后跳转一年（自动暂停）' },
+  { keys: ['Shift', '←', '→'], label: '上一事件 / 下一事件：跳到相邻事件日期、聚焦闪烁并保持暂停' },
   { keys: ['W', 'A', 'S', 'D'], label: '平移地图视角：北 / 西 / 南 / 东（按住连续移动，松开即停）' },
   { keys: ['+', '-'], label: '放大 / 缩小地图（与缩放按钮、滚轮、双击共用平滑相机缩放）' },
   { keys: ['Esc'], label: '关闭右侧详情面板；有对话框时先关闭对话框' },

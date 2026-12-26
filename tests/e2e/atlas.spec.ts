@@ -138,6 +138,32 @@ async function readVisibleCityLabelTexts(page: Page): Promise<string[]> {
   );
 }
 
+async function readTimelineState(page: Page) {
+  return page.evaluate(() => {
+    const text = (selector: string) =>
+      document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const dock = document.querySelector<HTMLElement>('.timeline-dock');
+    return {
+      window: text('[data-testid="current-window"]'),
+      anchorLabel: text('[data-testid="current-anchor"]'),
+      anchorDate: text('[data-testid="current-anchor-date"]'),
+      anchorPosition: Number(dock?.dataset.anchorPosition ?? '0'),
+      yearBadge: text('[data-testid="current-year"]'),
+      hint: text('[data-testid="timeline-window-hint"]'),
+      speedUnit: text('[data-testid="speed-unit"]'),
+      granularity: dock?.dataset.granularity ?? '',
+      atEnd: dock?.dataset.atEnd === 'true',
+      ended: text('[data-testid="timeline-ended"]'),
+      playbackMode: document
+        .querySelector('[data-testid="app-root"]')
+        ?.getAttribute('data-playback-mode') ?? '',
+      phase: document
+        .querySelector('[data-testid="app-root"]')
+        ?.getAttribute('data-auto-focus-phase') ?? '',
+    };
+  });
+}
+
 test('boots offline with the 1700 window, bundled historical territories, era key places and no network dependency', async () => {
   const context = await launchAtlas();
   const { page } = context;
@@ -251,110 +277,188 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
   }
 });
 
-test('plays, pauses and freezes the window; changes speed/granularity; steps years and seeks to range ends', async () => {
+test('natural-unit playback: year/month/day speeds, snapping, year arrows and a terminal stop at 2025-12-31', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
-    // This test exercises uninterrupted play/seek controls; event-focus has its own tests.
     await page.locator('[data-testid="event-focus-toggle"]').click();
     await expect(page.locator('[data-testid="event-focus-toggle"]')).toHaveAttribute('aria-pressed', 'false');
     const root = page.locator('[data-testid="app-root"]');
+    const play = page.locator('[data-testid="play-toggle"]');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    const initialWindow = await currentWindowText(page);
+
+    let state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：1700-01-01 至 1700-12-31');
+    expect(state.anchorLabel).toBe('1700年');
+    expect(state.yearBadge).toBe('1700');
+    expect(state.anchorDate).toBe('1700-01-01');
+    expect(state.hint).toBe('年粒度 · 自然年视窗');
+    expect(state.speedUnit).toBe('年/秒');
+    expect(state.granularity).toBe('year');
+
     await page.keyboard.press('Space');
-    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(play).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="playback-state"]')).toContainText('播放中');
-    await expect.poll(() => currentWindowText(page), { timeout: 4_000 }).not.toBe(initialWindow);
+    await expect.poll(() => currentWindowText(page), { timeout: 4_000 }).toBe('当前窗口：1701-01-01 至 1701-12-31');
     await page.keyboard.press('Space');
-    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
     const frozenWindow = await currentWindowText(page);
-    await page.waitForTimeout(550);
+    const frozenPosition = (await readTimelineState(page)).anchorPosition;
+    await page.waitForTimeout(450);
     expect(await currentWindowText(page)).toBe(frozenWindow);
+    expect((await readTimelineState(page)).anchorPosition).toBe(frozenPosition);
 
-    // 4x must advance noticeably farther than 0.25x over the same wall-clock interval.
-    await page.locator('[data-testid="preset-1600"]').click();
-    await page.locator('[data-testid="speed-0.25"]').click();
-    await expect(page.locator('[data-testid="speed-0.25"]')).toHaveAttribute('aria-pressed', 'true');
-    const slowStart = Number(await page.locator('[data-testid="timeline-slider"]').inputValue());
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(650);
-    await page.keyboard.press('Space');
-    const slowDelta = Number(await page.locator('[data-testid="timeline-slider"]').inputValue()) - slowStart;
+    await page.locator('[data-testid="preset-1630"]').click();
+    state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：1630-01-01 至 1630-12-31');
+    expect(state.anchorLabel).toBe('1630年');
+    expect(state.yearBadge).toBe('1630');
+    expect(state.anchorDate).toBe('1630-01-01');
+    expect(state.hint).toBe('年粒度 · 自然年视窗');
+    expect(state.speedUnit).toBe('年/秒');
+    expect(await page.locator('[data-testid="preset-1630"]').getAttribute('aria-pressed')).toBe('true');
 
-    await page.locator('[data-testid="preset-1600"]').click();
-    await page.locator('[data-testid="speed-4"]').click();
-    await expect(page.locator('[data-testid="speed-4"]')).toHaveAttribute('aria-pressed', 'true');
-    const fastStart = Number(await page.locator('[data-testid="timeline-slider"]').inputValue());
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(650);
-    await page.keyboard.press('Space');
-    const fastDelta = Number(await page.locator('[data-testid="timeline-slider"]').inputValue()) - fastStart;
-    expect(slowDelta).toBeGreaterThan(10);
-    expect(fastDelta).toBeGreaterThan(slowDelta * 4);
-    // Focus is off: traversing event dates 1600-12-31 etc. must not pause, focus or flash.
-    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
-    await expect(root).toHaveAttribute('data-handled-event-count', '0');
-    await expect(root).toHaveAttribute('data-last-focused-event', '');
-    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
-    await expect(page.locator('.is-focus-flash')).toHaveCount(0);
-    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+    // Measure continuous anchor movement for each natural unit and speed.
+    // 1600 is a leap year (366 days); January has 31 days; one day is 1 day.
+    const unitDays: Record<string, number> = { year: 366, month: 31, day: 1 };
+    const measured = new Map<string, number>();
+    for (const granularity of ['year', 'month', 'day'] as const) {
+      await page.locator(`[data-testid="granularity-${granularity}"]`).click();
+      await expect(page.locator(`[data-testid="granularity-${granularity}"]`)).toHaveAttribute('aria-pressed', 'true');
+      const units: Record<string, string> = { year: '年/秒', month: '月/秒', day: '日/秒' };
+      const hints: Record<string, string> = { year: '年粒度 · 自然年视窗', month: '月粒度 · 自然月视窗', day: '日粒度 · 单日视窗' };
+      expect((await readTimelineState(page)).speedUnit).toBe(units[granularity]);
+      expect((await readTimelineState(page)).hint).toBe(hints[granularity]);
+      for (const speed of [0.25, 1, 4] as const) {
+        await page.locator('[data-testid="preset-1600"]').click();
+        await page.locator(`[data-testid="speed-${speed}"]`).click();
+        state = await readTimelineState(page);
+        expect(state.anchorDate).toBe('1600-01-01');
+        await page.keyboard.press('Space');
+        await expect(play).toHaveAttribute('aria-pressed', 'true');
+        const begin = await page.evaluate(() => ({
+          position: Number((document.querySelector('.timeline-dock') as HTMLElement).dataset.anchorPosition),
+          t: performance.now(),
+        }));
+        await page.waitForTimeout(480);
+        const end = await page.evaluate(() => ({
+          position: Number((document.querySelector('.timeline-dock') as HTMLElement).dataset.anchorPosition),
+          t: performance.now(),
+        }));
+        await page.keyboard.press('Space');
+        await expect(play).toHaveAttribute('aria-pressed', 'false');
+        const elapsedSeconds = (end.t - begin.t) / 1000;
+        const unitsPerSecond = (end.position - begin.position) / unitDays[granularity] / elapsedSeconds;
+        measured.set(`${granularity}:${speed}`, unitsPerSecond);
+        expect(unitsPerSecond, `${granularity} ${speed}x measured ${unitsPerSecond}`).toBeGreaterThan(speed * 0.55);
+        expect(unitsPerSecond, `${granularity} ${speed}x measured ${unitsPerSecond}`).toBeLessThan(speed * 1.5 + 0.08);
+      }
+      expect(measured.get(`${granularity}:4`)!).toBeGreaterThan(measured.get(`${granularity}:1`)! * 2.5);
+      expect(measured.get(`${granularity}:0.25`)!).toBeLessThan(measured.get(`${granularity}:1`)! * 0.55);
+    }
 
     await page.locator('[data-testid="speed-1"]').click();
-    await expect(page.locator('[data-testid="speed-1"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-testid="granularity-year"]').click();
     await page.locator('[data-testid="preset-1776"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1776-01-01 至 1776-12-30',
-    );
+    state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-12-31');
+    expect(state.anchorLabel).toBe('1776年');
+    expect(state.hint).toBe('年粒度 · 自然年视窗');
+    expect(state.speedUnit).toBe('年/秒');
+    await page.locator('[data-testid="granularity-month"]').click();
+    state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-01-31');
+    expect(state.anchorLabel).toBe('1776年1月');
+    expect(state.yearBadge).toBe('1776年1月');
+    expect(state.anchorDate).toBe('1776-01-01');
+    expect(state.hint).toBe('月粒度 · 自然月视窗');
+    expect(state.speedUnit).toBe('月/秒');
+    await page.locator('[data-testid="granularity-day"]').click();
+    state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-01-01');
+    expect(state.anchorLabel).toBe('1776年1月1日');
+    expect(state.yearBadge).toBe('1776年1月1日');
+    expect(state.hint).toBe('日粒度 · 单日视窗');
+    expect(state.speedUnit).toBe('日/秒');
     await expect(page.locator('[data-testid="preset-1776"]')).toHaveAttribute('aria-pressed', 'true');
 
-    await page.locator('[data-testid="granularity-month"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1776-01-01 至 1776-01-30',
-    );
+    // Granularity snap: day keeps its date, month snaps to the first, year to Jan 1.
     await page.locator('[data-testid="granularity-day"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1776-01-01 至 1776-01-01',
-    );
-    await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
+    await seekTimelineToDate(page, '1776-07-04');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-07-04');
+    expect((await readTimelineState(page)).window).toBe('当前窗口：1776-07-04 至 1776-07-04');
+    await page.locator('[data-testid="granularity-month"]').click();
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('1776-07-01');
+    expect(state.window).toBe('当前窗口：1776-07-01 至 1776-07-31');
+    expect(state.anchorLabel).toBe('1776年7月');
     await page.locator('[data-testid="granularity-year"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1776-01-01 至 1776-12-30',
-    );
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('1776-01-01');
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-12-31');
+    expect(state.anchorLabel).toBe('1776年');
+
+    // Slider seeks snap to the start of the current natural unit.
+    await page.locator('[data-testid="granularity-month"]').click();
+    await seekTimelineToDate(page, '1776-07-20');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-07-01');
+    expect((await readTimelineState(page)).window).toBe('当前窗口：1776-07-01 至 1776-07-31');
+    await page.locator('[data-testid="granularity-year"]').click();
+    await seekTimelineToDate(page, '1776-09-15');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-01-01');
+    expect((await readTimelineState(page)).window).toBe('当前窗口：1776-01-01 至 1776-12-31');
 
     await page.locator('body').click({ position: { x: 600, y: 80 } });
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1777-01-01 至 1777-12-31',
-    );
+    await expect.poll(() => currentWindowText(page)).toBe('当前窗口：1777-01-01 至 1777-12-31');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1776-01-01 至 1776-12-30',
-    );
+    await expect.poll(() => currentWindowText(page)).toBe('当前窗口：1776-01-01 至 1776-12-31');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1775-01-01 至 1775-12-31',
-    );
-    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => currentWindowText(page)).toBe('当前窗口：1775-01-01 至 1775-12-31');
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
 
-    // Native range keyboard controls exercise both ends of 1600-01-01..2025-12-31.
+    // Native range End reaches the day-level terminal date; play never wraps.
+    await page.locator('[data-testid="granularity-day"]').click();
     await page.locator('[data-testid="timeline-slider"]').focus();
     await page.keyboard.press('End');
-    await expect(page.locator('[data-testid="current-year"]')).toHaveText('2025');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：2025-12-31 至 2025-12-31',
-    );
-    await page.keyboard.press('Home');
-    await expect(page.locator('[data-testid="current-year"]')).toHaveText('1600');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1600-01-01 至 1600-12-30',
-    );
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('2025-12-31');
+    state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：2025-12-31 至 2025-12-31');
+    expect(state.yearBadge).toBe('2025年12月31日');
+    expect(state.hint).toBe('日粒度 · 单日视窗');
+    expect(state.atEnd).toBe(true);
+    expect(state.ended).toBe('已到 2025-12-31 · 时间轴结束（不循环）');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(350);
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('2025-12-31');
+    expect(state.playbackMode).toBe('userPaused');
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    expect(state.ended).toContain('时间轴结束');
 
+    await page.locator('[data-testid="timeline-slider"]').focus();
+    await page.keyboard.press('Home');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1600-01-01');
+    state = await readTimelineState(page);
+    expect(state.yearBadge).toBe('1600年1月1日');
+    expect(state.window).toBe('当前窗口：1600-01-01 至 1600-01-01');
+    expect(state.atEnd).toBe(false);
+    expect(state.ended).toBe('');
+    await page.locator('[data-testid="granularity-year"]').click();
+    await page.locator('[data-testid="timeline-slider"]').focus();
+    await page.keyboard.press('End');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('2025-01-01');
+    state = await readTimelineState(page);
+    expect(state.yearBadge).toBe('2025');
+    expect(state.window).toBe('当前窗口：2025-01-01 至 2025-12-31');
+    expect(state.atEnd).toBe(false);
     await page.locator('[data-testid="preset-2025"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：2025-01-01 至 2025-12-31',
-    );
+    expect((await readTimelineState(page)).window).toBe('当前窗口：2025-01-01 至 2025-12-31');
     await expect(page.locator('[data-testid="stream-item"]').first()).toBeVisible();
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
+    await expect(root).toHaveAttribute('data-last-focused-event', '');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -433,10 +537,10 @@ test('searches events and places, switches place scope, and opens details from m
     await page.locator('[data-testid="search-result-event-boston-tea-party"]').click();
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Boston Tea Party');
     await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1773-12-16 至 1774-12-15',
+      '当前窗口：1773-01-01 至 1773-12-31',
     );
     await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('[data-testid="current-window"]').first()).not.toContainText('1774-12-16');
+    await expect(page.locator('[data-testid="current-window"]').first()).not.toContainText('1774-');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
@@ -451,8 +555,9 @@ test('searches events and places, switches place scope, and opens details from m
     const allDates = await allItems.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-date') ?? ''));
     expect(allDates).toEqual([...allDates].sort());
     await page.locator('[data-testid="place-scope-current"]').click();
-    await expect(allItems).toHaveCount(0);
-    await expect(page.locator('[data-testid="place-empty"]')).toBeVisible();
+    // The quarter-day anchor falls inside the natural year 1773, which now
+    // includes London's May 10 event instead of a sliding Dec→Dec window.
+    await expect(allItems).toHaveCount(1);
     await page.locator('[data-testid="place-scope-all"]').click();
     await expect(allItems).toHaveCount(94);
     await allItems.first().click();
@@ -468,7 +573,7 @@ test('searches events and places, switches place scope, and opens details from m
     await expect(allItems).toHaveCount(15);
     await page.locator('[data-testid="place-scope-current"]').click();
     const bostonDates = await allItems.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-date') ?? ''));
-    expect(bostonDates).toEqual(['1773-12-16', '1774-06-01']);
+    expect(bostonDates).toEqual(['1773-12-16']);
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
@@ -642,25 +747,30 @@ test('keeps the default London key marker clickable, repairs sparse presets, and
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
-    // B-03: a year suggestion from the day-granularity empty state escapes the 1-day window.
+    // Natural units: a year suggestion preserves the selected day granularity,
+    // so it anchors at 1776-01-01 single day; switching granularity to year
+    // then exposes the whole natural year without resetting the anchor.
     await page.locator('[data-testid="granularity-day"]').click();
     await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
       '当前窗口：1700-01-01 至 1700-01-01',
     );
     await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
     await page.locator('[data-testid="stream-empty"] .empty-year-button', { hasText: '1776' }).click();
-    await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testid="granularity-day"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1776-01-01 至 1776-12-30',
+      '当前窗口：1776-01-01 至 1776-01-01',
+    );
+    await page.locator('[data-testid="granularity-year"]').click();
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      '当前窗口：1776-01-01 至 1776-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
 
-    // B-03: the 1600 preset lands on its first dated event instead of an empty leap-year window.
-    await page.locator('[data-testid="granularity-day"]').click();
+    // The 1600 preset lands on Jan 1; its natural leap-year window includes Dec 31.
     await page.locator('[data-testid="preset-1600"]').click();
     await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
-      '当前窗口：1600-12-31 至 1601-12-30',
+      '当前窗口：1600-01-01 至 1600-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-item"]')).toContainText(
@@ -794,14 +904,21 @@ test('switches regional map views, resolves canonical topics, and opens the Magn
   }
 });
 
-test('offers at least one clickable event for every preset year, even from day granularity', async () => {
+test('presets land on Jan 1 and preserve day granularity; switching to natural year exposes clickable events', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
-    for (const year of [1600, 1707, 1776, 1801, 1815, 1861, 1865, 1914, 1939, 1945, 1963, 2001, 2025]) {
+    for (const year of [1600, 1630, 1707, 1776, 1801, 1815, 1861, 1865, 1914, 1939, 1945, 1963, 2001, 2025]) {
       await page.locator('[data-testid="granularity-day"]').click();
       await page.locator(`[data-testid="preset-${year}"]`).click();
-      await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('[data-testid="granularity-day"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+        `当前窗口：${year}-01-01 至 ${year}-01-01`,
+      );
+      await page.locator('[data-testid="granularity-year"]').click();
+      await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+        `当前窗口：${year}-01-01 至 ${year}-12-31`,
+      );
       const items = page.locator('[data-testid="stream-item"]');
       await expect.poll(() => items.count(), { timeout: 2_000 }).toBeGreaterThan(0);
       await items.first().click();
@@ -968,6 +1085,7 @@ test('manual button/Space during emphasis locks the event; only userPaused resum
     await expect(page.locator('[data-testid="playback-state-hint"]')).toHaveText('再按空格 / 播放继续');
     await expect(playToggle.locator('.play-icon')).toHaveCount(1);
     const lockedWindow = await currentWindowText(page);
+    const lockedPosition = (await readTimelineState(page)).anchorPosition;
 
     // Wait beyond the 0.25x auto-resume deadline: a stale timer must not resume or advance.
     await page.waitForTimeout(3_300);
@@ -985,7 +1103,13 @@ test('manual button/Space during emphasis locks the event; only userPaused resum
     await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(playbackState).toHaveText('播放中');
     await expect(page.locator('[data-testid="playback-state-hint"]')).toHaveCount(0);
-    await expect.poll(() => currentWindowText(page), { timeout: 2_000 }).not.toBe(lockedWindow);
+    // At 0.25 natural years/sec the anchor advances inside the same natural
+    // year; only the anchor position changes, the window stays 1700 until
+    // the clock actually crosses into 1701.
+    await expect
+      .poll(async () => (await readTimelineState(page)).anchorPosition, { timeout: 2_000 })
+      .toBeGreaterThan(lockedPosition + 0.01);
+    expect(await currentWindowText(page)).toBe(lockedWindow);
     await playToggle.click();
     await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
@@ -1016,6 +1140,7 @@ test('a same-day pair on one key place merges into one primary marker that flash
     const stage = page.locator('[data-testid="map-stage"]');
     const playToggle = page.locator('[data-testid="play-toggle"]');
     const eventIds = ['gettysburg-address', 'gettysburg-cemetery-dedicated'];
+    await page.locator('[data-testid="granularity-day"]').click();
     await seekTimelineToDate(page, '1863-11-18');
     await expect(page.locator('[data-testid="current-window"]').first()).toContainText('当前窗口：1863-11-18');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
@@ -1122,6 +1247,7 @@ test('same-day events at different key places use fitBounds and flash only their
     const stage = page.locator('[data-testid="map-stage"]');
     const playToggle = page.locator('[data-testid="play-toggle"]');
     const eventIds = ['adam-smith-wealth-of-nations', 'common-sense'];
+    await page.locator('[data-testid="granularity-day"]').click();
     await seekTimelineToDate(page, '1776-01-09');
     await expect(page.locator('[data-testid="current-window"]').first()).toContainText('当前窗口：1776-01-09');
     await page.keyboard.press('Space');
@@ -2215,6 +2341,188 @@ test('formal polity labels persist at regional/city zoom across 1707, 1762, 1801
     const newYork1922 = await readHistoryMapState(page);
     expect(newYork1922.visibleLabelIds).toContain('united-states-1865');
     expect(newYork1922.labelMarkerOverlaps).toEqual([]);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('auto-focus consumes continuous anchor dates inside a natural year without bulk-triggering its window', async () => {
+  test.setTimeout(60_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const root = page.locator('[data-testid="app-root"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    await page.locator('[data-testid="preset-1776"]').click();
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText('当前窗口：1776-01-01 至 1776-12-31');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
+    await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(root).toHaveAttribute('data-auto-focus-group-ids', 'common-sense');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Common Sense is published');
+    let state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('1776-01-10');
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-12-31');
+    expect(state.granularity).toBe('year');
+    expect(state.speedUnit).toBe('年/秒');
+    expect(state.playbackMode).toBe('autoFocusPaused');
+
+    // Auto-resume continues from Jan 10; the next chronological hit (Mar 9)
+    // starts so soon that the brief idle gap is intentionally not polled.
+    await page.waitForFunction(
+      () => {
+        const element = document.querySelector('[data-testid="app-root"]');
+        return (
+          element?.getAttribute('data-last-focused-event') === 'adam-smith-wealth-of-nations' &&
+          element?.getAttribute('data-auto-focus-phase') !== 'idle'
+        );
+      },
+      null,
+      { timeout: 5_000, polling: 'raf' },
+    );
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('The Wealth of Nations published');
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('1776-03-09');
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-12-31');
+    expect(state.granularity).toBe('year');
+    expect(state.speedUnit).toBe('年/秒');
+
+    // Lock the second emphasis; natural window and granularity survive.
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    await page.waitForTimeout(900);
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    expect((await readTimelineState(page)).anchorDate).toBe('1776-03-09');
+    expect((await readTimelineState(page)).window).toBe('当前窗口：1776-01-01 至 1776-12-31');
+
+    // Next event: chronological after the anchor, focuses/flashes and stays paused.
+    await page.locator('[data-testid="next-event"]').click();
+    await expect(root).toHaveAttribute('data-last-focused-event', 'declaration-independence');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('United States Declaration of Independence adopted');
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('1776-07-04');
+    expect(state.window).toBe('当前窗口：1776-01-01 至 1776-12-31');
+    expect(state.playbackMode).toBe('userPaused');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveClass(/is-focus-flash/, { timeout: 1_000 });
+    await page.waitForTimeout(1_000);
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    expect((await readTimelineState(page)).anchorDate).toBe('1776-07-04');
+
+    // Previous event from July 4 returns to March 9 (not the already-handled Jan10).
+    await page.locator('[data-testid="prev-event"]').click();
+    await expect(root).toHaveAttribute('data-last-focused-event', 'adam-smith-wealth-of-nations');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('The Wealth of Nations published');
+    expect((await readTimelineState(page)).anchorDate).toBe('1776-03-09');
+    expect((await readTimelineState(page)).playbackMode).toBe('userPaused');
+
+    // Shift+ArrowRight/Left use the same navigation without conflicting with Arrow year stepping.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'declaration-independence');
+    expect((await readTimelineState(page)).anchorDate).toBe('1776-07-04');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'adam-smith-wealth-of-nations');
+    expect((await readTimelineState(page)).anchorDate).toBe('1776-03-09');
+    expect((await readTimelineState(page)).playbackMode).toBe('userPaused');
+    expect((await readTimelineState(page)).granularity).toBe('year');
+
+    // Editable inputs own Shift+Arrow: the timeline anchor must not move.
+    const search = page.locator('[data-testid="search-input"]');
+    await search.focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.waitForTimeout(220);
+    expect((await readTimelineState(page)).anchorDate).toBe('1776-03-09');
+    expect((await readTimelineState(page)).playbackMode).toBe('userPaused');
+    await search.fill('');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+    // Boundary hints: disabled button + explanatory title at both range ends.
+    await page.locator('[data-testid="preset-1600"]').click();
+    await expect(page.locator('[data-testid="prev-event"]')).toBeDisabled();
+    expect(await page.locator('[data-testid="prev-event"]').getAttribute('title')).toBe('没有上一事件（Shift+←）');
+    await expect(page.locator('[data-testid="next-event"]')).toBeEnabled();
+    await page.locator('[data-testid="granularity-day"]').click();
+    await seekTimelineToDate(page, '2025-12-31');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('2025-12-31');
+    await expect(page.locator('[data-testid="next-event"]')).toBeDisabled();
+    expect(await page.locator('[data-testid="next-event"]').getAttribute('title')).toBe('没有下一事件（Shift+→）');
+    await expect(page.locator('[data-testid="prev-event"]')).toBeEnabled();
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('event cards, details, search and stream groups use era-appropriate historical affiliations', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const chipOf = async (selector: string) =>
+      (await page.locator(`${selector} [data-testid="country-chip"]`).first().textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+    await expect(page.locator('[data-testid="stream-item"]').first()).toContainText('Death of John Dryden');
+    expect(await chipOf('[data-testid="stream-item"]')).toContain('英格兰王国');
+    expect(await chipOf('[data-testid="stream-item"]')).not.toContain('英国');
+    let streamTotals = (await page.locator('[data-testid="stream-counts"]').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(streamTotals).toContain('英格兰 / 苏格兰王国');
+    expect(streamTotals).toContain('英属北美');
+    expect(streamTotals).not.toContain('美国');
+
+    await page.locator('[data-testid="preset-1630"]').click();
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
+    const bostonCard = page.locator('[data-testid="stream-item"][data-event-id="boston-founded"]');
+    await expect(bostonCard).toContainText('Boston is founded');
+    const bostonCardChip = await chipOf('[data-testid="stream-item"][data-event-id="boston-founded"]');
+    expect(bostonCardChip).toBe('英属北美BNA');
+    expect(bostonCardChip).not.toContain('美国');
+    expect(bostonCardChip).not.toContain('US');
+    streamTotals = (await page.locator('[data-testid="stream-counts"]').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(streamTotals).toContain('英属北美 1');
+    expect(streamTotals).not.toContain('美国');
+    const usOption = await page.locator('[data-testid="stream-filter-country"] option[value="US"]').textContent();
+    const ukOption = await page.locator('[data-testid="stream-filter-country"] option[value="UK"]').textContent();
+    expect(usOption).toContain('英属北美');
+    expect(usOption).not.toContain('美国 US');
+    expect(ukOption).toContain('英格兰 / 苏格兰王国');
+    await bostonCard.click();
+    await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
+    expect(await chipOf('[data-testid="event-detail"]')).toBe('英属北美BNA');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+
+    const search = page.locator('[data-testid="search-input"]');
+    await search.fill('Boston is founded');
+    await expect(page.locator('[data-testid="search-result-event-boston-founded"] .search-option-sub')).toContainText('英属北美');
+    await expect(page.locator('[data-testid="search-result-event-boston-founded"] .search-option-sub')).toContainText('British North America');
+    await expect(page.locator('[data-testid="search-result-event-boston-founded"] .search-option-sub')).not.toContainText('美国 US');
+
+    const eraCases = [
+      { query: 'Stamp Act 1765', id: 'stamp-act-1765', title: 'Stamp Act 1765 receives royal assent', affiliation: '英帝国跨大西洋', code: 'ATL' },
+      { query: 'Acts of Union 1707', id: 'acts-of-union-1707', title: 'Acts of Union 1707', affiliation: '大不列颠王国', code: 'GB' },
+      { query: 'Acts of Union 1800', id: 'union-with-ireland', title: 'Acts of Union 1800 take effect', affiliation: '联合王国', code: 'UK' },
+      { query: 'Good Friday Agreement', id: 'good-friday-agreement', title: 'Good Friday Agreement', affiliation: '北爱尔兰（联合王国）', code: 'UK·NI' },
+    ];
+    for (const era of eraCases) {
+      await search.fill(era.query);
+      await page.locator(`[data-testid="search-result-event-${era.id}"]`).click();
+      await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText(era.title);
+      const chip = await chipOf('[data-testid="event-detail"]');
+      expect(chip, era.id).toContain(era.affiliation);
+      expect(chip, era.id).toContain(era.code);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    }
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { CATEGORY_LABELS, categoryLabel, importanceLabel } from '../lib/format';
 import { filterStreamEvents, type StreamFilters } from '../lib/filtering';
+import { getHistoricalGroupMeta } from '../lib/historicalAffiliation';
 import type { EventCategory, HistoryEvent, Place } from '../types/historyAtlas';
 import type { MapLayerKey, MapLayerState } from '../lib/mapLayerPreferences';
 import { CountryChip, ImportanceMeter } from './Badges';
@@ -19,6 +20,7 @@ const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS) as Array<[EventCategory
 
 interface EventStreamProps {
   events: HistoryEvent[];
+  currentDate: string;
   windowStart: string;
   windowEnd: string;
   placeById: Map<string, Place>;
@@ -32,6 +34,7 @@ interface EventStreamProps {
 
 export function EventStream({
   events,
+  currentDate,
   windowStart,
   windowEnd,
   placeById,
@@ -54,6 +57,9 @@ export function EventStream({
   const ukCount = filteredEvents.filter((event) => event.country === 'UK').length;
   const usCount = filteredEvents.filter((event) => event.country === 'US').length;
   const bothCount = filteredEvents.filter((event) => event.country === 'BOTH').length;
+  const ukMeta = getHistoricalGroupMeta('UK', currentDate);
+  const usMeta = getHistoricalGroupMeta('US', currentDate);
+  const bothMeta = getHistoricalGroupMeta('BOTH', currentDate);
 
   return (
     <aside className="stream-panel" aria-label="当前国家事件流">
@@ -64,7 +70,7 @@ export function EventStream({
         </div>
         <div className="stream-heading-row">
           <h2>当前国家事件流</h2>
-          <span className="stream-total" title="当前窗口与筛选条件下的英美事件数">
+          <span className="stream-total" title="当前窗口与筛选条件下的相关事件数">
             {filteredEvents.length}
           </span>
         </div>
@@ -77,15 +83,15 @@ export function EventStream({
         <div className="stream-counts" data-testid="stream-counts">
           <span className="stream-count">
             <span className="count-dot uk" aria-hidden="true" />
-            英国 <strong>{ukCount}</strong>
+            {ukMeta.label} <strong>{ukCount}</strong>
           </span>
           <span className="stream-count">
             <span className="count-dot us" aria-hidden="true" />
-            美国 <strong>{usCount}</strong>
+            {usMeta.label} <strong>{usCount}</strong>
           </span>
           <span className="stream-count">
             <span className="count-dot both" aria-hidden="true" />
-            英美共有 <strong>{bothCount}</strong>
+            {bothMeta.label} <strong>{bothCount}</strong>
           </span>
         </div>
         <div className="stream-filters" data-testid="stream-filters" role="group" aria-label="筛选当前国家事件流">
@@ -103,9 +109,9 @@ export function EventStream({
               }
             >
               <option value="ALL">全部</option>
-              <option value="UK">英国 UK</option>
-              <option value="US">美国 US</option>
-              <option value="BOTH">英美共有</option>
+              <option value="UK">{ukMeta.label}（{ukMeta.shortEn}）</option>
+              <option value="US">{usMeta.label}（{usMeta.shortEn}）</option>
+              <option value="BOTH">{bothMeta.label}（{bothMeta.shortEn}）</option>
             </select>
           </label>
           <label className="stream-filter">
@@ -176,7 +182,7 @@ export function EventStream({
             <div className="empty-compass" aria-hidden="true">
               <Compass size={34} strokeWidth={1.25} />
             </div>
-            <h3>此时间窗口内暂无英美事件</h3>
+            <h3>此时间窗口内暂无相关历史事件</h3>
             <p>历史并非每年都有记录。把时间拨到事件密集的年代，或拖动下方时间轴继续探索。</p>
             <div className="empty-suggestions">
               <span>试试跳转到</span>
@@ -229,7 +235,12 @@ export function EventStream({
                       onClick={() => onSelectEvent(event)}
                     >
                       <div className="stream-card-top">
-                        <CountryChip country={event.country} />
+                        <CountryChip
+                          country={event.country}
+                          date={event.date_start}
+                          lat={event.lat}
+                          lon={event.lon}
+                        />
                         <span className="stream-importance">
                           <ImportanceMeter value={event.importance} />
                           <span className="stream-importance-num">{event.importance}</span>

@@ -40,7 +40,7 @@ import {
   type MapLayerState,
 } from './lib/mapLayerPreferences';
 import { errorMessage, safeLog } from './lib/telemetry';
-import { MAX_DAY_INDEX, dateToDayIndex, getTimelineWindow, presetDateForYear } from './lib/time';
+import { dateToDayIndex, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
 
 type LoadState =
@@ -93,6 +93,9 @@ export default function App(): JSX.Element {
     startDate,
     endDate,
     dayIndex,
+    position,
+    currentDate,
+    atEnd,
     playing,
     speed,
     granularity,
@@ -191,6 +194,20 @@ export default function App(): JSX.Element {
     }
     return { seedCount, verifiedCount, earliest, latest, totalEvents: events.length };
   }, [events]);
+  const eventDates = useMemo(
+    () => Array.from(new Set(events.map((event) => event.date_start))).sort(),
+    [events],
+  );
+  const previousEventDate = useMemo(() => {
+    for (let index = eventDates.length - 1; index >= 0; index -= 1) {
+      if (eventDates[index] < currentDate) return eventDates[index];
+    }
+    return null;
+  }, [currentDate, eventDates]);
+  const nextEventDate = useMemo(
+    () => eventDates.find((date) => date > currentDate) ?? null,
+    [currentDate, eventDates],
+  );
 
   const selectedEvent = selection?.kind === 'event' ? eventById.get(selection.eventId) ?? null : null;
   const selectedPlace = selection?.kind === 'place' ? placeById.get(selection.placeId) ?? null : null;
@@ -333,7 +350,7 @@ export default function App(): JSX.Element {
             playbackModeRef.current = resumedMode;
             setAutoFocusPhase('idle');
             // All event ids were recorded above, before any timer was armed.
-            play();
+            if (!play()) playbackModeRef.current = 'userPaused';
           });
         });
       });
@@ -356,6 +373,46 @@ export default function App(): JSX.Element {
       });
     },
     [moveMapTo, pause, speed],
+  );
+
+  const startManualDateFocus = useCallback(
+    (group: HistoryEvent[]) => {
+      pause();
+      playbackModeRef.current = 'userPaused';
+      const primary = getPrimaryFocusEvent(group);
+      const plan = planEventGroupFocus(group);
+      if (!primary || !plan) return;
+      const orderedGroup = [primary, ...group.filter((event) => event.id !== primary.id)];
+      const timing = getEventFocusTiming(speed);
+      focusNonceRef.current += 1;
+      const nonce = focusNonceRef.current;
+      setAutoFocusPhase('idle');
+      setAutoFocusGroupIds([]);
+      setLastFocusedEventId(primary.id);
+      setSelection({ kind: 'event', eventId: primary.id });
+      setFocusTarget({
+        kind: plan.kind,
+        lat: plan.lat,
+        lon: plan.lon,
+        ...(plan.zoom === undefined ? {} : { zoom: plan.zoom }),
+        ...(plan.bounds === undefined ? {} : { bounds: plan.bounds }),
+        ...(plan.padding === undefined ? {} : { padding: plan.padding }),
+        ...(plan.maxZoom === undefined ? {} : { maxZoom: plan.maxZoom }),
+        nonce,
+        durationMs: timing.flyMs,
+      });
+      if (eventFocusEnabled) {
+        setFocusPulse({
+          events: orderedGroup.map((event) => ({ eventId: event.id, placeId: event.place_id })),
+          nonce,
+          flashCycleMs: timing.flashCycleMs,
+          cycles: timing.flashCycles,
+        });
+      } else {
+        setFocusPulse(null);
+      }
+    },
+    [eventFocusEnabled, pause, speed],
   );
 
   const handleSelectEvent = useCallback(
@@ -403,30 +460,13 @@ export default function App(): JSX.Element {
       cancelAutoFocus();
       playbackModeRef.current = transitionPlaybackMode(playbackModeRef.current, 'manualNavigation');
       resetHandledEvents();
-      setGranularity('year');
+      lastScannedDayRef.current = null;
       const yearStart = presetDateForYear(year);
-      const yearWindow = getTimelineWindow(dateToDayIndex(yearStart), 'year');
-      const hasEventInYearWindow = events.some(
-        (event) =>
-          event.date_start <= yearWindow.endDate &&
-          (event.date_end ?? event.date_start) >= yearWindow.startDate,
-      );
-      if (hasEventInYearWindow) {
-        jumpToDate(yearStart);
-        return;
-      }
-      // A leap year's inclusive 365-day window ends on Dec 30. If that would
-      // hide every event in the year (e.g. 1600), land on the year's first
-      // dated event so preset years always lead to something clickable.
-      const firstEventInYear = events
-        .filter((event) => event.date_start.startsWith(`${year}-`))
-        .sort((a, b) => {
-          if (a.date_start !== b.date_start) return a.date_start < b.date_start ? -1 : 1;
-          return b.importance - a.importance;
-        })[0];
-      jumpToDate(firstEventInYear?.date_start ?? yearStart);
+      // Presets always land on January 1 while preserving the chosen
+      // granularity: year -> that natural year, month -> January, day -> Jan 1.
+      jumpToDate(yearStart);
     },
-    [cancelAutoFocus, events, jumpToDate, resetHandledEvents, setGranularity],
+    [cancelAutoFocus, jumpToDate, resetHandledEvents],
   );
 
   const handleTogglePlay = useCallback(() => {
@@ -434,13 +474,17 @@ export default function App(): JSX.Element {
     cancelAutoFocus();
     playbackModeRef.current = plan.nextMode;
     if (plan.timelineCommand === 'play') {
-      if (dayIndex >= MAX_DAY_INDEX) resetHandledEvents();
+      if (atEnd) {
+        // End-of-range is terminal and never loops back to 1600.
+        playbackModeRef.current = 'userPaused';
+        return;
+      }
       lastScannedDayRef.current = eventFocusEnabled ? dayIndex : null;
       play();
       return;
     }
     pause();
-  }, [cancelAutoFocus, dayIndex, eventFocusEnabled, pause, play, resetHandledEvents]);
+  }, [atEnd, cancelAutoFocus, dayIndex, eventFocusEnabled, pause, play]);
 
   const handleEventFocusChange = useCallback(
     (enabled: boolean) => {
@@ -476,6 +520,28 @@ export default function App(): JSX.Element {
       stepYears(deltaYears);
     },
     [cancelAutoFocus, resetHandledEvents, stepYears],
+  );
+
+  const handleNavigateEvent = useCallback(
+    (direction: 'previous' | 'next') => {
+      const targetDate = direction === 'previous' ? previousEventDate : nextEventDate;
+      if (!targetDate) return;
+      cancelAutoFocus();
+      playbackModeRef.current = 'userPaused';
+      resetHandledEvents();
+      lastScannedDayRef.current = null;
+      jumpToDate(targetDate);
+      startManualDateFocus(events.filter((event) => event.date_start === targetDate));
+    },
+    [
+      cancelAutoFocus,
+      events,
+      jumpToDate,
+      nextEventDate,
+      previousEventDate,
+      resetHandledEvents,
+      startManualDateFocus,
+    ],
   );
 
   useEffect(() => {
@@ -574,6 +640,11 @@ export default function App(): JSX.Element {
         handleTogglePlay();
         return;
       }
+      if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        handleNavigateEvent(event.key === 'ArrowLeft' ? 'previous' : 'next');
+        return;
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         handleStepYear(event.key === 'ArrowRight' ? 1 : -1);
@@ -586,7 +657,7 @@ export default function App(): JSX.Element {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleStepYear, handleTogglePlay]);
+  }, [handleNavigateEvent, handleStepYear, handleTogglePlay]);
 
   if (loadState.status === 'loading') {
     return (
@@ -694,6 +765,7 @@ export default function App(): JSX.Element {
       <div className="workspace">
         <EventStream
           events={streamEvents}
+          currentDate={currentDate}
           windowStart={startDate}
           windowEnd={endDate}
           placeById={placeById}
@@ -743,17 +815,24 @@ export default function App(): JSX.Element {
 
       <Timeline
         dayIndex={dayIndex}
+        position={position}
+        currentDate={currentDate}
         startDate={startDate}
         endDate={endDate}
+        atEnd={atEnd}
         playbackMode={playbackMode}
         speed={speed}
         granularity={granularity}
         eventFocusEnabled={eventFocusEnabled}
+        canPreviousEvent={previousEventDate !== null}
+        canNextEvent={nextEventDate !== null}
         onTogglePlay={handleTogglePlay}
         onSeek={handleSeek}
         onSpeedChange={setSpeed}
         onGranularityChange={setGranularity}
         onJumpToYear={handleJumpToYear}
+        onPreviousEvent={() => handleNavigateEvent('previous')}
+        onNextEvent={() => handleNavigateEvent('next')}
         onEventFocusChange={handleEventFocusChange}
       />
 

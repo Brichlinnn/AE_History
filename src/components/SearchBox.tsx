@@ -16,7 +16,7 @@ import {
   type RefObject,
 } from 'react';
 import { searchAtlas } from '../lib/filtering';
-import { COUNTRY_META, countryLabel } from '../lib/format';
+import { getHistoricalAffiliation } from '../lib/historicalAffiliation';
 import type { HistoryEvent, Place } from '../types/historyAtlas';
 
 interface SearchBoxProps {
@@ -255,6 +255,12 @@ export function SearchBox({
                     const index = flatIndex;
                     flatIndex += 1;
                     const isActive = index === activeIndex;
+                    const historical = getHistoricalAffiliation(
+                      event.date_start,
+                      event.country,
+                      event.lat,
+                      event.lon,
+                    );
                     return (
                       <button
                         key={`event-${event.id}`}
@@ -278,7 +284,7 @@ export function SearchBox({
                             <span className="search-option-en">{event.title_en}</span>
                           </span>
                           <span className="search-option-sub">
-                            {event.date_start} · {countryLabel(event.country)} · {COUNTRY_META[event.country].labelEn}
+                            {event.date_start} · {historical.label} · {historical.labelEn}
                           </span>
                         </span>
                         <ArrowUpRight className="search-option-arrow" size={15} aria-hidden="true" />
