@@ -18,6 +18,15 @@ export interface MapFocusTarget {
   lon: number;
   zoom?: number;
   nonce: number;
+  durationMs?: number;
+}
+
+export interface MapFocusPulse {
+  eventId: string;
+  placeId: string;
+  nonce: number;
+  flashCycleMs: number;
+  cycles: number;
 }
 
 interface AtlasMapProps {
@@ -27,6 +36,7 @@ interface AtlasMapProps {
   selectedEventId: string | null;
   selectedPlaceId: string | null;
   focusTarget: MapFocusTarget | null;
+  focusPulse: MapFocusPulse | null;
   seedCount: number;
   displayStartDate: string;
   onSelectEvent: (event: HistoryEvent) => void;
@@ -268,6 +278,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     selectedEventId,
     selectedPlaceId,
     focusTarget,
+    focusPulse,
     seedCount,
     displayStartDate,
     onSelectEvent,
@@ -279,6 +290,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const mapRef = useRef<MapLibreMap | null>(null);
   const eventMarkersRef = useRef<globalThis.Map<string, EventMarkerEntry>>(new globalThis.Map());
   const placeMarkersRef = useRef<Marker[]>([]);
+  const placeElementsRef = useRef<globalThis.Map<string, HTMLButtonElement>>(new globalThis.Map());
   const geoLabelMarkersRef = useRef<Marker[]>([]);
   const fitModeRef = useRef(true);
   const onSelectEventRef = useRef(onSelectEvent);
@@ -460,6 +472,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const map = mapRef.current;
     if (!map) return;
     const markers: Marker[] = [];
+    const elements = new globalThis.Map<string, HTMLButtonElement>();
 
     for (const place of keyPlaces) {
       const element = document.createElement('button');
@@ -495,8 +508,10 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         .setLngLat([place.lon, place.lat])
         .addTo(map);
       markers.push(marker);
+      elements.set(place.id, element);
     }
     placeMarkersRef.current = markers;
+    placeElementsRef.current = elements;
     return () => {
       for (const marker of markers) {
         try {
@@ -506,6 +521,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         }
       }
       if (placeMarkersRef.current === markers) placeMarkersRef.current = [];
+      if (placeElementsRef.current === elements) placeElementsRef.current = new globalThis.Map();
     };
   }, [mapReady, keyPlaces, highlightedPlaceIds, selectedPlaceIdValue, attempt]);
 
@@ -561,6 +577,43 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     }
   }, [selectedEventId, mapReady, windowSignature]);
 
+  // A triggered event flashes its permanent key-place marker twice. For the
+  // 137 events at non-key places, the event's own marker is the fallback so
+  // every trigger still has a visible city emphasis.
+  useEffect(() => {
+    if (!mapReady) return;
+    const clearFlash = (element: HTMLButtonElement) => {
+      element.classList.remove('is-focus-flash');
+      delete element.dataset.focusFlashNonce;
+      delete element.dataset.focusFlashCycles;
+      element.style.removeProperty('--event-focus-flash-ms');
+    };
+    for (const element of placeElementsRef.current.values()) {
+      if (element.classList.contains('is-focus-flash')) clearFlash(element);
+    }
+    for (const entry of eventMarkersRef.current.values()) {
+      if (entry.element.classList.contains('is-focus-flash')) clearFlash(entry.element);
+    }
+    if (!focusPulse) return;
+
+    const keyPlaceElement = placeElementsRef.current.get(focusPulse.placeId);
+    const fallbackEventElement = eventMarkersRef.current.get(focusPulse.eventId)?.element;
+    const target = keyPlaceElement ?? fallbackEventElement;
+    const shell = shellRef.current;
+    if (shell) {
+      shell.dataset.lastFocusEvent = focusPulse.eventId;
+      shell.dataset.lastFocusPlace = focusPulse.placeId;
+      shell.dataset.lastFocusFlashMs = String(focusPulse.flashCycleMs);
+      shell.dataset.lastFocusFlashCycles = String(focusPulse.cycles);
+      shell.dataset.lastFocusTarget = keyPlaceElement ? 'key-place' : fallbackEventElement ? 'event-marker' : 'none';
+    }
+    if (!target) return;
+    target.dataset.focusFlashNonce = String(focusPulse.nonce);
+    target.dataset.focusFlashCycles = String(focusPulse.cycles);
+    target.style.setProperty('--event-focus-flash-ms', `${focusPulse.flashCycleMs}ms`);
+    target.classList.add('is-focus-flash');
+  }, [focusPulse, mapReady, windowSignature, highlightedPlaceIds, selectedPlaceIdValue, attempt]);
+
   useEffect(() => {
     if (!mapReady || !focusTarget) return;
     const map = mapRef.current;
@@ -573,6 +626,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const reducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const durationMs = focusTarget.durationMs ?? 900;
+    shellRef.current?.setAttribute('data-last-focus-pan-ms', String(durationMs));
     const options = {
       center: [focusTarget.lon, focusTarget.lat] as [number, number],
       zoom: Math.max(map.getZoom(), focusTarget.zoom ?? 5.4),
@@ -582,7 +637,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     // easeTo interpolates the camera's LngLat target directly, so opening the
     // detail panel (and resizing the map) never leaves the target at the old
     // viewport's centre as a pixel-space flyTo path would.
-    else map.easeTo({ ...options, duration: 900 });
+    else map.easeTo({ ...options, duration: durationMs });
   }, [mapReady, focusTarget]);
 
   const zoomIn = () => {

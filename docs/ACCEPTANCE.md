@@ -5,7 +5,7 @@
 > 结论：**通过**——全部强制命令退出码为 0，最终安装包、已安装程序与便携版均经过实际运行验证；已知限制见文末。
 > 发布定位：`v0.1.0` 首个公开预览版（发布前已将包版本/安装包版本从内部验收用的 1.0.0 统一对齐为 0.1.0，并重跑全部验收）。
 
-> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§13**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的最终重打包与断网 portable 冒烟；最新 exe 以 §13 为准）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
+> **最新状态（2026-12-26 内容审计补强，未重新发布）**：以下 §1–§9 是 GitHub `v0.1.0` 发布基线（commit `21dd712`，343 事件）的历史验收记录，其哈希不再对应本地最新构建。其后 `main` 按 [`CONTENT_AUDIT.md`](CONTENT_AUDIT.md) 实施 B/C 补强（**373 事件 / 137 地点**、事件流筛选、主题别名、三视角切换、稀疏年份跳转等）；最新命令结果、哈希与实测见文末 **§10–§14**（§11 为最终冻结基线复验，§12 为数据治理与 schema 兼容升级验收，§13 为基于 schema 基线的重打包与断网 portable 冒烟，§14 为事件地点强调缩放功能；最新 packaged exe 仍以 §13 为准，§14 未重打包）。GitHub `v0.1.0` Tag/Release/资产仍是旧的 343 事件构建，本轮未创建新 Tag/Release、未推送远程。
 
 ## 1. 验收环境
 
@@ -455,3 +455,43 @@ key place coverage: 16 key places; min events=5
 4. 两 exe 仍 `NotSigned`；未推送、未创建新 Tag/Release，GitHub 下载资产仍是 343 事件旧版。正式发布前还需版本/发布流程与可选的签名决定。
 5. 上一阶段记录的原生 resilience E2E 偶发导航竞态（§12.5）本轮未复现、`npm test` 一次通过；未改测试/UI，仍保留为已知 flaky 观察项。
 6. 断网冒烟是进程级阻断，不是系统级拔网线/禁用网卡；该边界如实保留，下一批若要更严格验证需在可禁用网络的测试环境重复。
+
+## 14. 事件地点强调缩放（2026-12-26）
+
+### 14.1 交互与触发规则
+
+- **开关**：时间轴控制区新增 `聚焦` 拨动按钮（`data-testid="event-focus-toggle"`，`aria-pressed`），**默认开启**；`开` 时启用自动事件聚焦，点击变为 `关` 后播放不再因历史事件自动暂停、移近或闪烁。该开关为当前会话状态，未持久化到用户配置（重启后回到默认开启）。
+- **何时触发**：播放期间从上次扫描的日索引推进到当前已提交日索引时，查找 `date_start` 落在该区间内的第一条事件；时间轴停在事件开始日、打开该事件档案，镜头以 **zoom 7.0** 移到并聚焦事件地点（当前数据为地点级城市代表点）。已停在事件当天时再次播放不会重复触发同一天的事件；到 2025 终点自动暂停后重新播放会从 1600 重新扫描。多个事件同一天时取 `importance` 最高者；在本日之前已开始的事件（包括已处于当前窗口内但开始日更早的区间事件）不会追溯触发。
+- **关键地点闪烁**：若事件地点是关键地点，常驻关键地点按钮的金点与标签以 CSS keyframes 闪烁；`animation-iteration-count: 2` 精确两次。对于不在 16 个关键地点内的 137 条事件（如 Shakespeare death / Stratford-upon-Avon），退化为闪烁该事件自身的事件圆点两次，避免“有触发器但没有可见目标”。动画约在两次闪烁后移除类，非关键地点不会闪烁别的地点。
+- **倍速联动**：事件识别的推进本身仍按原 `PlaybackSpeed`（0.25× / 1× / 4× 年/秒）。聚焦的两个时长都按同一速度反比缩放（保持两次闪烁）：
+
+| 播放速度 | 镜头平移 `panMs` | 单次闪烁 `flashCycleMs` | 闪烁次数 |
+| ---: | ---: | ---: | ---: |
+| 0.25× | 3600 ms | 1680 ms（总 3360 ms） | 2 |
+| 1×（正常） | 900 ms | 420 ms（总 840 ms） | 2 |
+| 4× | 225 ms | 105 ms（总 210 ms） | 2 |
+
+- **手动触发**：开关开启时，点击事件流/事件圆点/地点面板事件条/搜索事件也会暂停当前播放、应用 7.0 级聚焦并闪两次（搜索仍先跳到事件日期并打开详情）；开关关闭时保留原有行为（打开详情，仍按原行为以 5.7 或 6.0 级定位，不自动暂停也不闪烁）。事件档案在自动触发时打开，地图先按新详情面板布局 `resize()` 再执行时长可变的 `easeTo`；`prefers-reduced-motion` 仍按原有可访问性分支跳转（全局 CSS 将动画缩短）。
+
+### 14.2 变更文件
+
+- 新增 `src/lib/eventFocus.ts`：`EVENT_FOCUS_ZOOM=7`、基础平移 900 ms、基础单次闪烁 420 ms、两次闪烁；`getEventFocusTiming(speed)` 与 `findTriggeredEvent(events, afterDayIndex, throughDayIndex)` 纯函数。
+- 修改 `src/App.tsx`（默认开启的开关状态、播放扫描触发、暂停/定位/脉冲状态、自动打开事件详情、速度缩放时序、切换关闭中断脉冲、重试清理）、`src/components/AtlasMap.tsx`（`focusTarget.durationMs`、`focusPulse` 目标/关键地点元素引用及回退、时序/目标诊断属性）、`src/components/Timeline.tsx`（`聚焦` 开关及可访问标签/title）、`src/styles.css`（开关、关键地点金点/标签与事件圆点两轮闪烁 keyframes）。
+- 测试：新增 `tests/unit/eventFocus.test.ts`（6 用例：1×/0.25×/4× 时长、区间触发、当天不重复、同日最高重要度、非法区间）；`tests/e2e/atlas.spec.ts` 增加 2 个用例并让原纯播放/速度用例显式关闭聚焦隔离变量（原事件条目选择时的新 7.0 级聚焦断言已更新）。
+- 只改功能/测试/文档，**没有修改任何数据文件或 schema**，仍为 373 事件 / 137 地点 / 16 关键地点、`seed=373 / verified=0`。
+
+### 14.3 验证结果
+
+- `npm run lint`：退出码 0（0 warning）。
+- `npm test`：退出码 0；Vitest **8 文件 / 51 用例**全通过；Playwright Electron **14 用例**全通过（52.4s）。新增 2 个 E2E：
+  - `event focus pauses on the next event, zooms to its city, flashes the key place twice, and can be disabled`（5.0s）：默认开；空格从 1700 播放到 1700-05-12 自动暂停并打开 “Death of John Dryden”，窗口为 `1700-05-12 至 1701-05-11`；地图最终中心 `-0.1278,51.5074`、zoom 从 2.470 增至 `7.000`；`key-place-london` 的 `.key-place-dot` 动画名 `event-focus-dot-flash`、`animation-iteration-count=2`、`duration=0.42s`，诊断属性 `data-last-focus-*` 显示 `key-place / 420 ms / 2 cycles / 900 ms pan`；闪烁后类移除；再次播放 150ms 仍为播放中且不立即重触发；关开关后 4× 播放越过后续 1701/1702 事件仍保持播放、没有新详情/新聚焦，地图 zoom 保持 <3；手动暂停有效。
+  - `event focus timing follows playback speed and non-key places emphasise their event marker`（6.2s）：4× 触发得到 `pan=225ms / flash=105ms / cycles=2` 并到达伦敦；0.25× 从 1939 预设推进触发 1939-09-03 伦敦事件时得到 `pan=3600ms / flash=1680ms / cycles=2`，实际 `.key-place-dot` 动画 `duration=1.68s, iterations=2`；搜索 Shakespeare（非关键地点 Stratford-upon-Avon）触发时 `data-last-focus-target=event-marker`，`event-marker-shakespeare-death` 动画名 `event-focus-marker-flash`、`2` 次、`0.42s`。
+- `npm run build`：退出码 0；Vite 5.4.21 `3.54s`；JS **1,031.21 kB**（gzip 292.03）、CSS **125.07 kB**（gzip 21.92）、HTML 0.78 kB。产物在 `dist/`，未运行 `npm run dist:win`。
+- 布局/截图探针（项目外 `_tooling/event-focus-layout-probe.mjs`）：1466×903 与缩小后 1168×726 的文档滚动宽高均等于视口（无页面级溢出），timeline 控件三组在右边界内（标准宽 408px、紧凑 361px，聚焦开关 44px），未遮挡日期/窗口块；生成 `event-focus-toggle.png`、`event-focus-flash.png`、`event-focus-landed.png` 供本地人工查看（未加入受版本控制截图）。
+
+### 14.4 遗留与说明
+
+- **未重新打包**：`release/` 的 Setup/portable 仍是 §13 的构建，不含本次 UI 功能；正式分发前需要重新运行 `npm run dist:win` 并更新哈希/烟测记录。本轮未改版本或发布。
+- 聚焦开关是会话级，不跨重启保存；如用户希望关闭偏好长期保留，可后续将其写入用户设置。
+- 自动触发仅针对播放向前穿过事件 `date_start` 的瞬间；不追溯触发开始日已在当前点之前的事件，也不为同一天的次要事件重复停表。这避免同一事件/同日事件循环触发，符合“触发一个历史事件”的单次停顿语义。
+- 本次没有新增或批量编辑数据（`context_zh`/`significance_zh` 等仍为空白默认，`seed=373 / verified=0` 不变）；历史疆域、地点来源字段等既有遗留不变。

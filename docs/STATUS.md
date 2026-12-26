@@ -373,6 +373,33 @@
 - **新 schema 读取确认**：便携版 preload IPC 读到 373 事件 / 137 地点，373 条全部具备 9 个新可选字段（`date_precision:"day"`、`source_publisher:"Wikipedia"`、`seed=373`、`verified=0`、`verified_at:null`、缺 `source_url=0`）。主进程日志 `dataDirectory` 为解包目录下 `\\AngloAmericanHistoryAtlas-portable\\resources\\data`；其中 `events.json` 实测 373 条、SHA-256 `93828ac0ca6512e740f1c5d7172240e0f6a399fa76a37276cecc3d271dd6e265`，与工作区数据文件完全一致。
 - 遗留（详见 `docs/ACCEPTANCE.md` §13）：`context_zh`/`significance_zh`/`subcategory`/`key_people`/`tags`/`related_event_ids` 仍为空默认，等待人工审核清单；全部 373 条仍 seed、无伪 verified；历史疆域/地点来源字段未补；exe 未签名、未推送/未发新 Release（远程 v0.1.0 仍是旧 343 事件资产）。上一阶段 resilience E2E 偶发项本轮未复现但仍作为已知 flaky 观察。
 
+## 事件地点强调缩放 · 2026-12-26
+
+### 变更文件
+- 新增 `src/lib/eventFocus.ts`（聚焦缩放/时长/触发纯函数）、`tests/unit/eventFocus.test.ts`（6 用例）。
+- 修改 `src/App.tsx`（事件聚焦开关状态与播放扫描触发、自动暂停/选中事件/聚焦时序、脉冲清理）、`src/components/AtlasMap.tsx`（可变时长 camera easeTo、关键地点闪烁与事件圆点回退、诊断 data 属性）、`src/components/Timeline.tsx`（`聚焦` 开关）、`src/styles.css`（开关样式与两轮闪烁 keyframes）、`tests/e2e/atlas.spec.ts`（+2 个聚焦 E2E，原纯播放速度用例显式关闭聚焦隔离变量、事件点选后的 zoom 期望更新为 7.0）。
+- 文档：`README.md`、`docs/ACCEPTANCE.md`（§14）、本文件。**数据/ schema 未变**：仍 373 事件 / 137 地点 / 16 关键地点、`seed=373 / verified=0`；没有批量补 `context_zh`/`significance_zh` 或新增事件。
+
+### 已实现行为
+- 时间轴底部新增 `聚焦` 开关（`event-focus-toggle`，默认开）。开启时播放推进到下一条事件的 `date_start`：**时间轴自动暂停并停在事件当天、打开事件档案、镜头移到事件城市并放大到 7.0 级**；事件地点是 16 个关键地点之一时，该地点的金点与标签**精确闪烁两次**（CSS `animation-iteration-count:2`）。即使事件不在关键地点（137 条），也改为闪烁该事件自身圆点两次，不会错误闪别的地点。
+- 倍速联动：0.25×/1×/4× 下平移时长为 **3600/900/225 ms**、单次闪烁为 **1680/420/105 ms**（每次固定两次）。触发扫描按原播放倍速推进；到终点自动暂停后再次播放从 1600 重新扫描。
+- 已停在事件日再次播放不重复触发同日事件；同日多事件取重要度最高者；不追溯触发开始日早于当前播放点的事件。手动点选事件在开关开启时也走同一暂停/聚焦/闪烁路径，关闭时保留原有详情/定位行为。
+- 开启开关时候选事件自动打开详情；关闭时自动播放经过事件不打开详情、不暂停、不移动、不闪烁。开关为会话级（重启回默认开启，未持久化）。
+
+### 验证结果
+- `npm run lint`：0（0 warning）。
+- `npm test`：0——Vitest **8 文件 / 51 用例**全过（新增事件聚焦 6 用例）；Playwright Electron **14 用例**全过（52.4s；新增 2 个聚焦用例，分别 5.0s / 6.2s）。
+- `npm run build`：0——Vite 5.4.21 `3.54s`；JS **1,031.21 kB**（gzip 292.03）、CSS **125.07 kB**（gzip 21.92）、HTML 0.78 kB。
+- 1× 实测：从默认 1700-01-01 空格播放后到 1700-05-12 自动停；“Death of John Dryden”，地图最终中心 `-0.1278,51.5074`、zoom `7.000`，关键地点 London 动画 `2` 轮、`0.42s`、平移 900ms；闪烁后自动移除类。关开关后 4× 跨过后续事件仍持续播放、不自动暂停/聚焦。
+- 倍速实测：4× 触发属性 pan/flash=`225/105ms`，0.25× 从 1939 预设首次事件触发为 `3600/1680ms`、实际动画 `1.68s ×2`；搜索 Shakespeare（非关键地点）时回退为 `event-marker-shakespeare-death` 的两次 `event-focus-marker-flash`，`data-last-focus-target="event-marker"`。
+- 布局探针：1466×903 与 1168×726 均无页面溢出，三组时间轴控件在右边界内（聚焦开关 44px）；已生成项目外截图 `_tooling/content-shots/event-focus-{toggle,flash,landed}.png` 人工查看。
+
+### 遗留
+1. **本轮未运行 `npm run dist:win`**：`release/` 的 Setup/portable 仍是 §13 重打包版本，不含本次事件聚焦功能；正式分发前必须重新打包、复验并刷新哈希。
+2. 聚焦开关为会话级，不跨重启保留；若需长期偏好可后续写入用户配置。
+3. 自动触发只在播放向前穿过事件 `date_start` 时发生；不追溯触发当前点之前已开始的事件，同日次要事件不重复停表（避免循环）。当前无 `date_precision` 非 day 事件，未来若使用 month/year/era 需按归一化 `date_start` 语义验证触发点。
+4. 其余既有遗留不变：全部 373 条 seed、verified 0；历史疆域空；可选叙事字段未批量填写；远程 Release 仍为旧 343 条资产。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

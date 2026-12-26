@@ -1,7 +1,7 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutDialog } from './components/AboutDialog';
-import { AtlasMap, type MapFocusTarget } from './components/AtlasMap';
+import { AtlasMap, type MapFocusPulse, type MapFocusTarget } from './components/AtlasMap';
 import { BrandMark } from './components/BrandMark';
 import { DetailPanel, type PlaceScope } from './components/DetailPanel';
 import { EventStream } from './components/EventStream';
@@ -9,6 +9,12 @@ import { Timeline } from './components/Timeline';
 import { TopBar } from './components/TopBar';
 import { useTimeline } from './hooks/useTimeline';
 import { loadBundledAtlasData } from './lib/data';
+import {
+  EVENT_FOCUS_DEFAULT_ENABLED,
+  EVENT_FOCUS_ZOOM,
+  findTriggeredEvent,
+  getEventFocusTiming,
+} from './lib/eventFocus';
 import {
   getPlaceEventCounts,
   selectPlaceEvents,
@@ -38,9 +44,12 @@ export default function App(): JSX.Element {
   const [selection, setSelection] = useState<Selection>(null);
   const [placeScope, setPlaceScope] = useState<PlaceScope>('all');
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
+  const [eventFocusEnabled, setEventFocusEnabled] = useState(EVENT_FOCUS_DEFAULT_ENABLED);
+  const [focusPulse, setFocusPulse] = useState<MapFocusPulse | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const focusNonceRef = useRef(0);
+  const lastScannedDayRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const aboutOpenRef = useRef(aboutOpen);
   const selectionRef = useRef<Selection>(selection);
@@ -53,6 +62,7 @@ export default function App(): JSX.Element {
     playing,
     speed,
     granularity,
+    pause,
     togglePlay,
     jumpToDate,
     jumpToDayIndex,
@@ -155,22 +165,52 @@ export default function App(): JSX.Element {
     [events, selectedPlace, startDate, endDate],
   );
 
-  const moveMapTo = useCallback((lat: number, lon: number, zoom = 5.6) => {
+  const moveMapTo = useCallback((lat: number, lon: number, zoom = 5.6, durationMs?: number) => {
     focusNonceRef.current += 1;
-    setFocusTarget({ lat, lon, zoom, nonce: focusNonceRef.current });
+    const nonce = focusNonceRef.current;
+    setFocusTarget({
+      lat,
+      lon,
+      zoom,
+      nonce,
+      ...(durationMs === undefined ? {} : { durationMs }),
+    });
+    return nonce;
   }, []);
+
+  const startEventFocus = useCallback(
+    (event: HistoryEvent) => {
+      pause();
+      const timing = getEventFocusTiming(speed);
+      const nonce = moveMapTo(event.lat, event.lon, EVENT_FOCUS_ZOOM, timing.panMs);
+      setSelection({ kind: 'event', eventId: event.id });
+      setFocusPulse({
+        eventId: event.id,
+        placeId: event.place_id,
+        nonce,
+        flashCycleMs: timing.flashCycleMs,
+        cycles: timing.flashCycles,
+      });
+    },
+    [moveMapTo, pause, speed],
+  );
 
   const handleSelectEvent = useCallback(
     (event: HistoryEvent) => {
+      if (eventFocusEnabled) {
+        startEventFocus(event);
+        return;
+      }
       setSelection({ kind: 'event', eventId: event.id });
       moveMapTo(event.lat, event.lon, 5.7);
     },
-    [moveMapTo],
+    [eventFocusEnabled, moveMapTo, startEventFocus],
   );
 
   const handleSelectPlace = useCallback(
     (place: Place) => {
       setPlaceScope('all');
+      setFocusPulse(null);
       setSelection({ kind: 'place', placeId: place.id });
       moveMapTo(place.lat, place.lon, 6);
     },
@@ -180,10 +220,14 @@ export default function App(): JSX.Element {
   const handleSearchSelectEvent = useCallback(
     (event: HistoryEvent) => {
       jumpToDate(event.date_start);
+      if (eventFocusEnabled) {
+        startEventFocus(event);
+        return;
+      }
       setSelection({ kind: 'event', eventId: event.id });
       moveMapTo(event.lat, event.lon, 6);
     },
-    [jumpToDate, moveMapTo],
+    [eventFocusEnabled, jumpToDate, moveMapTo, startEventFocus],
   );
 
   const handleJumpToYear = useCallback(
@@ -214,6 +258,53 @@ export default function App(): JSX.Element {
     [events, jumpToDate, setGranularity],
   );
 
+  const handleTogglePlay = useCallback(() => {
+    if (!playing) {
+      lastScannedDayRef.current = eventFocusEnabled ? dayIndex : null;
+    }
+    togglePlay();
+  }, [dayIndex, eventFocusEnabled, playing, togglePlay]);
+
+  const handleEventFocusChange = useCallback(
+    (enabled: boolean) => {
+      setEventFocusEnabled(enabled);
+      lastScannedDayRef.current = enabled && playing ? dayIndex : null;
+      if (!enabled) setFocusPulse(null);
+    },
+    [dayIndex, playing],
+  );
+
+  useEffect(() => {
+    if (!playing || !eventFocusEnabled) return;
+    const previous = lastScannedDayRef.current;
+    if (previous === null) {
+      lastScannedDayRef.current = dayIndex;
+      return;
+    }
+    if (dayIndex === previous) return;
+    if (dayIndex < previous) {
+      // Playback restarted from the end (position reset to 1600); rescan from here.
+      lastScannedDayRef.current = dayIndex;
+      return;
+    }
+    const triggered = findTriggeredEvent(events, previous, dayIndex);
+    if (!triggered) {
+      lastScannedDayRef.current = dayIndex;
+      return;
+    }
+    lastScannedDayRef.current = dateToDayIndex(triggered.date_start);
+    jumpToDate(triggered.date_start);
+    startEventFocus(triggered);
+  }, [dayIndex, eventFocusEnabled, events, jumpToDate, playing, startEventFocus]);
+
+  useEffect(() => {
+    if (!focusPulse) return;
+    const timeout = window.setTimeout(() => {
+      setFocusPulse((current) => (current?.nonce === focusPulse.nonce ? null : current));
+    }, focusPulse.flashCycleMs * focusPulse.cycles + 80);
+    return () => window.clearTimeout(timeout);
+  }, [focusPulse]);
+
   const handleClosePanel = useCallback(() => setSelection(null), []);
   const handleOpenAbout = useCallback(() => setAboutOpen(true), []);
   const handleCloseAbout = useCallback(() => setAboutOpen(false), []);
@@ -231,6 +322,8 @@ export default function App(): JSX.Element {
   }, []);
   const handleRetryLoad = useCallback(() => {
     setSelection(null);
+    setFocusPulse(null);
+    lastScannedDayRef.current = null;
     setAboutOpen(false);
     setReloadToken((value) => value + 1);
   }, []);
@@ -262,7 +355,7 @@ export default function App(): JSX.Element {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.code === 'Space' || event.key === ' ') {
         event.preventDefault();
-        togglePlay();
+        handleTogglePlay();
         return;
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -277,7 +370,7 @@ export default function App(): JSX.Element {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, stepYears]);
+  }, [handleTogglePlay, stepYears]);
 
   if (loadState.status === 'loading') {
     return (
@@ -392,6 +485,7 @@ export default function App(): JSX.Element {
             selectedEventId={selectedEvent?.id ?? null}
             selectedPlaceId={selectedPlace?.id ?? null}
             focusTarget={focusTarget}
+            focusPulse={focusPulse}
             seedCount={stats.seedCount}
             displayStartDate={startDate}
             onSelectEvent={handleSelectEvent}
@@ -424,11 +518,13 @@ export default function App(): JSX.Element {
         playing={playing}
         speed={speed}
         granularity={granularity}
-        onTogglePlay={togglePlay}
+        eventFocusEnabled={eventFocusEnabled}
+        onTogglePlay={handleTogglePlay}
         onSeek={jumpToDayIndex}
         onSpeedChange={setSpeed}
         onGranularityChange={setGranularity}
         onJumpToYear={handleJumpToYear}
+        onEventFocusChange={handleEventFocusChange}
       />
 
       <AboutDialog

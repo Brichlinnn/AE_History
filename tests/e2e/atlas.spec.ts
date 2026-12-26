@@ -119,6 +119,10 @@ test('plays, pauses and freezes the window; changes speed/granularity; steps yea
   const context = await launchAtlas();
   const { page } = context;
   try {
+    // This test exercises uninterrupted play/seek controls; event-focus has its own tests.
+    await page.locator('[data-testid="event-focus-toggle"]').click();
+    await expect(page.locator('[data-testid="event-focus-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const initialWindow = await currentWindowText(page);
     await page.keyboard.press('Space');
     await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'true');
@@ -245,7 +249,7 @@ test('sorts the current stream by importance, opens event details from a row, an
 
     const stage = page.locator('[data-testid="map-stage"]');
     await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-75.1652,39.9526');
-    await expect(stage).toHaveAttribute('data-map-zoom', '5.700');
+    await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
     const geometry = await page.evaluate(() => {
       const stageRect = (document.querySelector('[data-testid="map-stage"]') as HTMLElement).getBoundingClientRect();
       const markerRect = (document.querySelector('[data-testid="key-place-philadelphia"]') as HTMLElement).getBoundingClientRect();
@@ -642,6 +646,175 @@ test('offers at least one clickable event for every preset year, even from day g
       await page.keyboard.press('Escape');
       await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
     }
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('event focus pauses on the next event, zooms to its city, flashes the key place twice, and can be disabled', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const stage = page.locator('[data-testid="map-stage"]');
+    const toggle = page.locator('[data-testid="event-focus-toggle"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    const initialZoom = Number(await stage.getAttribute('data-map-zoom'));
+    expect(initialZoom).toBeLessThan(3);
+
+    // 1x playback from 1700 reaches the 1700-05-12 event after about 0.36 s.
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
+    await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      '当前窗口：1700-05-12 至 1701-05-11',
+    );
+    await expect(page.locator('[data-testid="playback-state"]')).toContainText('已暂停 · 窗口冻结');
+
+    const london = page.locator('[data-testid="key-place-london"]');
+    await expect(london).toHaveClass(/is-focus-flash/);
+    const flash = await london.locator('.key-place-dot').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        name: style.animationName,
+        iterations: style.animationIterationCount,
+        duration: style.animationDuration,
+      };
+    });
+    expect(flash).toEqual({ name: 'event-focus-dot-flash', iterations: '2', duration: '0.42s' });
+    await expect(stage).toHaveAttribute('data-last-focus-target', 'key-place');
+    await expect(stage).toHaveAttribute('data-last-focus-event', 'john-dryden-death');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '420');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-cycles', '2');
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '900');
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-0.1278,51.5074');
+    await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
+    expect(Number(await stage.getAttribute('data-map-zoom'))).toBeGreaterThan(initialZoom);
+    await expect(london).not.toHaveClass(/is-focus-flash/, { timeout: 3_000 });
+
+    // Resuming does not immediately re-trigger the event we are already sitting on.
+    const pausedWindow = await currentWindowText(page);
+    await page.locator('[data-testid="play-toggle"]').click();
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(150);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-testid="play-toggle"]').click();
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await currentWindowText(page)).not.toBe(pausedWindow);
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(stage).toHaveAttribute('data-last-focus-event', 'john-dryden-death');
+
+    // Turning the switch off disables the automatic pause/zoom/flash on later events.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    await page.locator('[data-testid="speed-4"]').click();
+    await page.locator('[data-testid="map-reset-view"]').click();
+    await expect
+      .poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 })
+      .toBeLessThan(3);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect
+      .poll(() => currentWindowText(page), { timeout: 5_000 })
+      .toMatch(/当前窗口：170[2-9]-/);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    await expect(stage).toHaveAttribute('data-last-focus-event', 'john-dryden-death');
+    await expect(page.locator('[data-testid="key-place-london"]')).not.toHaveClass(/is-focus-flash/);
+    await expect
+      .poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 3_000 })
+      .toBeLessThan(3);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('event focus timing follows playback speed and non-key places emphasise their event marker', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const stage = page.locator('[data-testid="map-stage"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+
+    // 4x: 225 ms camera pan, 105 ms per flash cycle; two cycles still.
+    await page.locator('[data-testid="speed-4"]').click();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false', { timeout: 3_000 });
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '225');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '105');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-cycles', '2');
+    await expect(stage).toHaveAttribute('data-last-focus-target', 'key-place');
+    await expect.poll(() => stage.getAttribute('data-map-center'), { timeout: 5_000 }).toBe('-0.1278,51.5074');
+    await expect(stage).toHaveAttribute('data-map-zoom', '7.000');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+
+    // 0.25x: 3600 ms pan and 1680 ms per flash cycle (3.36 s for both cycles).
+    await page.locator('[data-testid="preset-1939"]').click();
+    await page.locator('[data-testid="speed-0.25"]').click();
+    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      '当前窗口：1939-01-01 至 1939-12-31',
+    );
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(350);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText(
+      'United Kingdom declaration of war on Germany (1939)',
+    );
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '3600');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '1680');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-cycles', '2');
+    await expect(stage).toHaveAttribute('data-last-focus-event', 'uk-declares-war-1939');
+    const slowFlash = await page.locator('[data-testid="key-place-london"] .key-place-dot').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { iterations: style.animationIterationCount, duration: style.animationDuration };
+    });
+    expect(slowFlash).toEqual({ iterations: '2', duration: '1.68s' });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+
+    // Stratford-upon-Avon is not a key place: fall back to flashing the event marker.
+    await page.locator('[data-testid="speed-1"]').click();
+    const search = page.locator('[data-testid="search-input"]');
+    await search.fill('Shakespeare');
+    await page.locator('[data-testid="search-result-event-shakespeare-death"]').click();
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of William Shakespeare');
+    const fallbackMarker = page.locator('[data-testid="event-marker-shakespeare-death"]');
+    await expect(fallbackMarker).toHaveClass(/is-focus-flash/);
+    const fallbackFlash = await fallbackMarker.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        name: style.animationName,
+        iterations: style.animationIterationCount,
+        duration: style.animationDuration,
+      };
+    });
+    expect(fallbackFlash).toEqual({ name: 'event-focus-marker-flash', iterations: '2', duration: '0.42s' });
+    await expect(stage).toHaveAttribute('data-last-focus-target', 'event-marker');
+    await expect(stage).toHaveAttribute('data-last-focus-event', 'shakespeare-death');
+    await expect(stage).toHaveAttribute('data-last-focus-place', 'stratford-upon-avon');
+    await expect(stage).toHaveAttribute('data-last-focus-flash-ms', '420');
+    await expect(stage).toHaveAttribute('data-last-focus-pan-ms', '900');
+    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

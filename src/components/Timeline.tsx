@@ -17,11 +17,13 @@ interface TimelineProps {
   playing: boolean;
   speed: PlaybackSpeed;
   granularity: Granularity;
+  eventFocusEnabled: boolean;
   onTogglePlay: () => void;
   onSeek: (dayIndex: number) => void;
   onSpeedChange: (speed: PlaybackSpeed) => void;
   onGranularityChange: (granularity: Granularity) => void;
   onJumpToYear: (year: number) => void;
+  onEventFocusChange: (enabled: boolean) => void;
 }
 
 export function Timeline({
@@ -31,11 +33,13 @@ export function Timeline({
   playing,
   speed,
   granularity,
+  eventFocusEnabled,
   onTogglePlay,
   onSeek,
   onSpeedChange,
   onGranularityChange,
   onJumpToYear,
+  onEventFocusChange,
 }: TimelineProps): JSX.Element {
   const dateParts = formatYearMonthDay(startDate);
   const progress = Math.min(100, Math.max(0, (dayIndex / MAX_DAY_INDEX) * 100));
@@ -113,6 +117,25 @@ export function Timeline({
               ))}
             </div>
             <span className="control-suffix">年/秒</span>
+          </div>
+          <div className="control-cluster" role="group" aria-label="事件地点聚焦">
+            <span className="control-label">聚焦</span>
+            <button
+              type="button"
+              data-testid="event-focus-toggle"
+              className={`event-focus-toggle ${eventFocusEnabled ? 'is-on' : ''}`}
+              aria-pressed={eventFocusEnabled}
+              aria-label={`事件地点聚焦：${eventFocusEnabled ? '已开启' : '已关闭'}`}
+              title={
+                eventFocusEnabled
+                  ? '已开启：播放遇到历史事件时暂停，移近事件城市并让地点闪烁两下（节奏随倍速缩放）。点击关闭。'
+                  : '已关闭：播放经过历史事件时不自动暂停、移近或闪烁。点击开启。'
+              }
+              onClick={() => onEventFocusChange(!eventFocusEnabled)}
+            >
+              <span className="event-focus-toggle-dot" aria-hidden="true" />
+              {eventFocusEnabled ? '开' : '关'}
+            </button>
           </div>
           <div className="control-cluster" role="group" aria-label="时间粒度">
             <span className="control-label">粒度</span>
