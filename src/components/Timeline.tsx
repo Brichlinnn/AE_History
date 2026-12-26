@@ -9,12 +9,13 @@ import {
   type Granularity,
   type PlaybackSpeed,
 } from '../lib/time';
+import { PLAYBACK_MODE_TEXT, type PlaybackMode } from '../lib/playbackState';
 
 interface TimelineProps {
   dayIndex: number;
   startDate: string;
   endDate: string;
-  playing: boolean;
+  playbackMode: PlaybackMode;
   speed: PlaybackSpeed;
   granularity: Granularity;
   eventFocusEnabled: boolean;
@@ -30,7 +31,7 @@ export function Timeline({
   dayIndex,
   startDate,
   endDate,
-  playing,
+  playbackMode,
   speed,
   granularity,
   eventFocusEnabled,
@@ -45,21 +46,36 @@ export function Timeline({
   const progress = Math.min(100, Math.max(0, (dayIndex / MAX_DAY_INDEX) * 100));
   const currentYear = startDate.slice(0, 4);
   const sliderStyle = { '--progress': `${progress}%` } as CSSProperties;
+  const playing = playbackMode === 'playing';
+  const autoFocusPaused = playbackMode === 'autoFocusPaused';
+  const userPaused = playbackMode === 'userPaused';
+  const playButtonLabel = playing
+    ? '暂停时间'
+    : autoFocusPaused
+      ? '锁定暂停，停止自动继续'
+      : '播放时间';
+  const playButtonTitle = playing
+    ? '暂停（空格）'
+    : autoFocusPaused
+      ? '锁定暂停：停止自动继续并保持当前事件，不恢复播放（空格）'
+      : '播放（空格）';
+  const spaceHint = playing ? '暂停' : autoFocusPaused ? '锁定暂停（不恢复）' : '播放 / 继续';
 
   return (
-    <footer className="timeline-dock" aria-label="时间轴控制台">
+    <footer className="timeline-dock" aria-label="时间轴控制台" data-playback-mode={playbackMode}>
       <div className="timeline-top">
         <div className="timeline-date-block">
           <button
             type="button"
             data-testid="play-toggle"
-            className={`play-button ${playing ? 'is-playing' : ''}`}
-            aria-label={playing ? '暂停时间' : '播放时间'}
+            data-playback-mode={playbackMode}
+            className={`play-button ${playing ? 'is-playing' : ''} ${autoFocusPaused ? 'is-auto-paused' : ''}`}
+            aria-label={playButtonLabel}
             aria-pressed={playing}
-            title={playing ? '暂停（空格）' : '播放（空格）'}
+            title={playButtonTitle}
             onClick={onTogglePlay}
           >
-            {playing ? (
+            {playing || autoFocusPaused ? (
               <Pause size={22} fill="currentColor" strokeWidth={0} aria-hidden="true" />
             ) : (
               <Play className="play-icon" size={23} fill="currentColor" strokeWidth={0} aria-hidden="true" />
@@ -74,10 +90,18 @@ export function Timeline({
             </div>
             <div className="date-sub">
               {dateParts.monthDay}
-              <span className={`play-state ${playing ? 'is-live' : ''}`} data-testid="playback-state">
+              <span
+                className={`play-state ${playing ? 'is-live' : ''} ${autoFocusPaused ? 'is-auto-paused' : ''} ${userPaused ? 'is-user-paused' : ''}`}
+                data-testid="playback-state"
+              >
                 <span className="state-dot" aria-hidden="true" />
-                {playing ? '时间流动中' : '已暂停 · 窗口冻结'}
+                {PLAYBACK_MODE_TEXT[playbackMode]}
               </span>
+              {userPaused && (
+                <span className="play-state-hint" data-testid="playback-state-hint">
+                  再按空格 / 播放继续
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -207,8 +231,8 @@ export function Timeline({
           ))}
         </div>
         <div className="shortcut-hints" aria-label="键盘快捷键提示">
-          <span>
-            <kbd>Space</kbd> 播放 / 暂停
+          <span data-testid="shortcut-space-hint">
+            <kbd>Space</kbd> {spaceHint}
           </span>
           <span>
             <kbd>←</kbd>

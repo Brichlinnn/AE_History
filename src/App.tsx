@@ -25,6 +25,12 @@ import {
   selectStreamEvents,
   selectWindowEvents,
 } from './lib/filtering';
+import {
+  getPlaybackMode,
+  getPlaybackTogglePlan,
+  transitionPlaybackMode,
+  type PlaybackMode,
+} from './lib/playbackState';
 import { errorMessage, safeLog } from './lib/telemetry';
 import { MAX_DAY_INDEX, dateToDayIndex, getTimelineWindow, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
@@ -82,18 +88,21 @@ export default function App(): JSX.Element {
     speed,
     granularity,
     pause,
-    togglePlay,
+    play,
     jumpToDate,
     jumpToDayIndex,
     stepYears,
     setSpeed,
     setGranularity,
   } = timeline;
+  const playbackMode = getPlaybackMode(playing, autoFocusPhase);
+  const playbackModeRef = useRef<PlaybackMode>(playbackMode);
 
   aboutOpenRef.current = aboutOpen;
   selectionRef.current = selection;
   loadStatusRef.current = loadState.status;
   eventFocusEnabledRef.current = eventFocusEnabled;
+  playbackModeRef.current = playbackMode;
 
   useEffect(() => {
     let cancelled = false;
@@ -210,6 +219,7 @@ export default function App(): JSX.Element {
       setFocusPulse(null);
       setAutoFocusGroupIds([]);
     }
+    playbackModeRef.current = transitionPlaybackMode(playbackModeRef.current, 'autoFocusCancelled');
   }, [clearAutoFocusTimer]);
 
   const resetHandledEvents = useCallback(() => {
@@ -232,9 +242,12 @@ export default function App(): JSX.Element {
 
   const beginAutoFocusGroup = useCallback(
     (group: HistoryEvent[]) => {
+      if (playbackModeRef.current !== 'playing') return;
       const primary = getPrimaryFocusEvent(group);
       const plan = planEventGroupFocus(group);
       if (!primary || !plan) return;
+      const nextMode = transitionPlaybackMode(playbackModeRef.current, 'autoFocusStart');
+      if (nextMode !== 'autoFocusPaused') return;
       const orderedGroup = [primary, ...group.filter((event) => event.id !== primary.id)];
       const timing = getEventFocusTiming(speed);
       const [flyingPhase, flashingPhase, dwellingPhase] = getAutoFocusSchedule(timing).phases;
@@ -242,6 +255,7 @@ export default function App(): JSX.Element {
       autoFocusTokenRef.current = token;
       clearAutoFocusTimer();
       autoFocusSessionRef.current = { token, timing, eventIds: orderedGroup.map((event) => event.id) };
+      playbackModeRef.current = nextMode;
 
       // Record every member of the day before any flight/timer starts. This is
       // intentionally earlier than auto-resume: a cancelled emphasis is also
@@ -269,7 +283,7 @@ export default function App(): JSX.Element {
       });
 
       scheduleAutoFocusStep(token, flyingPhase.endsAtMs, () => {
-        if (autoFocusSessionRef.current?.token !== token) return;
+        if (autoFocusSessionRef.current?.token !== token || playbackModeRef.current !== 'autoFocusPaused') return;
         setAutoFocusPhase('flashing');
         setFocusPulse({
           events: orderedGroup.map((event) => ({ eventId: event.id, placeId: event.place_id })),
@@ -278,28 +292,33 @@ export default function App(): JSX.Element {
           cycles: timing.flashCycles,
         });
         scheduleAutoFocusStep(token, flashingPhase.endsAtMs - flashingPhase.startsAtMs, () => {
-          if (autoFocusSessionRef.current?.token !== token) return;
+          if (autoFocusSessionRef.current?.token !== token || playbackModeRef.current !== 'autoFocusPaused') return;
           setAutoFocusPhase('dwelling');
           setFocusPulse(null);
           scheduleAutoFocusStep(token, dwellingPhase.endsAtMs - dwellingPhase.startsAtMs, () => {
             const session = autoFocusSessionRef.current;
             if (autoFocusTokenRef.current !== token || session?.token !== token) return;
             if (!eventFocusEnabledRef.current) return;
+            if (playbackModeRef.current !== 'autoFocusPaused') return;
+            const resumedMode = transitionPlaybackMode(playbackModeRef.current, 'autoFocusResume');
+            if (resumedMode !== 'playing') return;
             autoFocusSessionRef.current = null;
             autoFocusTimerRef.current = null;
+            playbackModeRef.current = resumedMode;
             setAutoFocusPhase('idle');
             // All event ids were recorded above, before any timer was armed.
-            togglePlay();
+            play();
           });
         });
       });
     },
-    [clearAutoFocusTimer, scheduleAutoFocusStep, speed, togglePlay],
+    [clearAutoFocusTimer, scheduleAutoFocusStep, speed, play],
   );
 
   const startManualEventFocus = useCallback(
     (event: HistoryEvent) => {
       pause();
+      playbackModeRef.current = 'userPaused';
       const timing = getEventFocusTiming(speed);
       const nonce = moveMapTo(event.lat, event.lon, EVENT_FOCUS_SINGLE_ZOOM, timing.flyMs);
       setSelection({ kind: 'event', eventId: event.id });
@@ -340,6 +359,7 @@ export default function App(): JSX.Element {
   const handleSearchSelectEvent = useCallback(
     (event: HistoryEvent) => {
       cancelAutoFocus();
+      playbackModeRef.current = transitionPlaybackMode(playbackModeRef.current, 'manualNavigation');
       resetHandledEvents();
       jumpToDate(event.date_start);
       if (eventFocusEnabled) {
@@ -355,6 +375,7 @@ export default function App(): JSX.Element {
   const handleJumpToYear = useCallback(
     (year: number) => {
       cancelAutoFocus();
+      playbackModeRef.current = transitionPlaybackMode(playbackModeRef.current, 'manualNavigation');
       resetHandledEvents();
       setGranularity('year');
       const yearStart = presetDateForYear(year);
@@ -383,13 +404,17 @@ export default function App(): JSX.Element {
   );
 
   const handleTogglePlay = useCallback(() => {
+    const plan = getPlaybackTogglePlan(playbackModeRef.current);
     cancelAutoFocus();
-    if (!playing) {
+    playbackModeRef.current = plan.nextMode;
+    if (plan.timelineCommand === 'play') {
       if (dayIndex >= MAX_DAY_INDEX) resetHandledEvents();
       lastScannedDayRef.current = eventFocusEnabled ? dayIndex : null;
+      play();
+      return;
     }
-    togglePlay();
-  }, [cancelAutoFocus, dayIndex, eventFocusEnabled, playing, resetHandledEvents, togglePlay]);
+    pause();
+  }, [cancelAutoFocus, dayIndex, eventFocusEnabled, pause, play, resetHandledEvents]);
 
   const handleEventFocusChange = useCallback(
     (enabled: boolean) => {
@@ -399,15 +424,16 @@ export default function App(): JSX.Element {
         setFocusPulse(null);
         lastScannedDayRef.current = null;
       } else {
-        lastScannedDayRef.current = playing ? dayIndex : null;
+        lastScannedDayRef.current = playbackModeRef.current === 'playing' ? dayIndex : null;
       }
     },
-    [cancelAutoFocus, dayIndex, playing],
+    [cancelAutoFocus, dayIndex],
   );
 
   const handleSeek = useCallback(
     (nextDayIndex: number) => {
       cancelAutoFocus();
+      playbackModeRef.current = transitionPlaybackMode(playbackModeRef.current, 'manualNavigation');
       resetHandledEvents();
       lastScannedDayRef.current = null;
       jumpToDayIndex(nextDayIndex);
@@ -418,6 +444,7 @@ export default function App(): JSX.Element {
   const handleStepYear = useCallback(
     (deltaYears: number) => {
       cancelAutoFocus();
+      playbackModeRef.current = transitionPlaybackMode(playbackModeRef.current, 'manualNavigation');
       resetHandledEvents();
       lastScannedDayRef.current = null;
       stepYears(deltaYears);
@@ -620,6 +647,7 @@ export default function App(): JSX.Element {
     <div
       className="app-shell"
       data-testid="app-root"
+      data-playback-mode={playbackMode}
       data-auto-focus-phase={autoFocusPhase}
       data-last-focused-event={lastFocusedEventId ?? ''}
       data-handled-event-count={handledEventCount}
@@ -685,7 +713,7 @@ export default function App(): JSX.Element {
         dayIndex={dayIndex}
         startDate={startDate}
         endDate={endDate}
-        playing={playing}
+        playbackMode={playbackMode}
         speed={speed}
         granularity={granularity}
         eventFocusEnabled={eventFocusEnabled}

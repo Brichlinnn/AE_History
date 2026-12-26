@@ -154,7 +154,7 @@ test('plays, pauses and freezes the window; changes speed/granularity; steps yea
     const initialWindow = await currentWindowText(page);
     await page.keyboard.press('Space');
     await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-testid="playback-state"]')).toContainText('时间流动中');
+    await expect(page.locator('[data-testid="playback-state"]')).toContainText('播放中');
     await expect.poll(() => currentWindowText(page), { timeout: 4_000 }).not.toBe(initialWindow);
     await page.keyboard.press('Space');
     await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
@@ -775,17 +775,28 @@ test('auto focus locks the camera, flashes twice, dwells, auto-resumes and loops
     await expect(stage).toHaveAttribute('data-map-interaction-locked', 'true');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
 
-    // Space during the second emphasis wins immediately: cancel the plan and play now.
+    // Space during the second emphasis now locks the event instead of resuming.
     await page.keyboard.press('Space');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    await expect(page.locator('[data-testid="playback-state"]')).toHaveText('已手动暂停 · 当前事件锁定');
+    await expect(page.locator('[data-testid="playback-state-hint"]')).toHaveText('再按空格 / 播放继续');
+    const lockedWindow = await currentWindowText(page);
+    await page.waitForTimeout(2_500);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    expect(await currentWindowText(page)).toBe(lockedWindow);
 
-    // Disable further auto emphasis, then verify ordinary pause/drag/zoom controls.
+    // Disable further auto emphasis while locked, then an explicit Space resumes (focus off).
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await page.waitForTimeout(250);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(250);
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
     await expect(root).toHaveAttribute('data-handled-event-count', '2');
     await playToggle.click();
@@ -815,48 +826,70 @@ test('auto focus locks the camera, flashes twice, dwells, auto-resumes and loops
   }
 });
 
-test('manual play/pause and Space cancel auto-resume without duplicate resumes', async () => {
+test('manual button/Space during emphasis locks the event; only userPaused resumes', async () => {
   const context = await launchAtlas();
   const { page } = context;
   try {
     const root = page.locator('[data-testid="app-root"]');
     const stage = page.locator('[data-testid="map-stage"]');
     const playToggle = page.locator('[data-testid="play-toggle"]');
+    const playbackState = page.locator('[data-testid="playback-state"]');
     await page.locator('[data-testid="speed-0.25"]').click();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Space');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 6_000 });
+    await expect(root).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(playToggle).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
+    await expect(playToggle).toHaveAttribute('aria-label', /锁定暂停/);
+    await expect(playToggle.locator('.play-icon')).toHaveCount(0);
+    await expect(playbackState).toHaveText('事件聚焦暂停中 · 即将继续');
+    await expect(page.locator('[data-testid="shortcut-space-hint"]')).toContainText('锁定暂停');
     await expect(root).toHaveAttribute('data-handled-event-count', '1');
 
-    // Clicking the play button during emphasis cancels the plan and starts playing now.
+    // Clicking the pause button during emphasis cancels the plan and LOCKS the current event.
     await playToggle.click();
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
-    const windowAfterTakeover = await currentWindowText(page);
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(playbackState).toHaveText('已手动暂停 · 当前事件锁定');
+    await expect(page.locator('[data-testid="playback-state-hint"]')).toHaveText('再按空格 / 播放继续');
+    await expect(playToggle.locator('.play-icon')).toHaveCount(1);
+    const lockedWindow = await currentWindowText(page);
 
-    // Wait beyond the old 0.25x auto-resume deadline (3 s after emphasis began):
-    // a stale timer would pause playback or fire a duplicate resume here.
+    // Wait beyond the 0.25x auto-resume deadline: a stale timer must not resume or advance.
     await page.waitForTimeout(3_300);
-    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
-    expect(await currentWindowText(page)).not.toBe(windowAfterTakeover);
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    expect(await currentWindowText(page)).toBe(lockedWindow);
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
     await expect(root).toHaveAttribute('data-handled-event-count', '1');
     await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
 
-    // Manual click pause, Space resume, Space pause all behave normally.
+    // Only an explicit user play resumes. Ordinary pause/resume still alternate normally.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(playbackState).toHaveText('播放中');
+    await expect(page.locator('[data-testid="playback-state-hint"]')).toHaveCount(0);
+    await expect.poll(() => currentWindowText(page), { timeout: 2_000 }).not.toBe(lockedWindow);
     await playToggle.click();
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
     const frozenWindow = await currentWindowText(page);
     await page.waitForTimeout(400);
     expect(await currentWindowText(page)).toBe(frozenWindow);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
     await page.waitForTimeout(250);
     await page.keyboard.press('Space');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
@@ -1336,6 +1369,170 @@ test('rapid UK/US event switches leave exactly one current pulse and no stale to
     await expect(page.locator('[data-testid="event-marker-battle-long-island"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="event-marker-declaration-independence"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveAttribute('data-window-event-ids', /declaration-independence/);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('Space locks auto-focus pause; only the next explicit Space resumes to the next unhandled event', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const root = page.locator('[data-testid="app-root"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    const playbackState = page.locator('[data-testid="playback-state"]');
+    const playbackHint = page.locator('[data-testid="playback-state-hint"]');
+    const shortcut = page.locator('[data-testid="shortcut-space-hint"]');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+    // playing + Space is an immediate manual pause: no later focus may be triggered by the clock.
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await expect(playbackState).toHaveText('播放中');
+    await page.waitForTimeout(60);
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
+    await expect(root).toHaveAttribute('data-last-focused-event', '');
+    await expect(playbackState).toHaveText('已手动暂停 · 当前事件锁定');
+    const playingPausedWindow = await currentWindowText(page);
+    await page.waitForTimeout(800);
+    expect(await currentWindowText(page)).toBe(playingPausedWindow);
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+
+    // Play again and let the 1700 event auto-focus. Space during emphasis locks it.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 4_000 });
+    await expect(root).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(playbackState).toHaveText('事件聚焦暂停中 · 即将继续');
+    await expect(shortcut).toContainText('锁定暂停');
+    await expect(playToggle).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
+    await expect(playToggle).toHaveAttribute('aria-label', /锁定暂停/);
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(playbackState).toHaveText('已手动暂停 · 当前事件锁定');
+    await expect(playbackHint).toHaveText('再按空格 / 播放继续');
+    await expect(shortcut).toContainText('播放 / 继续');
+    await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Death of John Dryden');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
+    await page.waitForTimeout(160);
+    const frozen = await page.evaluate(() => ({
+      window: document.querySelector('[data-testid="current-window"]')?.textContent?.trim(),
+      slider: (document.querySelector('[data-testid="timeline-slider"]') as HTMLInputElement).value,
+      center: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-center'),
+      zoom: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-zoom'),
+    }));
+    await page.waitForTimeout(2_700);
+    expect(
+      await page.evaluate(() => ({
+        window: document.querySelector('[data-testid="current-window"]')?.textContent?.trim(),
+        slider: (document.querySelector('[data-testid="timeline-slider"]') as HTMLInputElement).value,
+        center: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-center'),
+        zoom: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-zoom'),
+      })),
+    ).toEqual(frozen);
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-handled-event-count', '1');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
+
+    // The next Space starts playback again; John is already handled, so the next hit is yale-founded.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(playbackState).toHaveText('播放中');
+    await expect(playbackHint).toHaveCount(0);
+    await page.waitForFunction(
+      () => {
+        const element = document.querySelector('[data-testid="app-root"]');
+        return (
+          element?.getAttribute('data-last-focused-event') === 'yale-founded' &&
+          element?.getAttribute('data-auto-focus-phase') !== 'idle'
+        );
+      },
+      null,
+      { timeout: 5_000, polling: 'raf' },
+    );
+    await expect(root).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    await expect(root).toHaveAttribute('data-auto-focus-group-ids', 'yale-founded');
+    await expect(playbackState).toHaveText('事件聚焦暂停中 · 即将继续');
+
+    // Two Space keydowns in the same task: autoFocusPaused -> userPaused -> playing.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      for (let index = 0; index < 2; index += 1) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      }
+    });
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-handled-event-count', '2');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'yale-founded');
+    await page.waitForFunction(
+      () => {
+        const element = document.querySelector('[data-testid="app-root"]');
+        return (
+          element?.getAttribute('data-last-focused-event') === 'anne-accession' &&
+          element?.getAttribute('data-auto-focus-phase') !== 'idle'
+        );
+      },
+      null,
+      { timeout: 5_000, polling: 'raf' },
+    );
+    await expect(root).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
+    await expect(root).toHaveAttribute('data-handled-event-count', '3');
+
+    // Three synchronous Space keydowns from auto-pause end in a stable user pause.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      for (let index = 0; index < 3; index += 1) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      }
+    });
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-handled-event-count', '3');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'anne-accession');
+    const lockedAgainWindow = await currentWindowText(page);
+    await page.waitForTimeout(1_000);
+    expect(await currentWindowText(page)).toBe(lockedAgainWindow);
+    await expect(root).toHaveAttribute('data-handled-event-count', '3');
+
+    // Esc closes the panel without changing the paused state; arrow stepping also stays user-paused.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    const beforeArrow = await currentWindowText(page);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => currentWindowText(page), { timeout: 2_000 }).not.toBe(beforeArrow);
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
+    await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-handled-event-count', '0');
+    await page.waitForTimeout(500);
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

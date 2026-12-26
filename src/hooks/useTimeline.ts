@@ -22,6 +22,7 @@ export interface TimelineController {
   granularity: Granularity;
   setSpeed: (speed: PlaybackSpeed) => void;
   setGranularity: (granularity: Granularity) => void;
+  play: () => void;
   togglePlay: () => void;
   pause: () => void;
   jumpToDate: (date: string) => void;
@@ -84,13 +85,8 @@ export function useTimeline(): TimelineController {
     return () => cancelAnimationFrame(animationFrame);
   }, [playing, speed]);
 
-  const togglePlay = useCallback(() => {
-    if (playingRef.current) {
-      playingRef.current = false;
-      setDayPosition(positionRef.current);
-      setPlaying(false);
-      return;
-    }
+  const play = useCallback(() => {
+    if (playingRef.current) return;
     if (positionRef.current >= MAX_DAY_INDEX - 0.001) {
       positionRef.current = 0;
       setDayPosition(0);
@@ -100,6 +96,11 @@ export function useTimeline(): TimelineController {
     playingRef.current = true;
     setPlaying(true);
   }, []);
+
+  const togglePlay = useCallback(() => {
+    if (playingRef.current) pause();
+    else play();
+  }, [pause, play]);
 
   const jumpToDate = useCallback(
     (date: string) => {
@@ -146,6 +147,7 @@ export function useTimeline(): TimelineController {
     granularity,
     setSpeed,
     setGranularity,
+    play,
     togglePlay,
     pause,
     jumpToDate,

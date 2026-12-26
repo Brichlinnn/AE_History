@@ -2980,6 +2980,14 @@ kbd {
     0 5px 18px rgba(205, 151, 78, 0.3);
 }
 
+.play-button.is-auto-paused {
+  background: linear-gradient(145deg, #eed5ad, #cda36e);
+  box-shadow:
+    0 0 0 4px rgba(226, 179, 102, 0.1),
+    0 0 0 1px rgba(243, 208, 150, 0.4),
+    0 5px 18px rgba(205, 151, 78, 0.26);
+}
+
 .play-icon {
   margin-left: 3px;
 }
@@ -3050,6 +3058,26 @@ kbd {
   background: #f3c879;
   box-shadow: 0 0 0 3px rgba(243, 200, 121, 0.15);
   animation: pulseDot 1.3s ease-in-out infinite;
+}
+
+.play-state.is-auto-paused {
+  color: #e7c58e;
+}
+
+.play-state.is-auto-paused .state-dot {
+  background: #e7b574;
+  box-shadow: 0 0 0 3px rgba(231, 181, 116, 0.14);
+  animation: pulseDot 1.3s ease-in-out infinite;
+}
+
+.play-state.is-user-paused {
+  color: #c6b391;
+}
+
+.play-state-hint {
+  color: #cbb894;
+  font-size: 10px;
+  letter-spacing: 0.015em;
 }
 
 .timeline-window-block {
@@ -4233,6 +4261,10 @@ kbd {
   }
 
   .timeline-window-hint {
+    display: none;
+  }
+
+  .play-state-hint {
     display: none;
   }
 

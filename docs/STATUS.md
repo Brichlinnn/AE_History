@@ -453,6 +453,26 @@
 2. 非关键地点同日聚合仅对相同 place_id+date_start；非 key 同 place 不同日期仍各自独立 marker（沿用径向 offset 摆位）；15km 阈值可经 helper 参数配置，未加 UI 设置。
 3. 当前数据所有坐标有效；无效数据的跳过与警告由单测/代码路径覆盖，未造无效真实数据。自动聚焦 schedule/handled 重置、开关会话级、未签名 exe、未推送发布等其他遗留同 §16.5/§17.5；未改数据内容。
 
+## 自动聚焦“系统暂停 / 用户暂停”冲突修复 · 2026-12-26
+
+### 根因与状态机
+- 旧实现只有 `playing` boolean，autoFocusPaused 是 `playing=false + autoFocusPhase` 的隐式组合。自动聚焦时时间轴已暂停，旧 `handleTogglePlay` 却先 `cancelAutoFocus()` 再 `togglePlay()`，把暂停反转为播放，于是用户在聚焦暂停中按 Space/暂停按钮会直接跳过强调并推进下一事件；UI 同时显示 Play 图标和泛化的“Space 播放 / 暂停”。
+- 新增纯模块 `src/lib/playbackState.ts` 明确三态 `playing` / `autoFocusPaused` / `userPaused`：`getPlaybackMode(playing, autoFocusPhase)`、`transitionPlaybackMode`、`getPlaybackTogglePlan`、`PLAYBACK_MODE_TEXT`。`toggle` 在 playing/autoFocusPaused 都转 userPaused，仅 userPaused→playing；`autoFocusStart` 仅 playing→autoFocusPaused；`autoFocusResume` 仅 autoFocusPaused→playing（userPaused 上无效）；`autoFocusCancelled/focusDisabled` 只把 autoFocusPaused→userPaused；manualNavigation 永远→userPaused。只有 userPaused 的 toggle plan 才 `play`，其余 `pause`。
+- `App` 用 `playbackModeRef` 同步跟踪即时模式（同 task 连续 Space 也读取最新值）；`handleTogglePlay` 依 plan 先 cancel 再显式 `pause()` 或 `play()`。`useTimeline` 新增幂等 `play()`（不再仅靠 toggle 布尔反转）。`beginAutoFocusGroup` 只允许从 playing 进入；自动恢复末步同时校验 enabled/token/session/playing/autoFocusPaused 后才转 playing、idle 并 `play()`；取消/用户接管继续清 token/timer/session/pulse 并 `map.stop()`。手动选择、搜索、滑杆、方向键、关闭开关按各自规则转 userPaused 或保持 playing。
+- UI：根节点/Timeline/按钮加 `data-playback-mode`；状态徽标精确显示“播放中” / “事件聚焦暂停中 · 即将继续” / “已手动暂停 · 当前事件锁定”；autoFocusPaused 按钮显示 Pause 图标、`is-auto-paused`、aria“锁定暂停，停止自动继续”和明确的 title，只有 userPaused 显示 Play 图标；userPaused 追加可见提示“再按空格 / 播放继续”（`playback-state-hint`）；空格提示随态变为“暂停” / “锁定暂停（不恢复）” / “播放 / 继续”；AboutDialog 的 Space 说明同步更新。Esc 仍仅关面板；方向键仍跳年并 userPaused；未改地图/标记/事件流/筛选/详情/关键地点面板逻辑，数据/schema 未动。
+
+### 验证
+- `_tooling/pausefix-release-logs`：`npm run lint` 0；`npm test` 0——Vitest **10 文件 / 74 用例**（新增 `tests/unit/playbackState.test.ts` 6 例覆盖三态、toggle/resume/cancel/manualNavigation 转移及锁定→恢复后 handled 去重）；Playwright **21 用例**（17 atlas + 4 resilience，1.8m）全过；`npm run build` 0（Vite 3.42s；JS 1,043.44 kB / gzip 296.06，CSS 126.51 kB / gzip 22.30，HTML 0.78 kB）；`npm run dist:win` 0。
+- 新增 E2E `Space locks auto-focus pause; only the next explicit Space resumes to the next unhandled event`（9.9s）：playing 中 Space→userPaused 且越过事件日期 handled 仍 0；随后命中 John→autoFocusPaused 文案/Pause 图标/锁定提示验证；Space 锁定→idle/userPaused、John 详情/handled1/lastFocused 保留、解锁、pulse0；等 2.7s（超过 1× 2300ms 恢复期限）window/slider/center/zoom 完全不变；再 Space 才播放并命中 yale-founded（handled2，不重触发 John）；同一 task 连按 2 次 Space：autoFocusPaused→userPaused→playing，最终 playing/idle、handled2、随后 anne-accession（handled3）；同一 task 连按 3 次 Space 最终 userPaused/idle/handled3，等 1s 冻结；Esc 关面板不改状态、ArrowRight 跳年仍 userPaused 且 handled 归零。
+- 改写 `manual button/Space during emphasis locks the event; only userPaused resumes`（8.2s）：0.25× flying 中点击按钮→idle/userPaused/aria false/解锁、John 详情保留；等 3.3s 超过旧 3s 恢复期限仍暂停且 window 不变；再 Space 才播放并推进，之后普通暂停/恢复继续正常；三态 icon/aria/shortcut 断言通过。`auto focus … loops`（11.9s）里第二次 Space 改断言锁定（userPaused、2.5s 冻结），再切关闭开关并显式 Space 恢复、验证普通暂停/拖拽/缩放；同日 Gettysburg 聚合/auto-resume（4.5s）、跨城市 fitBounds（5.8s）、关闭开关取消（7.1s）及所有手动/搜索/筛选/关键地点/标记回归均通过。
+- **最终产物**：Setup **88,792,848 字节** / SHA-256 `1defa26b7027a89787f48a92b5f9c6f53a5017f8fee0306e787e22df0da7b169`（18:21:33）；portable **88,369,099 字节** / SHA-256 `7e4fc30f4735513620d52f85f9845d18272773ad4c247e745de6253ec92b80e8`（18:21:35）；已安装 exe mtime **18:21:30**、字节 210,221,568、SHA-256 `95b07938c4af42d93ecf4787aabd980a58a51b95ba360c34147f756b41f52dd2`（与 win-unpacked 一致）；两 exe 仍 NotSigned、版本 0.1.0。`Setup.exe /S` 覆盖安装 0；`verify:packaged` 对新 unpacked 和已安装 exe 均 0（373/137/16/177，0 报错）；`release/SHA256SUMS.txt` 已刷新。
+- **断网 CDP 冒烟**：新 `_tooling/packaged-pause-smoke.mjs` 在已安装与 portable 均 0——初始 userPaused→Space 命中 John（autoFocusPaused 文案/锁定暂停文案）→Space 锁定 userPaused/idle/详情保留/handled1→等 2.8s 超过旧恢复期限 window/slider/center/zoom 完全冻结→再 Space 恢复至 yale-founded（handled2）→同 task 2 次 Space 最终 playing/idle、handled2、随后 anne-accession（handled3）→同 task 3 次 Space 最终 userPaused/idle/handled3 并 0.9s 冻结；console/page errors 0、非本地资源 0、`[network-guard]` 0、日志 packaged true、子进程退出。原 `_tooling/packaged-focus-smoke.mjs` 在已安装/portable 也仍 0（自动循环、关闭开关取消、恢复播放、离线 0 报错）。结果见 `_tooling/installed-pausefix-*.json` / `_tooling/portable-pausefix-*.json`。
+
+### 已知限制
+- 在飞行/闪烁途中锁定/用户接管会立即停止相机动画并清 pulse，视角停在锁定瞬间的当前投影，不补播未完成动画；当前整组已记 handled，只有 userPaused 下的显式 Space 才从下一未处理事件继续。
+- 关闭自动聚焦开关时：playing 保持播放；autoFocusPaused 清计划并转 userPaused（保持暂停）；userPaused 不变。`handledEventIds` 在触发时先记整组、锁定不撤销；手动滑杆/步进/搜索/方向键仍按原规则重置去重。Esc 只关面板不改状态。≤1280px 响应式隐藏 `playback-state-hint` 的可见文字（状态徽标/按钮 title+aria/快捷键提示仍在），默认 1480px 可见。
+- 本轮只改播放状态机、快捷键/按钮行为、自动恢复/取消路径、快捷键提示与必要样式；既有 schedule 参数/中途换速、地图 marker 15km 合并与地点面板差异、开关会话级、未签名 exe、未推送/未重打 Tag/Release、离线为进程级等限制沿用 §16.5/§17.5/§18.4。数据仍 373 seed / verified0，schema 未改。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据
