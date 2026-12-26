@@ -228,15 +228,31 @@ describe('dynamic historical labels', () => {
         expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC', 'SWEDEN', 'DENMARK–NORWAY']),
       );
     }
-    // At city zoom the parent UK/GB labels yield to internal UK regions.
+    // At regional zoom the parent UK/GB label remains alongside internal
+    // regions (the main label stays available through map max zoom 12).
     const labels1845Regional = selectMapLabels(territories, 1845, 4.39).map((label) => label.name_en);
     expect(labels1845Regional).toContain('UNITED KINGDOM');
     expect(labels1845Regional).not.toContain('ENGLAND');
     const labels1845City = selectMapLabels(territories, 1845, 7.3).map((label) => label.name_en);
-    for (const expected of ['ENGLAND', 'SCOTLAND', 'WALES', 'IRELAND']) expect(labels1845City).toContain(expected);
-    expect(labels1845City).not.toContain('UNITED KINGDOM');
-    // High city-level zoom hides polity labels so markers and events dominate.
-    expect(selectMapLabels(territories, 1654, 10)).toEqual([]);
+    for (const expected of ['UNITED KINGDOM', 'ENGLAND', 'SCOTLAND', 'WALES', 'IRELAND']) {
+      expect(labels1845City).toContain(expected);
+    }
+    // City-level zoom keeps polity labels alive (max_zoom 12) so a local view
+    // never loses the country name; runtime detail names take over at >=5.3.
+    for (const zoom of [10, 12]) {
+      const highZoom1654 = selectMapLabels(territories, 1654, zoom).map((label) => label.name_en);
+      for (const expected of ['ENGLAND', 'FRANCE', 'DUTCH REPUBLIC', 'SPANISH NETHERLANDS']) {
+        expect(highZoom1654, `${zoom}:${expected}`).toContain(expected);
+      }
+    }
+    const england1630 = territories.features.find((feature) => feature.properties.id === 'england-1600')!;
+    expect(england1630.properties.max_zoom).toBeGreaterThanOrEqual(10);
+    expect(england1630.properties.detail_name_en).toBe('KINGDOM OF ENGLAND');
+    expect(england1630.properties.detail_name_zh).toBe('英格兰王国');
+    expect(territories.features.find((feature) => feature.properties.id === 'france-1600')!.properties.detail_name_en).toBe('KINGDOM OF FRANCE');
+    expect(territories.features.find((feature) => feature.properties.id === 'great-britain-1707')!.properties.detail_name_en).toBe('KINGDOM OF GREAT BRITAIN');
+    expect(territories.features.find((feature) => feature.properties.id === 'united-kingdom-1801')!.properties.detail_name_en).toBe('UNITED KINGDOM OF GREAT BRITAIN AND IRELAND');
+    expect(england1630.properties.label_candidates!.length).toBeGreaterThanOrEqual(24);
   });
 });
 

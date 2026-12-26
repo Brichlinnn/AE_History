@@ -2365,6 +2365,22 @@ kbd {
   opacity: 1;
 }
 
+/* Soft/secondary city labels yield to polity labels during collision. The
+   marker stays clickable and hover/focus/selection/event emphasis still
+   reveals the label. */
+.key-place-marker[data-label-collapsed='true'] .key-place-label {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.key-place-marker[data-label-collapsed='true']:hover .key-place-label,
+.key-place-marker[data-label-collapsed='true']:focus-visible .key-place-label,
+.key-place-marker[data-label-collapsed='true'].is-selected .key-place-label,
+.key-place-marker[data-label-collapsed='true'].is-focus-flash .key-place-label {
+  visibility: visible;
+  opacity: 1;
+}
+
 /* At the cross-Atlantic overview only the era's priority cities stay as
    markers; secondary cities return as soon as the camera zooms in or one of
    them has a window event (or is selected/focused). */

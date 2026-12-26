@@ -118,6 +118,26 @@ async function readHistoryMapState(page: Page): Promise<{
   });
 }
 
+async function readVisibleCityLabelTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('.key-place-marker')).flatMap((marker) => {
+      const label = marker.querySelector<HTMLElement>('.key-place-label');
+      if (!label || !label.offsetWidth) return [];
+      const style = getComputedStyle(label);
+      const rect = label.getBoundingClientRect();
+      const visible =
+        style.display !== 'none' &&
+        style.visibility !== 'hidden' &&
+        style.opacity !== '0' &&
+        rect.right > 0 &&
+        rect.left < window.innerWidth &&
+        rect.bottom > 0 &&
+        rect.top < window.innerHeight;
+      return visible ? [label.textContent ?? ''] : [];
+    }),
+  );
+}
+
 test('boots offline with the 1700 window, bundled historical territories, era key places and no network dependency', async () => {
   const context = await launchAtlas();
   const { page } = context;
@@ -1895,7 +1915,12 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
       .poll(async () => (await readHistoryMapState(page)).visibleLabelIds, { timeout: 4_000 })
       .toEqual(expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk']));
     const detailView = await readHistoryMapState(page);
-    expect(detailView.visibleLabelNames).not.toContain('UNITED KINGDOM');
+    expect(detailView.visibleLabelIds).toEqual(
+      expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk', 'united-kingdom-1801']),
+    );
+    expect(detailView.visibleLabelNames).toContain('UNITED KINGDOM OF GREAT BRITAIN AND IRELAND');
+    expect(detailView.labelMarkerOverlaps).toEqual([]);
+    expect(detailView.labelLabelOverlaps).toEqual([]);
     expect(detailView.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
     expect(detailView.labelMarkerOverlaps).toEqual([]);
     expect(detailView.labelLabelOverlaps).toEqual([]);
@@ -2034,6 +2059,162 @@ test('clicking a schematic territory shows its source note; layer switches persi
       await expect(page.locator('[data-testid="map-stage"]'), attr).toHaveAttribute(attr, 'off');
     }
     await expect(page.locator('[data-testid^="map-label-"][data-visible="true"]')).toHaveCount(0);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('1630 high zoom keeps formal polity names, priority cities and dynamic interior anchors in England/Low Countries/France', async () => {
+  test.setTimeout(120_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const stage = page.locator('[data-testid="map-stage"]');
+    const search = page.locator('[data-testid="search-input"]');
+    const names = async () => (await readHistoryMapState(page)).visibleLabelNames;
+    const zoom = async () => Number(await stage.getAttribute('data-map-zoom'));
+    const dynamicLabels = async () => Number(await stage.getAttribute('data-dynamic-map-labels') ?? '0');
+    await seekTimelineToDate(page, '1630-07-01');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 4_000 }).toBe(1630);
+
+    await search.fill('London');
+    await page.locator('[data-testid="search-result-place-london"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(5.95);
+    await expect.poll(zoom, { timeout: 6_000 }).toBeLessThan(6.05);
+    await expect
+      .poll(names, { timeout: 6_000 })
+      .toEqual(expect.arrayContaining(['KINGDOM OF ENGLAND', 'KINGDOM OF FRANCE', 'SPANISH NETHERLANDS']));
+    const london6 = await readHistoryMapState(page);
+    expect(london6.visibleLabelIds).toEqual(expect.arrayContaining(['england-1600', 'france-1600', 'spanish-netherlands']));
+    expect(london6.labelMarkerOverlaps).toEqual([]);
+    expect(london6.labelLabelOverlaps).toEqual([]);
+    expect(await readVisibleCityLabelTexts(page)).toEqual(expect.arrayContaining(['伦敦', '牛津', '剑桥']));
+
+    await page.locator('[data-testid="map-zoom-in"]').click();
+    await expect.poll(zoom, { timeout: 5_000 }).toBeGreaterThanOrEqual(6.95);
+    await expect.poll(names, { timeout: 5_000 }).toContain('KINGDOM OF ENGLAND');
+    const london7 = await readHistoryMapState(page);
+    expect(london7.labelMarkerOverlaps).toEqual([]);
+    expect(london7.labelLabelOverlaps).toEqual([]);
+    expect(await readVisibleCityLabelTexts(page)).toEqual(expect.arrayContaining(['伦敦', '牛津', '剑桥']));
+
+    for (let step = 0; step < 3; step += 1) await page.locator('[data-testid="map-zoom-in"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(9.95);
+    await expect.poll(names, { timeout: 5_000 }).toContain('KINGDOM OF ENGLAND');
+    const england10 = await readHistoryMapState(page);
+    expect(england10.visibleLabelIds).toContain('england-1600');
+    expect(england10.labelMarkerOverlaps).toEqual([]);
+    expect(england10.labelLabelOverlaps).toEqual([]);
+    expect(await readVisibleCityLabelTexts(page)).toContain('伦敦');
+
+    await page.locator('[data-testid="map-reset-view"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeLessThan(3.1);
+    await search.fill('Ghent');
+    await page.locator('[data-testid="search-result-place-ghent"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(5.95);
+    await expect
+      .poll(names, { timeout: 6_000 })
+      .toEqual(expect.arrayContaining(['KINGDOM OF ENGLAND', 'KINGDOM OF FRANCE', 'DUTCH REPUBLIC', 'SPANISH NETHERLANDS']));
+    const ghent6 = await readHistoryMapState(page);
+    expect(ghent6.labelMarkerOverlaps).toEqual([]);
+    expect(ghent6.labelLabelOverlaps).toEqual([]);
+    expect(await dynamicLabels()).toBeGreaterThan(0);
+    for (let step = 0; step < 2; step += 1) await page.locator('[data-testid="map-zoom-in"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(7.95);
+    await expect
+      .poll(names, { timeout: 5_000 })
+      .toEqual(expect.arrayContaining(['DUTCH REPUBLIC', 'SPANISH NETHERLANDS', 'KINGDOM OF FRANCE']));
+    const ghent8 = await readHistoryMapState(page);
+    expect(ghent8.labelMarkerOverlaps).toEqual([]);
+    expect(ghent8.labelLabelOverlaps).toEqual([]);
+    expect(await dynamicLabels()).toBeGreaterThan(0);
+
+    await page.locator('[data-testid="map-reset-view"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeLessThan(3.1);
+    await search.fill('Paris');
+    await page.locator('[data-testid="search-result-place-paris"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(5.95);
+    for (let step = 0; step < 2; step += 1) await page.locator('[data-testid="map-zoom-in"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(7.95);
+    await expect.poll(names, { timeout: 5_000 }).toContain('KINGDOM OF FRANCE');
+    expect((await readHistoryMapState(page)).labelMarkerOverlaps).toEqual([]);
+
+    await page.locator('[data-testid="map-reset-view"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeLessThan(3.1);
+    await search.fill('Bristol');
+    await page.locator('[data-testid="search-result-place-bristol"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(5.95);
+    for (let step = 0; step < 6; step += 1) await page.locator('[data-testid="map-zoom-in"]').click();
+    await expect.poll(zoom, { timeout: 8_000 }).toBeGreaterThanOrEqual(11.95);
+    await expect.poll(names, { timeout: 5_000 }).toContain('KINGDOM OF ENGLAND');
+    const bristol12 = await readHistoryMapState(page);
+    const englandAtMaxZoom = page.locator('[data-map-label="england-1600"][data-visible="true"]');
+    await expect(englandAtMaxZoom).toHaveAttribute('data-anchor-mode', 'dynamic');
+    await expect(englandAtMaxZoom).toHaveAttribute('data-anchor-index', /^dynamic-/);
+    expect(bristol12.labelMarkerOverlaps).toEqual([]);
+    expect(bristol12.labelLabelOverlaps).toEqual([]);
+    expect(await readVisibleCityLabelTexts(page)).toContain('布里斯托');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('formal polity labels persist at regional/city zoom across 1707, 1762, 1801, 1848, 1922 and 2025 including North America', async () => {
+  test.setTimeout(105_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const stage = page.locator('[data-testid="map-stage"]');
+    const search = page.locator('[data-testid="search-input"]');
+    const names = async () => (await readHistoryMapState(page)).visibleLabelNames;
+    const zoom = async () => Number(await stage.getAttribute('data-map-zoom'));
+    const cases = [
+      { year: 1707, id: 'great-britain-1707', name: 'KINGDOM OF GREAT BRITAIN' },
+      { year: 1762, id: 'great-britain-1707', name: 'KINGDOM OF GREAT BRITAIN' },
+      { year: 1801, id: 'united-kingdom-1801', name: 'UNITED KINGDOM OF GREAT BRITAIN AND IRELAND' },
+      { year: 1848, id: 'united-kingdom-1801', name: 'UNITED KINGDOM OF GREAT BRITAIN AND IRELAND' },
+      { year: 1922, id: 'united-kingdom-1922', name: 'UNITED KINGDOM OF GREAT BRITAIN AND NORTHERN IRELAND' },
+      { year: 2025, id: 'united-kingdom-1922', name: 'UNITED KINGDOM OF GREAT BRITAIN AND NORTHERN IRELAND' },
+    ];
+    await seekTimelineToDate(page, '1707-07-01');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 4_000 }).toBe(1707);
+    await search.fill('London');
+    await page.locator('[data-testid="search-result-place-london"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(5.95);
+    await expect.poll(names, { timeout: 6_000 }).toContain('KINGDOM OF GREAT BRITAIN');
+    for (const [index, item] of cases.entries()) {
+      if (index > 0) {
+        await seekTimelineToDate(page, `${item.year}-07-01`);
+        await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 4_000 }).toBe(item.year);
+      }
+      await expect.poll(names, { timeout: 5_000 }).toContain(item.name);
+      const state = await readHistoryMapState(page);
+      expect(state.visibleLabelIds, `${item.year} ${item.id}`).toContain(item.id);
+      expect(state.labelMarkerOverlaps, `${item.year} marker overlaps`).toEqual([]);
+      expect(state.labelLabelOverlaps, `${item.year} label overlaps`).toEqual([]);
+      expect(await readVisibleCityLabelTexts(page), `${item.year} London`).toContain('伦敦');
+    }
+
+    await search.fill('New York');
+    await page.locator('[data-testid="search-result-place-new-york"]').click();
+    await expect.poll(zoom, { timeout: 6_000 }).toBeGreaterThanOrEqual(5.95);
+    await expect.poll(names, { timeout: 6_000 }).toContain('UNITED STATES');
+    const newYork2025 = await readHistoryMapState(page);
+    expect(newYork2025.visibleLabelIds).toContain('united-states-1865');
+    expect(newYork2025.labelMarkerOverlaps).toEqual([]);
+    expect(newYork2025.labelLabelOverlaps).toEqual([]);
+    expect(await readVisibleCityLabelTexts(page)).toContain('纽约');
+
+    await seekTimelineToDate(page, '1922-07-01');
+    await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 4_000 }).toBe(1922);
+    await expect.poll(names, { timeout: 5_000 }).toContain('UNITED STATES');
+    const newYork1922 = await readHistoryMapState(page);
+    expect(newYork1922.visibleLabelIds).toContain('united-states-1865');
+    expect(newYork1922.labelMarkerOverlaps).toEqual([]);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

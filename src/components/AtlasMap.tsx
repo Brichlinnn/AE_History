@@ -22,6 +22,7 @@ import {
   selectMapLabels,
   type MapLabel,
   type TerritoryCollection,
+  type TerritoryFeature,
 } from '../lib/historicalMap';
 import type { MapLayerState } from '../lib/mapLayerPreferences';
 import {
@@ -146,6 +147,99 @@ const LABEL_POSITIONS: Record<string, 'top' | 'bottom' | 'left' | 'right'> = {
   jamestown: 'bottom',
   gettysburg: 'left',
 };
+// These key cities must remain legible even when they share the viewport with
+// a country name. Other (secondary) key-place labels may yield to polities.
+const HARD_CITY_LABEL_IDS = new Set([...PRIORITY_PLACE_IDS, 'oxford', 'cambridge']);
+// At cross-Atlantic/mid zoom, dominant polity names are the primary reading
+// layer; city labels only stay where they fit. From regional/city zoom on,
+// key/active cities become hard anchors and polity labels must avoid them.
+const CITY_LABEL_PROTECT_ZOOM = 5;
+
+type LabelBoundingBox = [number, number, number, number];
+interface IndexedTerritoryGeometry {
+  bbox: LabelBoundingBox;
+  polygons: Array<{ bbox: LabelBoundingBox; rings: number[][][] }>;
+}
+const territoryGeometryCache = new WeakMap<TerritoryFeature, IndexedTerritoryGeometry | null>();
+
+function ringBoundingBox(ring: number[][]): LabelBoundingBox {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const coordinate of ring) {
+    if (coordinate[0] < minX) minX = coordinate[0];
+    if (coordinate[0] > maxX) maxX = coordinate[0];
+    if (coordinate[1] < minY) minY = coordinate[1];
+    if (coordinate[1] > maxY) maxY = coordinate[1];
+  }
+  return [minX, minY, maxX, maxY];
+}
+
+function indexedTerritoryGeometry(feature: TerritoryFeature): IndexedTerritoryGeometry | null {
+  const cached = territoryGeometryCache.get(feature);
+  if (cached !== undefined) return cached;
+  const geometry = feature.geometry;
+  let raw: number[][][][];
+  if (geometry.type === 'Polygon') raw = [geometry.coordinates as unknown as number[][][]];
+  else if (geometry.type === 'MultiPolygon') raw = geometry.coordinates as unknown as number[][][][];
+  else {
+    territoryGeometryCache.set(feature, null);
+    return null;
+  }
+  const polygons = raw.map((rings) => ({ bbox: ringBoundingBox(rings[0]), rings }));
+  const bbox = polygons.reduce<LabelBoundingBox>(
+    (acc, polygon) => [
+      Math.min(acc[0], polygon.bbox[0]),
+      Math.min(acc[1], polygon.bbox[1]),
+      Math.max(acc[2], polygon.bbox[2]),
+      Math.max(acc[3], polygon.bbox[3]),
+    ],
+    [Infinity, Infinity, -Infinity, -Infinity],
+  );
+  const indexed = { bbox, polygons };
+  territoryGeometryCache.set(feature, indexed);
+  return indexed;
+}
+
+function labelPointInRing(point: [number, number], ring: number[][]): boolean {
+  const [x, y] = point;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function territoryGeometryContains(feature: TerritoryFeature, point: [number, number]): boolean {
+  const indexed = indexedTerritoryGeometry(feature);
+  if (!indexed) return false;
+  const { bbox } = indexed;
+  if (point[0] < bbox[0] || point[0] > bbox[2] || point[1] < bbox[1] || point[1] > bbox[3]) return false;
+  return indexed.polygons.some(
+    (polygon) =>
+      point[0] >= polygon.bbox[0] &&
+      point[0] <= polygon.bbox[2] &&
+      point[1] >= polygon.bbox[1] &&
+      point[1] <= polygon.bbox[3] &&
+      labelPointInRing(point, polygon.rings[0]) &&
+      !polygon.rings.slice(1).some((hole) => labelPointInRing(point, hole)),
+  );
+}
+
+function labelBoxAt(
+  centerX: number,
+  centerY: number,
+  width: number,
+  height: number,
+): { left: number; top: number; right: number; bottom: number } {
+  return {
+    left: centerX - width / 2 - 1,
+    top: centerY - height / 2 - 0.5,
+    right: centerX + width / 2 + 1,
+    bottom: centerY + height / 2 + 0.5,
+  };
+}
+
 function buildGraticule(): FeatureCollection<Geometry, GeoJsonProperties> {
   const features: Array<{ type: 'Feature'; properties: Record<string, never>; geometry: LineString }> = [];
   for (let lon = -180; lon <= 180; lon += 15) {
@@ -475,6 +569,13 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     [territoryCollection, snapshotYear],
   );
   const allMapLabels = useMemo(() => getAllMapLabels(territoryCollection), [territoryCollection]);
+  const territoryFeatureById = useMemo(
+    () =>
+      new globalThis.Map(
+        territoryCollection.features.map((feature) => [feature.properties.id, feature] as const),
+      ),
+    [territoryCollection],
+  );
   const markerModel = useMemo(
     () => buildWindowMarkerModel(windowEvents, data.places, { activeKeyPlaceIds: visibleKeyPlaceIds }),
     [windowEvents, data.places, visibleKeyPlaceIds],
@@ -962,6 +1063,21 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const handleZoomEnd = () => {
       if (nativeGestureActive && !isCameraAnimating) syncTargetFromMap();
     };
+    const handleExternalMoveEnd = () => {
+      // Manual search/place/event flyTo animations are not exclusive focus
+      // locks and do not go through zoomBy(). Resync the shared target when
+      // such an external camera change settles, otherwise the next +/wheel
+      // step would pull the camera back to the pre-jump target zoom.
+      if (
+        isCameraAnimating ||
+        cameraNativeAnimatingRef.current ||
+        nativeGestureActive ||
+        cameraDraggingRef.current
+      ) {
+        return;
+      }
+      syncTargetFromMap();
+    };
     const handleFocusIn = (event: FocusEvent) => {
       if (!isEditableTarget(event.target)) return;
       clearKeys();
@@ -1020,6 +1136,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     map.on('dragstart', handleDragStart);
     map.on('dragend', handleDragEnd);
     map.on('zoomend', handleZoomEnd);
+    map.on('moveend', handleExternalMoveEnd);
     updateCameraDataset();
 
     return () => {
@@ -1041,6 +1158,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       map.off('dragstart', handleDragStart);
       map.off('dragend', handleDragEnd);
       map.off('zoomend', handleZoomEnd);
+      map.off('moveend', handleExternalMoveEnd);
       resetAllCameraMotion();
       if (cameraControllerRef.current === controller) cameraControllerRef.current = null;
     };
@@ -1403,6 +1521,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     const entries = mapLabelEntriesRef.current;
     if (!map || !container || !shell) return;
     let frame: number | null = null;
+    let timer: number | null = null;
     const update = () => {
       frame = null;
       if (mapLabelEntriesRef.current !== entries) return;
@@ -1412,7 +1531,11 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         entry.element.dataset.visible = 'false';
         delete entry.element.dataset.collision;
         delete entry.element.dataset.anchorIndex;
+        delete entry.element.dataset.anchorMode;
         delete entry.element.dataset.collisionAttempts;
+      }
+      for (const marker of container.querySelectorAll<HTMLElement>('.key-place-marker')) {
+        delete marker.dataset.labelCollapsed;
       }
       shell.dataset.mapLabelYear = String(snapshotYear);
       shell.dataset.mapLabelLayer = mapLayers.labels ? 'on' : 'off';
@@ -1423,6 +1546,12 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       const zoom = map.getZoom();
       const labels = selectMapLabels(territoryCollection, snapshotYear, zoom);
       const occupied: Array<{ left: number; top: number; right: number; bottom: number; source: string }> = [];
+      const softCityLabels: Array<{
+        marker: HTMLElement;
+        element: HTMLElement;
+        rect: { left: number; top: number; right: number; bottom: number };
+        source: string;
+      }> = [];
       const containerRect = container.getBoundingClientRect();
       const reserve = (element: HTMLElement, pad: number, source: string) => {
         const rect = element.getBoundingClientRect();
@@ -1447,8 +1576,27 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
             `marker:${keyMarker.dataset.testid ?? 'key-place'}`,
           );
         }
-        if (keyLabel && keyLabel.offsetWidth > 0 && getComputedStyle(keyLabel).visibility !== 'hidden') {
-          reserve(keyLabel, 1.5, `key-label:${keyMarker.dataset.testid ?? 'key-place'}`);
+        if (keyLabel && keyLabel.offsetWidth > 0) {
+          const labelStyle = getComputedStyle(keyLabel);
+          if (labelStyle.visibility === 'hidden' || labelStyle.opacity === '0') continue;
+          const raw = keyLabel.getBoundingClientRect();
+          const rect = {
+            left: raw.left - containerRect.left - 1.5,
+            top: raw.top - containerRect.top - 1.5,
+            right: raw.right - containerRect.left + 1.5,
+            bottom: raw.bottom - containerRect.top + 1.5,
+          };
+          const placeId = keyMarker.dataset.placeId ?? '';
+          const hardCityLabel =
+            keyMarker.classList.contains('is-selected') ||
+            keyMarker.classList.contains('is-focus-flash') ||
+            (zoom >= CITY_LABEL_PROTECT_ZOOM &&
+              (HARD_CITY_LABEL_IDS.has(placeId) ||
+                keyMarker.dataset.priority === 'true' ||
+                keyMarker.classList.contains('is-active')));
+          const source = `key-label:${keyMarker.dataset.testid ?? 'key-place'}`;
+          if (hardCityLabel) occupied.push({ ...rect, source });
+          else softCityLabels.push({ marker: keyMarker, element: keyLabel, rect, source });
         }
       }
       for (const element of container.querySelectorAll<HTMLElement>('.event-marker')) {
@@ -1473,11 +1621,90 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       }
       const viewportWidth = container.clientWidth;
       const viewportHeight = container.clientHeight;
+      const isBoxBlocked = (box: { left: number; top: number; right: number; bottom: number }) =>
+        box.right > viewportWidth ||
+        box.left < 0 ||
+        box.bottom > viewportHeight ||
+        box.top < 0 ||
+        occupied.some(
+          (rect) =>
+            box.left < rect.right &&
+            box.right > rect.left &&
+            box.top < rect.bottom &&
+            box.bottom > rect.top,
+        );
+      const findDynamicAnchor = (
+        feature: TerritoryFeature,
+        width: number,
+        height: number,
+      ): {
+        box: { left: number; top: number; right: number; bottom: number };
+        centerX: number;
+        centerY: number;
+        lngLat: [number, number];
+        grid: string;
+      } | null => {
+        const pad = 7;
+        const minX = width / 2 + pad;
+        const maxX = viewportWidth - width / 2 - pad;
+        const minY = height / 2 + pad;
+        const maxY = viewportHeight - height / 2 - pad;
+        if (maxX < minX || maxY < minY) return null;
+        const centerX = viewportWidth / 2;
+        const centerY = viewportHeight / 2;
+        for (const [cols, rows, label] of [
+          [9, 7, 'coarse'],
+          [17, 11, 'fine'],
+        ] as const) {
+          const points: Array<{ x: number; y: number }> = [];
+          for (let row = 0; row < rows; row += 1) {
+            for (let col = 0; col < cols; col += 1) {
+              points.push({
+                x: minX + ((maxX - minX) * col) / (cols - 1),
+                y: minY + ((maxY - minY) * row) / (rows - 1),
+              });
+            }
+          }
+          // Prefer the middle of the visible area, then fill the rest of the
+          // viewport grid. This is stable per camera position and gives a
+          // country label a real on-land anchor whenever any of its land is
+          // visible, even if all precomputed centroid/subregion anchors left
+          // the viewport during a deep zoom/pan.
+          points.sort(
+            (a, b) =>
+              Math.abs(a.x - centerX) + Math.abs(a.y - centerY) -
+              (Math.abs(b.x - centerX) + Math.abs(b.y - centerY)),
+          );
+          for (const point of points) {
+            const box = labelBoxAt(point.x, point.y, width, height);
+            if (isBoxBlocked(box)) continue;
+            const lngLat = map.unproject([point.x, point.y]);
+            if (!territoryGeometryContains(feature, [lngLat.lng, lngLat.lat])) continue;
+            return {
+              box,
+              centerX: point.x,
+              centerY: point.y,
+              lngLat: [lngLat.lng, lngLat.lat],
+              grid: label,
+            };
+          }
+        }
+        return null;
+      };
+      let dynamicAnchorCount = 0;
       let visibleCount = 0;
       for (const label of labels) {
         const entry = entries.get(label.id);
         if (!entry) continue;
         const { element } = entry;
+        const useDetailName =
+          Boolean(label.detail_name_en) && zoom + 1e-9 >= (label.detail_min_zoom ?? 5.3);
+        const displayEn = useDetailName ? label.detail_name_en! : label.name_en;
+        const displayZh = useDetailName ? label.detail_name_zh ?? label.name_zh : label.name_zh;
+        const englishNode = element.querySelector<HTMLElement>('.map-label-en');
+        const chineseNode = element.querySelector<HTMLElement>('.map-label-zh');
+        if (englishNode && englishNode.textContent !== displayEn) englishNode.textContent = displayEn;
+        if (chineseNode && chineseNode.textContent !== displayZh) chineseNode.textContent = displayZh;
         element.style.display = 'flex';
         element.style.visibility = 'hidden';
         const width = element.offsetWidth;
@@ -1489,22 +1716,16 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         const candidates = label.alternatives?.length ? label.alternatives : [label.lngLat];
         let chosen: {
           box: { left: number; top: number; right: number; bottom: number };
-          index: number;
+          index: string;
           lngLat: [number, number];
+          anchorMode: 'candidate' | 'dynamic';
         } | null = null;
         let lastCollision = 'no-candidate';
         const attempts: string[] = [];
         for (const [index, candidate] of candidates.entries()) {
           const projected = map.project(candidate);
           const offset = label.offset ?? [0, 0];
-          const centerX = projected.x + offset[0];
-          const centerY = projected.y + offset[1];
-          const box = {
-            left: centerX - width / 2 - 1,
-            top: centerY - height / 2 - 0.5,
-            right: centerX + width / 2 + 1,
-            bottom: centerY + height / 2 + 0.5,
-          };
+          const box = labelBoxAt(projected.x + offset[0], projected.y + offset[1], width, height);
           const blocking = occupied.find(
             (rect) =>
               box.left < rect.right &&
@@ -1523,8 +1744,25 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
             attempts.push(lastCollision);
             continue;
           }
-          chosen = { box, index, lngLat: candidate };
+          chosen = { box, index: String(index), lngLat: candidate, anchorMode: 'candidate' };
           break;
+        }
+        if (!chosen && label.kind !== 'ocean' && label.kind !== 'settlement') {
+          const feature = territoryFeatureById.get(label.id);
+          if (feature) {
+            const dynamic = findDynamicAnchor(feature, width, height);
+            if (dynamic) {
+              chosen = {
+                box: dynamic.box,
+                index: `dynamic-${dynamic.grid}`,
+                lngLat: dynamic.lngLat,
+                anchorMode: 'dynamic',
+              };
+              dynamicAnchorCount += 1;
+            } else {
+              attempts.push('dynamic-no-fit');
+            }
+          }
         }
         if (!chosen) {
           element.dataset.collision = lastCollision;
@@ -1534,7 +1772,8 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         }
         const { box } = chosen;
         entry.marker.setLngLat(chosen.lngLat);
-        element.dataset.anchorIndex = String(chosen.index);
+        element.dataset.anchorIndex = chosen.index;
+        element.dataset.anchorMode = chosen.anchorMode;
         element.dataset.collisionAttempts = attempts.join('|');
         element.style.visibility = 'visible';
         element.dataset.visible = 'true';
@@ -1547,30 +1786,65 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           source: `label:${label.id}`,
         });
       }
+      // Hard priority/active cities were reserved before polity labels. All
+      // other city labels are placed last: they stay when they fit and yield
+      // (CSS visibility hidden, not removed) when a country/region label needs
+      // the space. Hover/focus/selection can still reveal a collapsed label.
+      for (const city of softCityLabels) {
+        const blocked = occupied.some(
+          (rect) =>
+            city.rect.left < rect.right &&
+            city.rect.right > rect.left &&
+            city.rect.top < rect.bottom &&
+            city.rect.bottom > rect.top,
+        );
+        if (blocked) city.marker.dataset.labelCollapsed = 'true';
+        else occupied.push({ ...city.rect, source: `soft-city:${city.source}` });
+      }
+      shell.dataset.dynamicMapLabels = String(dynamicAnchorCount);
       shell.dataset.visibleMapLabels = String(visibleCount);
     };
-    const schedule = () => {
+    const schedule = (immediate = false) => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
       if (frame !== null) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = null;
-        update();
-      });
+      const run = () => {
+        frame = window.requestAnimationFrame(() => {
+          frame = null;
+          update();
+        });
+      };
+      if (immediate) run();
+      // Custom WASD/wheel/zoom loops call jumpTo() every frame, which emits
+      // moveend. Debounce those bursts so expensive collision/dynamic-anchor
+      // work runs after the camera settles instead of competing with the
+      // shared camera rAF. Native flyTo/fitBounds already emits moveend only
+      // when the camera settles.
+      else timer = window.setTimeout(() => {
+        timer = null;
+        run();
+      }, 48);
     };
-    schedule();
-    map.on('moveend', schedule);
-    map.on('zoomend', schedule);
-    map.on('resize', schedule);
+    const scheduleSoon = () => schedule();
+    schedule(true);
+    map.on('moveend', scheduleSoon);
+    map.on('zoomend', scheduleSoon);
+    map.on('resize', scheduleSoon);
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
-      map.off('moveend', schedule);
-      map.off('zoomend', schedule);
-      map.off('resize', schedule);
+      if (timer !== null) window.clearTimeout(timer);
+      map.off('moveend', scheduleSoon);
+      map.off('zoomend', scheduleSoon);
+      map.off('resize', scheduleSoon);
     };
   }, [
     mapReady,
     attempt,
     allMapLabels,
     territoryCollection,
+    territoryFeatureById,
     snapshotYear,
     mapLayers.labels,
     windowSignature,

@@ -272,7 +272,7 @@ npm run build
 
 ## 12. 历史地图 v2：真实海岸线派生的示意疆域、配色与标注（2026-12-26）
 
-> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；当前为 **124 features / 23,571,690 bytes / 280,390 vertices**（112 具体政权/属地 + 7 全球陆地兜底 + 5 英国内部 outline），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
+> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；当前为 **124 features / 23,683,187 bytes / 280,390 vertices**（112 具体政权/属地 + 7 全球陆地兜底 + 5 英国内部 outline），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
 
 ### 12.1 为什么重建、来源与许可
 
@@ -361,9 +361,11 @@ npm run build
 
 ## 14. 历史地图 v4：全球陆地兜底与系统性政权/属地覆盖（2026-12-26）
 
+> **v7 标注校正（2026-12-27）**：本节及更早描述的 `max_zoom`（具体政权 5.0、land fallback 4.7）与每国 14–18 个候选锚点已被 v7 取代：现在所有 `layer_role:"territory"` 与 `layer_role:"land"` 的 **`max_zoom:12.0`**（内部 UK 标签仍 5.05–10.5），高缩放持续返回政权/兜底标签；每国预计算候选至少 **26 个**（普通国家约26–33、平均30；美国州级合并阶段因聚落/子区域锚点较多可达45–74）：33×33 内部网格最远点采样 + `data/places.json` 中落在该国几何内的真实聚落/首都/子区域锚点 + 四向极值，算法从质心/聚落锚点出发，用最远点补齐至候选总数至少26（再加极值）。18 个政权新增可选 `detail_name_en/detail_name_zh/detail_min_zoom:5.3`（见 `territoryDefinitions.json`），运行时 zoom≥5.3 显示正式历史全名，低/中缩放保留短名。`AtlasMap.tsx` 另有 **当前视口动态可见内部锚点**（9×7→17×11 屏幕网格，unproject 后 point-in-polygon，保证只落在真实境内；优先中央、避让硬 dot/主城市/事件/UI/已接受标签），以及分级城市优先级：zoom<5 政治标签优先、普通城市可让位，zoom≥5 的 London/Oxford/Cambridge/Edinburgh 与事件相关/选中城市为硬避让，其余次要城市最后放置，冲突则 `data-label-collapsed`（CSS 隐藏但保留 DOM/可点击/hover/选中恢复）。当前 `data/territories.geojson` **23,683,187 bytes（约22.59 MiB）/ 280,390 vertices / 124 features**（几何顶点未变，增加的是标签候选与正式名元数据）；其余 §14 覆盖/时间线/land fallback/渲染层仍有效。高缩放与动态锚点验收见 `docs/ACCEPTANCE.md` §25。
+
 ### 14.1 数据模型与数量
 
-- **`data/territories.geojson`**：**124 features / 23,571,690 bytes（约22.48 MiB）/ 280,390 vertices**。其中 **112** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
+- **`data/territories.geojson`**：**124 features / 23,683,187 bytes（约22.59 MiB）/ 280,390 vertices**。其中 **112** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
 - **新源文件 `scripts/sources/territoryCoverageDefinitions.json`（58 条）**：与既有 `territoryDefinitions.json` 一起由 `scripts/sources/territories.mjs` 合并生成；`build-data` 仍是一条命令，生成时一次性计算并写回 `data/territories.geojson`（不手工改生成文件）。新增 `color_key`（italian/belgian/norwegian/centralEuropean/baltic/balkan/caribbean）及 land fallback 的显式 `fill_color/fill_opacity/stroke_opacity/no_label` 字段。
 - **land fallback 构建**：读取同一 `data/countries.geojson`（Natural Earth 1:50m admin-0，242 国）；按 `CONTINENT` 分组（Seven seas open-ocean 岛按邻近大洲归类）；每个洲保留 **全部国家原始多边形（不简化、不抽稀、不丢弃小岛）** 合并为 MultiPolygon，因此与历史几何共用完全相同的 NE50m 海岸线数据。`cleanGeometry` 对 land 分支使用 `keepTiny:true`，避免旧最小面积门槛删掉小岛。feature 属性：`polity_type:"undivided"`、`active_from:"1600-01-01"`、`active_to:null`、`fill_opacity:0.92`、`fill_color` 为暖灰褐/橄榄（如 #5a4e3b；`stroke_opacity:0`）；Europe/North America 因具体覆盖已很密，不生成误导性 fallback label（`no_label:true`），Africa/Asia/South America/Oceania/Antarctica 生成低对比度 fallback 标签（`label_importance:1.25`、`min_zoom:1.2`、`max_zoom:4.7`、kind `fallback`）。
 - **已有数据时间线修订**（避免交接缺年）：`sweden-1600` 止于1813；`netherlands-1813` 止于1814（保留1813–1814 主权公国）；`russian-empire` 止于1794（1721–1794 段）；`soviet-union` 止于1939（1922–1939 段，不含波罗的海）；`austria-hungary` 止于1917；`austria-1919` 从1918开始。新 feature IDs与交接在 §14.2。
@@ -400,12 +402,12 @@ npm run build
 - **单测**：新增 `tests/unit/territoryCoverage.test.ts` 3例：①7个 land fallback 全区间active、opaque/warm/自然地球来源、fallback label kind/低importance；②关键点特定历史覆盖（每点逐年426）；③交接年ID断言（1713/1714/1794/1795/1815/1831/1839、1808/1809/1813/1814/1905、1700/1701、1794/1795/1809/1917/1918/1939/1940/1991/1992、1815/1861/1946、1847/1848等）。更新 data/historicalMap counts 66→124、1845 netherlands ID→netherlands-1831；当前 **15文件/107用例**。
 - **E2E**：更新 boot bridgeInfo territory count124；在历史切换场景逐检查年断言 `data-active-land-fallback-count="7"`；新增 `1848 Europe fills the systematic coverage handoffs while global land fallback stays active`：1848 default active ids 包含 SWEDEN–NORWAY / DENMARK / NETHERLANDS / BELGIUM / LUXEMBOURG / SWITZERLAND / PRUSSIA / AUSTRIAN EMPIRE / GERMAN CONFEDERATION / ITALIAN STATES / GREECE / OTTOMAN BALKANS / RUSSIAN EMPIRE / UK / US；可见标签包含这些关键名与 `UNDIVIDED LAND · AFRICA`；UK view 显示 NETHERLANDS/BELGIUM/LUXEMBOURG/SWEDEN–NORWAY/GERMAN CONFEDERATION，active ids 不变、overlaps0；原有 1753/1845/1654/1776/1801/1861/1922/1991/2025 检查、自动聚焦/暂停/搜索/筛选/图层/相机/WASD 全部通过。
 - 视觉截图：`docs/screenshots/21-history-1848-atlantic.png`、`22-history-1848-europe.png`；并刷新 01/10/16–20。手工检查：1848 挪威/瑞典联合、低地三国、莱茵兰、意大利、德意志、巴尔干、希腊、俄帝国全境、加拿大/美国/墨西哥/加勒比、格陵兰、非洲 fallback 均为连续暖色填充+低干扰斜线；无大片海洋色空洞；标签/标记矩形overlap 0。
-- 性能预期：数据22.48MB在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
+- 性能预期：数据22.59MB在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
 
 ### 14.5 已知限制（v6）
 
 - 所有新增 macro-polity 是示意性复合覆盖（例如 Russian Empire 含现代 FIN/POL/Balts/Caucasus/Central Asia；Yugoslavia/Post-Soviet/Balkans 等为近似合并），不是精确历史边界或主权承认声明；`source_status:"seed"` 沿用。具体边界年份仅做年粒度交接，不保证年内日期精度。
 - land fallback 是 7 个按洲分组的 NE50m 全陆地多边形集合（未作进一步政治细分；保留全部海岸/岛屿），对非洲/亚洲/南美/大洋洲大部分地区仍为“未细分陆地/属地（示意）”，靠暖色填充+斜线纹理+fallback标签表达，不代表没有历史政权，只是本数据集未逐一建模；Europe/North America fallback不显示标签以免覆盖具体政权。
 - fallback 标签 low-contrast、importance1.25，拥挤时由原碰撞规则让位；关闭“周边标注”或“历史疆域”时仅隐藏对应层，land base/hatch仍始终在底。fallback 区域不响应 click 展示政权说明（`territories-fill`只查询 territory；land 不冒充具体政权）；内部 UK 边界近似限制沿用 §13.4。
-- 数据增大到22.48MB可能增加首次启动解析/内存；仍无在线依赖/每帧解析。新增真实小国轮廓46顶点造成 validator 最小顶点阈值从80调到40（总280k顶点/大型宏观几何仍密集）；不代表回退为凸包。`countries-fill`/land fallback颜色与hatch已调暖、低对比，若用户显卡不支持 Canvas ImageData pattern则退化为更浅暖色叠层（仍不会露海洋色）。
+- 数据增大到22.59MB可能增加首次启动解析/内存；仍无在线依赖/每帧解析。新增真实小国轮廓46顶点造成 validator 最小顶点阈值从80调到40（总280k顶点/大型宏观几何仍密集）；不代表回退为凸包。`countries-fill`/land fallback颜色与hatch已调暖、低对比，若用户显卡不支持 Canvas ImageData pattern则退化为更浅暖色叠层（仍不会露海洋色）。
 - 未改 events/places/key_places/相机/自动聚焦/暂停/筛选/合并逻辑；未新增运行时依赖；未 push、未建新 Tag/Release；未签名exe等既有条件沿用。

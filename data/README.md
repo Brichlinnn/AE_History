@@ -8,7 +8,7 @@
 | `places.json` | 137 个地点（其中 16 个为关键地点），事件坐标直接取自此处；新增可选 `founded_year` / `active_from` / `active_to` / `historical_names`，用于年代过滤和历史名称 |
 | `key_places.json` | 16 个关键地点及 `active_from` / `active_to`（当前均为 `null`） |
 | `countries.geojson` | Natural Earth **1:50m** Admin 0 Countries（242 个要素，3,083,490 字节）；既是暖色陆地底色/海岸线底图，也提供可开关的现代参考点线边界（默认关闭） |
-| `territories.geojson` | **124** 个由 Natural Earth 1:50m 现代海岸线/州省轮廓离线裁剪并合并的示意政权/属地/兜底多边形（**23,571,690 字节，约 22.48 MiB；280,390 顶点**），覆盖 1600–2025；全部 `source_status:"seed"`。112 个具体政权/属地 + **7 个 `layer_role:"land"` 按洲分组的全陆地兜底**（暖灰褐填充、低对比斜线纹理、fallback 标签）+ 5 个 `layer_role:"internal"` 英国内部区域（fill 0、只作内边界/高层级标签） |
+| `territories.geojson` | **124** 个由 Natural Earth 1:50m 现代海岸线/州省轮廓离线裁剪并合并的示意政权/属地/兜底多边形（**23,683,187 字节，约 22.59 MiB；280,390 顶点**），覆盖 1600–2025；全部 `source_status:"seed"`。112 个具体政权/属地 + **7 个 `layer_role:"land"` 按洲分组的全陆地兜底**（暖灰褐填充、低对比斜线纹理、fallback 标签）+ 5 个 `layer_role:"internal"` 英国内部区域（fill 0、只作内边界/高层级标签） |
 
 ## 数据来源与状态
 
@@ -41,9 +41,9 @@
   `scripts/sources/placeHistory.mjs` 保存 16 个关键地点的大致建城/设治年份及历史名称；生成产物仍全部
   `source_status:"seed"`，**不是经考证的精确历史边界**。`source_url` 只是英文 Wikipedia 条目线索，未人工核验。
   其中 5 个 `layer_role:"internal"`（`england-in-union`/`scotland-in-union`/`wales-in-union`/`ireland-in-uk`/`northern-ireland-in-uk`，前四 1845 同时可见，1922+ 用北爱尔兰替换 Ireland）只画细内边界/高 zoom 标签，`fill_opacity:0`、`stroke_opacity:0.34`；Wales 与 England 的陆界是近似 Dee–Severn 线，真实 50m 海岸线保留。各 feature 可选 `stroke_opacity`（0.10–0.48，原住民为低透明重叠示意）和 `label_candidates`（位于本政权陆地内、
-  分散在可见中心周边的 14–18 个备用标签锚点）；`label_lng/label_lat` 为最大陆块的视觉中心/polylabel（个别大领土
+  分散在可见中心周边的 **至少26个备用标签锚点（v7：33×33全域最远点采样 + 落在本几何内的真实聚落/首都/子区域锚点 + 四向极值；普通国26–33、USA阶段可达74）**）；`label_lng/label_lat` 为最大陆块的视觉中心/polylabel（个别大领土
   为避免标签落在高纬北缘做了区域内人工覆盖，如 New France/Canada/New Spain）。schema、配色和限制见
-  `docs/DATA_GUIDE.md` §12–§14；验收/截图见 `docs/ACCEPTANCE.md` §20–§24。7 个 land fallback 由同一
+  `docs/DATA_GUIDE.md` §12–§14；验收/截图见 `docs/ACCEPTANCE.md` §20–§25。v7 起 territory/land 的 `max_zoom:12.0`（内部UK仍5.05–10.5），18个主要政权另有可选 `detail_name_en/detail_name_zh/detail_min_zoom:5.3`（正式历史全名，高缩放显示；低zoom仍短名）。7 个 land fallback 由同一
   `countries.geojson` 按洲分组保留全部原始多边形（不简化/不抽稀）；暖色始终不透明底图、低对比斜线纹理与低干扰
   fallback 标签只提示未逐一建模区域，不是没有历史政权，也不冒充精确边界。
 - 详见 [docs/DATA_PROVENANCE.md](../docs/DATA_PROVENANCE.md)。

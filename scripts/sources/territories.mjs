@@ -17,6 +17,8 @@ const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(sourceDir, name), 'utf8'));
 const definitions = readJson('territoryDefinitions.json');
 const coverageDefinitions = readJson('territoryCoverageDefinitions.json');
+const places = JSON.parse(fs.readFileSync(path.join(sourceDir, '../../data/places.json'), 'utf8'));
+const PLACE_ANCHORS = places.map((place) => [place.lon, place.lat]);
 const admin0 = JSON.parse(fs.readFileSync(path.join(sourceDir, '../../data/countries.geojson'), 'utf8'));
 const admin1 = readJson('geodata/ne_50m_admin_1_states_provinces.geojson');
 
@@ -543,7 +545,7 @@ const ANCHOR_OVERRIDES = {
   'new-spain': [-102, 24],
 };
 
-function labelCandidates(multi, override) {
+function labelCandidates(multi, override, extraAnchors = []) {
   const primaryPolygon = largestPolygon(multi);
   const bbox = bboxOfPolygon(primaryPolygon);
   const spanX = bbox[2] - bbox[0];
@@ -557,11 +559,16 @@ function labelCandidates(multi, override) {
   ) {
     throw new Error(`Label anchor override is outside geometry: ${override.join(',')}`);
   }
+  const inAnyLand = (point) =>
+    multi.coordinates.some(
+      (polygon) => pointInRing(point, polygon[0]) && !polygon.slice(1).some((hole) => pointInRing(point, hole)),
+    );
   const points = [[roundCoord(center[0]), roundCoord(center[1])]];
   const candidates = [];
-  for (let row = 1; row < 29; row += 1) {
-    for (let col = 1; col < 29; col += 1) {
-      const point = [bbox[0] + (spanX * col) / 29, bbox[1] + (spanY * row) / 29];
+  const GRID_STEPS = 33;
+  for (let row = 1; row < GRID_STEPS; row += 1) {
+    for (let col = 1; col < GRID_STEPS; col += 1) {
+      const point = [bbox[0] + (spanX * col) / GRID_STEPS, bbox[1] + (spanY * row) / GRID_STEPS];
       if (pointInPolygon(point, primaryPolygon)) candidates.push(point);
     }
   }
@@ -570,7 +577,18 @@ function labelCandidates(multi, override) {
   // around the crowded primary visual centre. Runtime still tries the primary
   // anchor first and then the nearest alternates.
   const chosen = [points[0]];
-  while (chosen.length < 14 && candidates.length > 0) {
+  // Real settlement/capital anchors from the bundled atlas places that fall
+  // inside this polity. They let a local high-zoom viewport (e.g. England,
+  // northern France, the Low Countries) keep a valid on-land name anchor
+  // without relying solely on the macro centroid.
+  for (const anchor of extraAnchors) {
+    if (!inAnyLand(anchor)) continue;
+    const rounded = [roundCoord(anchor[0]), roundCoord(anchor[1])];
+    if (chosen.every((point) => Math.hypot(point[0] - rounded[0], point[1] - rounded[1]) > 0.06)) {
+      chosen.push(rounded);
+    }
+  }
+  while (chosen.length < 26 && candidates.length > 0) {
     let best = null;
     let bestDistance = -1;
     for (const candidate of candidates) {
@@ -619,7 +637,7 @@ const features = allDefinitions.map((definition) => {
   if (!style) throw new Error(`Unknown style/color key for ${definition.id}`);
   const candidates = definition.no_label
     ? []
-    : labelCandidates(geometry, ANCHOR_OVERRIDES[definition.id]);
+    : labelCandidates(geometry, ANCHOR_OVERRIDES[definition.id], land ? [] : PLACE_ANCHORS);
   const labelPoint = candidates[0];
   return {
     type: 'Feature',
@@ -627,6 +645,13 @@ const features = allDefinitions.map((definition) => {
       id: definition.id,
       name_zh: definition.name_zh,
       name_en: definition.name_en,
+      ...(definition.detail_name_en
+        ? {
+            detail_name_en: definition.detail_name_en,
+            detail_name_zh: definition.detail_name_zh ?? definition.name_zh,
+            detail_min_zoom: definition.detail_min_zoom ?? 5.3,
+          }
+        : {}),
       polity_type: definition.polity_type,
       active_from: definition.active_from,
       active_to: definition.active_to,
@@ -652,7 +677,7 @@ const features = allDefinitions.map((definition) => {
       // min_zoom/max_zoom now govern *label density* only. Polygon rendering is
       // never discarded by zoom; see selectActiveTerritories in historicalMap.
       min_zoom: internal ? definition.min_zoom : land ? definition.min_zoom ?? 1.2 : 1.2,
-      max_zoom: internal ? definition.max_zoom : land ? definition.max_zoom ?? 4.8 : 5.0,
+      max_zoom: internal ? definition.max_zoom : 12.0,
       source_url: definition.source_url,
       source_status: definition.source_status,
       ...(labelPoint

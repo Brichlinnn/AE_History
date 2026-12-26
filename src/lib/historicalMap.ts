@@ -5,6 +5,10 @@ export interface TerritoryProperties {
   id: string;
   name_zh: string;
   name_en: string;
+  /** Optional formal era name shown at city/regional zoom. */
+  detail_name_zh?: string;
+  detail_name_en?: string;
+  detail_min_zoom?: number;
   polity_type: string;
   active_from: string;
   active_to: string | null;
@@ -34,6 +38,9 @@ export interface MapLabel {
   id: string;
   name_zh: string;
   name_en: string;
+  detail_name_zh?: string;
+  detail_name_en?: string;
+  detail_min_zoom?: number;
   lngLat: [number, number];
   kind: MapLabelKind;
   label_importance: number;
@@ -212,6 +219,13 @@ function territoryToMapLabel(feature: TerritoryFeature): MapLabel | null {
     id: properties.id,
     name_zh: properties.name_zh,
     name_en: properties.name_en,
+    ...(properties.detail_name_en
+      ? {
+          detail_name_en: properties.detail_name_en,
+          detail_name_zh: properties.detail_name_zh ?? properties.name_zh,
+          detail_min_zoom: properties.detail_min_zoom ?? 5.3,
+        }
+      : {}),
     lngLat: [properties.label_lng, properties.label_lat],
     kind:
       properties.polity_type === 'undivided'
