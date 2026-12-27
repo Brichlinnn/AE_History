@@ -1321,15 +1321,24 @@ test('same-day events at different key places use fitBounds and flash only their
     // Let the freshly launched renderer finish its initial navigation before
     // swapping the IPC handler through the Electron main-process bridge.
     await page.waitForTimeout(500);
-    await electronApp.evaluate(({ ipcMain }, files) => {
-      ipcMain.removeHandler('history-atlas:read-data');
-      ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
-        if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(files, fileName)) {
-          throw new Error('Unsupported data file');
-        }
-        return (files as Record<string, unknown>)[fileName];
-      });
-    }, payload);
+    let ipcWired = false;
+    for (let attempt = 0; attempt < 6 && !ipcWired; attempt += 1) {
+      try {
+        await electronApp.evaluate(({ ipcMain }, files) => {
+          ipcMain.removeHandler('history-atlas:read-data');
+          ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
+            if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(files, fileName)) {
+              throw new Error('Unsupported data file');
+            }
+            return (files as Record<string, unknown>)[fileName];
+          });
+        }, payload);
+        ipcWired = true;
+      } catch (error) {
+        if (attempt >= 5) throw error;
+        await page.waitForTimeout(500);
+      }
+    }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForAtlasReady(context);
 
@@ -2340,10 +2349,64 @@ test('v12 territory card: readable Chinese overview card, no technical jargon, s
     const sourceLink = page.locator('[data-testid="territory-source-link"]');
     await expect(sourceLink).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('[data-testid="territory-source-panel"]')).toHaveCount(0);
+    const chevronStyle = async () =>
+      sourceLink.evaluate((link) => {
+        const svg = link.querySelector<SVGSVGElement>('.territory-source-chevron svg');
+        const path = svg?.querySelector('path');
+        const label = link.querySelector<HTMLElement>('.territory-source-label');
+        const icon = link.querySelector<HTMLElement>('.territory-source-chevron');
+        return {
+          exists: Boolean(svg && path && label && icon),
+          viewBox: svg?.getAttribute('viewBox') ?? '',
+          attrWidth: svg?.getAttribute('width') ?? '',
+          attrHeight: svg?.getAttribute('height') ?? '',
+          computedWidth: svg ? Number.parseFloat(getComputedStyle(svg).width) : 0,
+          computedHeight: svg ? Number.parseFloat(getComputedStyle(svg).height) : 0,
+          flexShrink: icon ? getComputedStyle(icon).flexShrink : '',
+          display: icon ? getComputedStyle(icon).display : '',
+          fill: svg?.getAttribute('fill') ?? '',
+          stroke: path?.getAttribute('stroke') ?? '',
+          strokeWidth: path?.getAttribute('stroke-width') ?? '',
+          linecap: path?.getAttribute('stroke-linecap') ?? '',
+          linejoin: path?.getAttribute('stroke-linejoin') ?? '',
+          buttonDecoration: getComputedStyle(link).textDecorationLine,
+          labelDecoration: label ? getComputedStyle(label).textDecorationLine : '',
+          iconDecoration: icon ? getComputedStyle(icon).textDecorationLine : '',
+          iconClass: icon?.className ?? '',
+          transform: icon ? getComputedStyle(icon).transform : '',
+          text: link.textContent?.trim() ?? '',
+        };
+      });
+    const closedChevron = await chevronStyle();
+    expect(closedChevron.exists).toBe(true);
+    expect(closedChevron.viewBox).toBe('0 0 16 16');
+    expect(closedChevron.attrWidth).toBe('13');
+    expect(closedChevron.attrHeight).toBe('13');
+    expect(closedChevron.computedWidth).toBeCloseTo(13, 1);
+    expect(closedChevron.computedHeight).toBeCloseTo(13, 1);
+    expect(closedChevron.flexShrink).toBe('0');
+    expect(closedChevron.display).toBe('flex');
+    expect(closedChevron.fill).toBe('none');
+    expect(closedChevron.stroke).toBe('currentColor');
+    expect(closedChevron.strokeWidth).toBe('1.8');
+    expect(closedChevron.linecap).toBe('round');
+    expect(closedChevron.linejoin).toBe('round');
+    expect(closedChevron.buttonDecoration).toBe('none');
+    expect(closedChevron.labelDecoration).toBe('underline');
+    expect(closedChevron.iconDecoration).toBe('none');
+    expect(closedChevron.iconClass).not.toContain('is-open');
+    expect(closedChevron.transform === 'none' || closedChevron.transform === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true);
+    expect(closedChevron.text).toContain('了解更多');
+    expect(closedChevron.text).not.toContain('⌃');
+    expect(closedChevron.text).not.toContain('⌄');
     await sourceLink.click();
     const sourcePanel = page.locator('[data-testid="territory-source-panel"]');
     await expect(sourcePanel).toBeVisible();
     await expect(sourceLink).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(async () => (await chevronStyle()).iconClass).toContain('is-open');
+    await expect
+      .poll(async () => (await chevronStyle()).transform)
+      .toBe('matrix(-1, 0, 0, -1, 0, 0)');
     await expect(sourcePanel).toContainText('来源与示意说明');
     await expect(sourcePanel).toContainText('非精确边界');
     await expect(sourcePanel).toContainText('source_status=seed');
@@ -3475,15 +3538,24 @@ test('an empty historical snapshot uses a quiet legend note instead of a map ove
   try {
     const files = dataPayload();
     (files['territories.geojson'] as { type: string; features: unknown[] }).features = [];
-    await context.electronApp.evaluate(({ ipcMain }, payload) => {
-      ipcMain.removeHandler('history-atlas:read-data');
-      ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
-        if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(payload, fileName)) {
-          throw new Error('Unsupported data file');
-        }
-        return (payload as Record<string, unknown>)[fileName];
-      });
-    }, files);
+    let emptySnapshotIpcWired = false;
+    for (let attempt = 0; attempt < 6 && !emptySnapshotIpcWired; attempt += 1) {
+      try {
+        await context.electronApp.evaluate(({ ipcMain }, payload) => {
+          ipcMain.removeHandler('history-atlas:read-data');
+          ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
+            if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(payload, fileName)) {
+              throw new Error('Unsupported data file');
+            }
+            return (payload as Record<string, unknown>)[fileName];
+          });
+        }, files);
+        emptySnapshotIpcWired = true;
+      } catch (error) {
+        if (attempt >= 5) throw error;
+        await page.waitForTimeout(500);
+      }
+    }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForAtlasReady(context);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);

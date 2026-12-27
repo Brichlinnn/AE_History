@@ -2192,9 +2192,27 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
               aria-controls="territory-source-panel"
               onClick={() => setTerritorySourceOpen((value) => !value)}
             >
-              <span>了解更多</span>
-              <span className="territory-source-chevron" aria-hidden="true">
-                {territorySourceOpen ? '⌃' : '⌄'}
+              <span className="territory-source-label">了解更多</span>
+              <span
+                className={`territory-source-chevron ${territorySourceOpen ? 'is-open' : ''}`}
+                aria-hidden="true"
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  focusable="false"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.5 6 8 10.5 12.5 6"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
             </button>
           )}

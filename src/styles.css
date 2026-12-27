@@ -1814,7 +1814,7 @@ kbd {
 .territory-note-source {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1824,8 +1824,7 @@ kbd {
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.35;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -1834,13 +1833,41 @@ kbd {
   color: #f1d5a2;
 }
 
+.territory-source-label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 .territory-source-chevron {
-  display: inline-block;
-  min-width: 10px;
+  display: inline-flex;
+  flex: 0 0 13px;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
   color: #a99572;
-  font-size: 14px;
-  line-height: 1;
-  text-decoration: none;
+  line-height: 0;
+  transform: rotate(0deg);
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.territory-source-chevron svg {
+  display: block;
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  overflow: visible;
+}
+
+.territory-source-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.territory-note-source:hover .territory-source-chevron,
+.territory-note-source:focus-visible .territory-source-chevron {
+  color: #f1d5a2;
 }
 
 .territory-source-panel {

@@ -63,7 +63,9 @@ export async function waitForAtlasReady(context: AtlasContext): Promise<void> {
   await context.page.waitForSelector('[data-testid="app-root"]', { timeout: 25_000 });
   await context.page.waitForSelector('[data-testid="map-loading"]', { state: 'detached', timeout: 35_000 });
   await context.page.waitForSelector('[data-testid^="key-place-"]', { timeout: 15_000 });
-  await context.page.waitForTimeout(350);
+  // Leave time for the freshly launched renderer's initial navigation and
+  // first React effects to settle before tests touch main-process IPC.
+  await context.page.waitForTimeout(700);
 }
 
 export async function closeAtlas(context: AtlasContext): Promise<void> {
