@@ -45,6 +45,8 @@ test('v17 compact map-key dock: no technical/source text, unified short country 
     await expect(dock).toContainText('当年代关键地点');
     await expect(dock).toContainText('当前窗口有事件');
     await expect(page.locator('[data-testid="legend-hatch-note"]')).toHaveText('斜线：未细分/属地兜底示意');
+    await expect(page.locator('[data-testid="legend-modern-note"]')).toHaveText('现代参考边界：亮色虚线');
+    await expect(dock).not.toContainText('默认关闭');
 
     const layerButtons = dock.locator('.legend-layer-toggle');
     await expect(layerButtons).toHaveCount(3);
@@ -111,6 +113,8 @@ test('v17 compact map-key dock: no technical/source text, unified short country 
     await expect(page.locator('.legend-toggle-meta')).toHaveText('2 / 3');
     await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-map-layer-modern-boundaries', 'on');
     await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-map-layer-territories', 'off');
+    await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-modern-boundary-line-visible', 'visible');
+    await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-modern-boundary-glow-visible', 'visible');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

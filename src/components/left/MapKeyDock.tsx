@@ -141,6 +141,10 @@ export function MapKeyDock({
               <span className="legend-hatch-swatch" aria-hidden="true" />
               <span>斜线：未细分/属地兜底示意</span>
             </div>
+            <div className="legend-modern-row" data-testid="legend-modern-note">
+              <span className="legend-modern-swatch" aria-hidden="true" />
+              <span>现代参考边界：亮色虚线</span>
+            </div>
           </div>
           <div className="legend-layer-section" data-testid="map-layer-section">
             <div className="legend-heading">地图图层</div>

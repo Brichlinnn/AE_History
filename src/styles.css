@@ -6098,13 +6098,13 @@ kbd {
 }
 
 .stream-legend-wrap .legend-body.map-key-dock-panel {
-  gap: 6px;
+  gap: 4px;
   max-height: min(55vh, 380px);
-  padding: 10px 14px;
+  padding: 9px 14px;
 }
 
 .map-key-dock-panel .legend-heading {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   color: #d0b78c;
   font-size: 13px;
   font-weight: 600;
@@ -6128,7 +6128,7 @@ kbd {
 }
 
 .map-key-dock-panel .legend-facts {
-  gap: 4px;
+  gap: 3px;
   margin-top: 2px;
   padding-top: 6px;
 }
@@ -6180,8 +6180,27 @@ kbd {
   height: 10px;
 }
 
+.legend-modern-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a9c4d3;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.legend-modern-swatch {
+  flex: none;
+  width: 15px;
+  height: 0;
+  border-top: 2px dashed #e6f4ff;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 0 rgba(4, 15, 22, 0.8));
+}
+
 .map-key-dock-panel .legend-layer-section {
-  padding-top: 7px;
+  padding-top: 6px;
 }
 
 .map-key-dock-panel .legend-layer-toggles {
@@ -6189,7 +6208,7 @@ kbd {
 }
 
 .map-key-dock-panel .legend-layer-toggle {
-  min-height: 30px;
+  min-height: 29px;
   gap: 7px;
   padding: 4px 8px;
   font-size: 13px;

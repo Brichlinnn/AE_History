@@ -2063,6 +2063,11 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
     await expect
       .poll(async () => (await readHistoryMapState(page)).snapshotYear, { timeout: 3_000 })
       .toBe(1654);
+    // The trailing collision-placement pass runs on its own animation frame;
+    // wait for the 1654 label set instead of reading the previous year's DOM.
+    await expect
+      .poll(async () => (await readHistoryMapState(page)).visibleLabelNames, { timeout: 4_000 })
+      .toEqual(expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC', 'SWEDEN', 'DENMARK–NORWAY', 'HABSBURG MONARCHY']));
     const beforeUk = await readHistoryMapState(page);
     expect(beforeUk.visibleLabelNames).toEqual(
       expect.arrayContaining(['FRANCE', 'SPAIN', 'DUTCH REPUBLIC', 'SWEDEN', 'DENMARK–NORWAY', 'HABSBURG MONARCHY']),

@@ -51,6 +51,8 @@ v17 紧凑图例与图层（1807）：[收起全图](docs/screenshots/56-left-pa
 
 v18 字号放大四态（1801）：[默认全图](docs/screenshots/60-left-panel-v18-default.png) · [筛选全图](docs/screenshots/61-left-panel-v18-filtered.png) · [图例展开全图](docs/screenshots/62-left-panel-v18-legend-expanded.png) · [收起全图](docs/screenshots/63-left-panel-v18-collapsed.png) · [默认面板](docs/screenshots/64-left-panel-v18-default-detail.png) · [筛选面板](docs/screenshots/65-left-panel-v18-filtered-detail.png) · [图例面板](docs/screenshots/66-left-panel-v18-legend-expanded-detail.png) · [收起面板](docs/screenshots/67-left-panel-v18-collapsed-detail.png)
 
+v19 现代参考边界全局清晰化：[1654–1812 开关对照](docs/screenshots/68-modern-boundaries-years-1654-1812.png) · [1848–2025 开关对照](docs/screenshots/69-modern-boundaries-years-1848-2025.png) · [1776 多区域开关对照](docs/screenshots/70-modern-boundaries-regions-1776.png) · [图例展开+开启全图](docs/screenshots/71-modern-boundaries-legend-on.png) · [图例放大](docs/screenshots/72-modern-boundaries-legend-on-detail.png)
+
 
 
 历史地图视觉验收（v2，实际窗口）：[1756 欧洲居中（15 个目标标签）](docs/screenshots/13-history-1756-europe.png) · [1654 跨大西洋](docs/screenshots/11-history-1654-atlantic.png) · [1654 英国放大](docs/screenshots/12-history-1654-uk.png) · [1776](docs/screenshots/14-history-1776.png) · [1861](docs/screenshots/15-history-1861.png) · [1700 默认](docs/screenshots/10-history-1700-refined.png)。

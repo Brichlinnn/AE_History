@@ -277,6 +277,24 @@ function buildGraticule(): FeatureCollection<Geometry, GeoJsonProperties> {
   return { type: 'FeatureCollection', features };
 }
 
+const MODERN_BOUNDARY_LINE_COLOR = '#e6f4ff';
+const MODERN_BOUNDARY_GLOW_COLOR = '#06131d';
+const MODERN_BOUNDARY_DASH: [number, number] = [5, 4];
+const MODERN_BOUNDARY_LINE_WIDTH = [
+  'interpolate', ['linear'], ['zoom'],
+  1.5, 1.2,
+  4, 1.5,
+  6, 1.9,
+  10, 2.6,
+  14, 2.8,
+] as never;
+const MODERN_BOUNDARY_GLOW_WIDTH = [
+  'interpolate', ['linear'], ['zoom'],
+  1.5, 3.2,
+  6, 3.6,
+  10, 4,
+] as never;
+
 function buildOfflineStyle(data: AtlasData): StyleSpecification {
   const islandMarkers = new Map<string, [number, number]>();
   for (const feature of (data.territories as unknown as TerritoryCollection).features) {
@@ -418,17 +436,31 @@ function buildOfflineStyle(data: AtlasData): StyleSpecification {
         },
       },
       {
-        // Optional modern reference: very faint, default off, and above the
-        // historical boundaries rather than competing with the land base.
+        // Soft dark halo beneath the dashed modern line. It keeps the cool
+        // overlay legible over warm historical fills and diagonal hatch.
+        id: 'countries-modern-glow',
+        type: 'line',
+        source: 'countries',
+        layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': MODERN_BOUNDARY_GLOW_COLOR,
+          'line-width': MODERN_BOUNDARY_GLOW_WIDTH,
+          'line-opacity': 0.48,
+        },
+      },
+      {
+        // Optional modern reference: bright cool dashed line, default off.
+        // Always drawn above historical fills/outlines and below all DOM
+        // markers/labels (map labels are DOM overlays above the canvas).
         id: 'countries-outline',
         type: 'line',
         source: 'countries',
-        layout: { visibility: 'none' },
+        layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': '#d8d0bd',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.45, 6, 0.7],
-          'line-opacity': 0.055,
-          'line-dasharray': [1.1, 3.4],
+          'line-color': MODERN_BOUNDARY_LINE_COLOR,
+          'line-width': MODERN_BOUNDARY_LINE_WIDTH,
+          'line-opacity': 0.9,
+          'line-dasharray': MODERN_BOUNDARY_DASH,
         },
       },
     ],
@@ -1553,7 +1585,24 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       map.setLayoutProperty('territories-outline', 'visibility', territoryVisibility);
       map.setLayoutProperty('territories-internal-outline', 'visibility', territoryVisibility);
       const modernVisibility = mapLayers.modernBoundaries ? 'visible' : 'none';
+      map.setLayoutProperty('countries-modern-glow', 'visibility', modernVisibility);
       map.setLayoutProperty('countries-outline', 'visibility', modernVisibility);
+      const shell = shellRef.current;
+      if (shell) {
+        const layered = map.getStyle().layers.map((layer) => layer.id);
+        shell.setAttribute('data-modern-boundary-layer-order', layered.join(','));
+        shell.setAttribute('data-modern-boundary-line-visible', String(map.getLayoutProperty('countries-outline', 'visibility') ?? 'none'));
+        shell.setAttribute('data-modern-boundary-glow-visible', String(map.getLayoutProperty('countries-modern-glow', 'visibility') ?? 'none'));
+        shell.setAttribute('data-modern-boundary-style', JSON.stringify({
+          lineColor: map.getPaintProperty('countries-outline', 'line-color'),
+          lineOpacity: map.getPaintProperty('countries-outline', 'line-opacity'),
+          lineWidth: map.getPaintProperty('countries-outline', 'line-width'),
+          lineDash: map.getPaintProperty('countries-outline', 'line-dasharray'),
+          glowColor: map.getPaintProperty('countries-modern-glow', 'line-color'),
+          glowOpacity: map.getPaintProperty('countries-modern-glow', 'line-opacity'),
+          glowWidth: map.getPaintProperty('countries-modern-glow', 'line-width'),
+        }));
+      }
     } catch (error) {
       safeLog('warn', 'map', 'Failed to apply map layer visibility', { message: errorMessage(error) });
     }
