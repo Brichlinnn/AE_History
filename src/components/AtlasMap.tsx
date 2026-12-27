@@ -90,6 +90,8 @@ interface AtlasMapProps {
   focusTarget: MapFocusTarget | null;
   focusPulse: MapFocusPulse | null;
   focusPhase: AutoFocusPhase;
+  /** Increment to abort any running flight/ease/fit without moving the camera. */
+  cameraAbortNonce?: number;
   mapLayers: MapLayerState;
   keyboardPanEnabled?: boolean;
   seedCount: number;
@@ -588,6 +590,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     focusTarget,
     focusPulse,
     focusPhase,
+    cameraAbortNonce = 0,
     mapLayers,
     keyboardPanEnabled = true,
     seedCount,
@@ -2076,6 +2079,17 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     // viewport's centre as a pixel-space flyTo path would.
     map.easeTo({ ...options, duration: durationMs });
   }, [mapReady, focusTarget]);
+
+  useEffect(() => {
+    if (!mapReady || cameraAbortNonce === 0) return;
+    const map = mapRef.current;
+    if (!map) return;
+    // A pure search date jump must not leave a prior auto-focus/manual camera
+    // flight running in the background. Stop the native animation and resync
+    // the shared controller target so later WASD/wheel starts from this view.
+    map.stop();
+    cameraControllerRef.current?.syncFromMap();
+  }, [mapReady, cameraAbortNonce]);
 
   const zoomIn = () => {
     if (interactionLocked) return;

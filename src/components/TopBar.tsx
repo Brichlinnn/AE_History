@@ -1,5 +1,6 @@
 import { AlertTriangle, Info, ShieldCheck, WifiOff } from 'lucide-react';
 import type { RefObject } from 'react';
+import type { DateJumpTarget } from '../lib/searchDateJump';
 import type { HistoryEvent, Place } from '../types/historyAtlas';
 import { BrandMark } from './BrandMark';
 import { SearchBox } from './SearchBox';
@@ -13,6 +14,7 @@ interface TopBarProps {
   searchInputRef: RefObject<HTMLInputElement>;
   onSelectEvent: (event: HistoryEvent) => void;
   onSelectPlace: (place: Place) => void;
+  onJumpToDate: (target: DateJumpTarget) => void;
   onOpenAbout: () => void;
 }
 
@@ -25,6 +27,7 @@ export function TopBar({
   searchInputRef,
   onSelectEvent,
   onSelectPlace,
+  onJumpToDate,
   onOpenAbout,
 }: TopBarProps): JSX.Element {
   return (
@@ -47,6 +50,7 @@ export function TopBar({
         inputRef={searchInputRef}
         onSelectEvent={onSelectEvent}
         onSelectPlace={onSelectPlace}
+        onJumpToDate={onJumpToDate}
       />
 
       <div className="topbar-actions">

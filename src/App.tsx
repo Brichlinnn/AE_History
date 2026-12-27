@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CalendarDays, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutDialog } from './components/AboutDialog';
 import { AtlasMap, type MapFocusPulse, type MapFocusTarget } from './components/AtlasMap';
@@ -54,6 +54,7 @@ import {
 import { errorMessage, safeLog } from './lib/telemetry';
 import { resolveGlobalShortcut } from './lib/shortcutRouting';
 import { isAtlasControlTarget } from './lib/keyboardScope';
+import type { DateJumpTarget } from './lib/searchDateJump';
 import { dateToDayIndex, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
 
@@ -93,10 +94,13 @@ export default function App(): JSX.Element {
   const [autoFocusGroupIds, setAutoFocusGroupIds] = useState<string[]>([]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [searchJumpNotice, setSearchJumpNotice] = useState<string | null>(null);
+  const [cameraAbortNonce, setCameraAbortNonce] = useState(0);
   const focusNonceRef = useRef(0);
   const lastScannedDayRef = useRef<number | null>(null);
   const autoFocusTokenRef = useRef(0);
   const autoFocusTimerRef = useRef<number | null>(null);
+  const searchJumpNoticeTimerRef = useRef<number | null>(null);
   const autoFocusSessionRef = useRef<AutoFocusSession | null>(null);
   const handledEventIdsRef = useRef<Set<string>>(new Set());
   const eventFocusEnabledRef = useRef(eventFocusEnabled);
@@ -518,6 +522,35 @@ export default function App(): JSX.Element {
     [cancelAutoFocus, eventFocusEnabled, jumpToDate, moveMapTo, resetHandledEvents, startManualEventFocus],
   );
 
+  const handleSearchDateJump = useCallback(
+    (target: DateJumpTarget) => {
+      // A pure time lookup owns only the timeline. Cancel any active focus
+      // flight/emphasis, clear the previous selection and lock playback until
+      // the user explicitly interacts again.
+      cancelAutoFocus();
+      playbackModeRef.current = 'userPaused';
+      pause();
+      resetHandledEvents();
+      lastScannedDayRef.current = null;
+      setFocusPulse(null);
+      setFocusTarget(null);
+      setLastFocusedEventId(null);
+      setSelection(null);
+      setCameraAbortNonce((value) => value + 1);
+      setGranularity(target.granularity);
+      jumpToDate(target.date);
+      setSearchJumpNotice(`已跳转到 ${target.label}`);
+      if (searchJumpNoticeTimerRef.current !== null) {
+        window.clearTimeout(searchJumpNoticeTimerRef.current);
+      }
+      searchJumpNoticeTimerRef.current = window.setTimeout(() => {
+        searchJumpNoticeTimerRef.current = null;
+        setSearchJumpNotice(null);
+      }, 3200);
+    },
+    [cancelAutoFocus, jumpToDate, pause, resetHandledEvents, setGranularity],
+  );
+
   const handleJumpToYear = useCallback(
     (year: number) => {
       cancelAutoFocus();
@@ -642,6 +675,9 @@ export default function App(): JSX.Element {
     () => () => {
       autoFocusTokenRef.current += 1;
       clearAutoFocusTimer();
+      if (searchJumpNoticeTimerRef.current !== null) {
+        window.clearTimeout(searchJumpNoticeTimerRef.current);
+      }
       autoFocusSessionRef.current = null;
     },
     [clearAutoFocusTimer],
@@ -834,8 +870,15 @@ export default function App(): JSX.Element {
         searchInputRef={searchInputRef}
         onSelectEvent={handleSearchSelectEvent}
         onSelectPlace={handleSelectPlace}
+        onJumpToDate={handleSearchDateJump}
         onOpenAbout={handleOpenAbout}
       />
+      {searchJumpNotice && (
+        <div className="search-jump-toast" data-testid="search-jump-toast" role="status" aria-live="polite">
+          <CalendarDays size={14} aria-hidden="true" />
+          <span>{searchJumpNotice}</span>
+        </div>
+      )}
 
       <div className="workspace">
         <LeftPanel
@@ -867,6 +910,7 @@ export default function App(): JSX.Element {
             focusTarget={focusTarget}
             focusPulse={focusPulse}
             focusPhase={autoFocusPhase}
+            cameraAbortNonce={cameraAbortNonce}
             mapLayers={mapLayers}
             keyboardPanEnabled={!aboutOpen}
             seedCount={stats.seedCount}
