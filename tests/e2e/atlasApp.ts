@@ -97,8 +97,10 @@ export async function waitForLog(
   throw new Error(`Timed out waiting for main.log pattern: ${pattern}`);
 }
 
+// The bottom window pill was removed in v11; the event-stream header still
+// carries the full natural-unit window wording, so semantic tests read that.
 export async function currentWindowText(page: Page): Promise<string> {
-  return (await page.locator('[data-testid="current-window"]').first().innerText()).trim();
+  return (await page.locator('[data-testid="stream-window"]').first().innerText()).trim();
 }
 
 export function dataPayload(): Record<string, unknown> {

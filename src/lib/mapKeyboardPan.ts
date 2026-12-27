@@ -21,28 +21,44 @@ export function wasdKeyFromCode(code: string): WasdKeyCode | null {
   return (WASD_KEY_CODES as readonly string[]).includes(code) ? (code as WasdKeyCode) : null;
 }
 
+// Text-entry input types keep their native typing/caret/arrow behavior.
+// Range, checkbox, radio, button, date/number-like widgets do not own WASD or
+// timeline shortcuts; only genuinely textual controls isolate the atlas.
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password']);
+
+function inputTypeOf(element: { getAttribute?: (name: string) => string | null; type?: unknown }): string {
+  let raw: unknown;
+  if (typeof element.getAttribute === 'function') raw = element.getAttribute('type');
+  if (typeof raw !== 'string' || raw.length === 0) raw = element.type;
+  if (typeof raw !== 'string' || raw.length === 0) return 'text';
+  return raw.toLowerCase();
+}
+
 /**
- * Input isolation checks the currently focused element rather than the event
- * target, and recognizes native form controls and any contentEditable host.
- * Accepts plain duck-typed objects so it stays unit-testable in Node.
+ * Only real text-entry controls own keyboard input: textual/search inputs,
+ * textareas, selects and contentEditable hosts. Buttons, range sliders and
+ * checkbox/radio-like inputs must NOT isolate the atlas shortcuts. Accepts
+ * plain duck-typed objects so it stays unit-testable in Node.
  */
 export function isEditableTarget(target: unknown): boolean {
   if (!target || typeof target !== 'object') return false;
   const element = target as {
     tagName?: unknown;
     isContentEditable?: unknown;
+    type?: unknown;
     getAttribute?: (name: string) => string | null;
     closest?: (selector: string) => unknown;
   };
   const tagName = typeof element.tagName === 'string' ? element.tagName.toLowerCase() : '';
-  if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') return true;
+  if (tagName === 'input') return TEXT_INPUT_TYPES.has(inputTypeOf(element));
+  if (tagName === 'textarea' || tagName === 'select') return true;
   if (element.isContentEditable === true) return true;
   if (typeof element.getAttribute === 'function') {
     const editable = element.getAttribute('contenteditable');
     if (editable !== null && editable.toLowerCase() !== 'false') return true;
   }
   if (typeof element.closest === 'function') {
-    return element.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null;
+    return element.closest('[contenteditable]:not([contenteditable="false"])') !== null;
   }
   return false;
 }

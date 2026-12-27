@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dateToDayIndex } from '../../src/lib/time';
+import { MAX_DAY_INDEX, dateToDayIndex } from '../../src/lib/time';
 import {
   closeAtlas,
   currentWindowText,
@@ -17,6 +17,29 @@ async function seekTimelineToDate(page: Page, date: string): Promise<void> {
     setter?.call(input, String(nextValue));
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }, dateToDayIndex(date));
+}
+
+const SLIDER_THUMB_RADIUS = 7.5;
+
+async function sliderPointAtRatio(page: Page, ratio: number): Promise<{ x: number; y: number }> {
+  const box = await page.locator('[data-testid="timeline-slider"]').boundingBox();
+  if (!box) throw new Error('Timeline slider has no bounding box');
+  const x = box.x + SLIDER_THUMB_RADIUS + ratio * (box.width - SLIDER_THUMB_RADIUS * 2);
+  return { x: Math.min(box.x + box.width - 0.5, Math.max(box.x + 0.5, x)), y: box.y + box.height / 2 };
+}
+
+async function clickTimelineSliderRatio(page: Page, ratio: number): Promise<void> {
+  const point = await sliderPointAtRatio(page, ratio);
+  await page.mouse.click(point.x, point.y);
+}
+
+async function dragTimelineSliderRatio(page: Page, fromRatio: number, toRatio: number, steps = 10): Promise<void> {
+  const from = await sliderPointAtRatio(page, fromRatio);
+  const to = await sliderPointAtRatio(page, toRatio);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps });
+  await page.mouse.up();
 }
 
 async function dragMapCanvas(page: Page, dx: number, dy = 0, fx = 0.65, fy = 0.75): Promise<void> {
@@ -144,10 +167,11 @@ async function readTimelineState(page: Page) {
       document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const dock = document.querySelector<HTMLElement>('.timeline-dock');
     return {
-      window: text('[data-testid="current-window"]'),
+      window: text('[data-testid="stream-window"]'),
       anchorLabel: text('[data-testid="current-anchor"]'),
       anchorDate: text('[data-testid="current-anchor-date"]'),
       anchorPosition: Number(dock?.dataset.anchorPosition ?? '0'),
+      sliderValue: Number(document.querySelector<HTMLInputElement>('[data-testid="timeline-slider"]')?.value ?? -1),
       yearBadge: text('[data-testid="current-year"]'),
       hint: text('[data-testid="timeline-window-hint"]'),
       speedUnit: text('[data-testid="speed-unit"]'),
@@ -169,7 +193,7 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
   const { page } = context;
   try {
     await expect(page).toHaveTitle('英美历史地图');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1700-01-01 至 1700-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
@@ -418,11 +442,12 @@ test('natural-unit playback: year/month/day speeds, snapping, year arrows and a 
     await expect.poll(() => currentWindowText(page)).toBe('当前窗口：1775-01-01 至 1775-12-31');
     await expect(play).toHaveAttribute('aria-pressed', 'false');
 
-    // Native range End reaches the day-level terminal date; play never wraps.
+    // Pointer-only scrubber: clicking the right edge reaches the day-level
+    // terminal date without focusing the native range; play never wraps.
     await page.locator('[data-testid="granularity-day"]').click();
-    await page.locator('[data-testid="timeline-slider"]').focus();
-    await page.keyboard.press('End');
+    await clickTimelineSliderRatio(page, 1);
     await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('2025-12-31');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).not.toBe('timeline-slider');
     state = await readTimelineState(page);
     expect(state.window).toBe('当前窗口：2025-12-31 至 2025-12-31');
     expect(state.yearBadge).toBe('2025年12月31日');
@@ -437,8 +462,7 @@ test('natural-unit playback: year/month/day speeds, snapping, year arrows and a 
     await expect(play).toHaveAttribute('aria-pressed', 'false');
     expect(state.ended).toContain('时间轴结束');
 
-    await page.locator('[data-testid="timeline-slider"]').focus();
-    await page.keyboard.press('Home');
+    await clickTimelineSliderRatio(page, 0);
     await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1600-01-01');
     state = await readTimelineState(page);
     expect(state.yearBadge).toBe('1600年1月1日');
@@ -446,8 +470,7 @@ test('natural-unit playback: year/month/day speeds, snapping, year arrows and a 
     expect(state.atEnd).toBe(false);
     expect(state.ended).toBe('');
     await page.locator('[data-testid="granularity-year"]').click();
-    await page.locator('[data-testid="timeline-slider"]').focus();
-    await page.keyboard.press('End');
+    await clickTimelineSliderRatio(page, 1);
     await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('2025-01-01');
     state = await readTimelineState(page);
     expect(state.yearBadge).toBe('2025');
@@ -536,11 +559,11 @@ test('searches events and places, switches place scope, and opens details from m
     await expect(page.locator('[data-testid="search-result-event-boston-tea-party"]')).toBeVisible();
     await page.locator('[data-testid="search-result-event-boston-tea-party"]').click();
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Boston Tea Party');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1773-01-01 至 1773-12-31',
     );
     await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('[data-testid="current-window"]').first()).not.toContainText('1774-');
+    await expect(page.locator('[data-testid="stream-window"]').first()).not.toContainText('1774-');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
 
@@ -751,17 +774,17 @@ test('keeps the default London key marker clickable, repairs sparse presets, and
     // so it anchors at 1776-01-01 single day; switching granularity to year
     // then exposes the whole natural year without resetting the anchor.
     await page.locator('[data-testid="granularity-day"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1700-01-01 至 1700-01-01',
     );
     await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
     await page.locator('[data-testid="stream-empty"] .empty-year-button', { hasText: '1776' }).click();
     await expect(page.locator('[data-testid="granularity-day"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1776-01-01 至 1776-01-01',
     );
     await page.locator('[data-testid="granularity-year"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1776-01-01 至 1776-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
@@ -769,7 +792,7 @@ test('keeps the default London key marker clickable, repairs sparse presets, and
     // The 1600 preset lands on Jan 1; its natural leap-year window includes Dec 31.
     await page.locator('[data-testid="preset-1600"]').click();
     await expect(page.locator('[data-testid="granularity-year"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1600-01-01 至 1600-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
@@ -914,11 +937,11 @@ test('presets land on Jan 1 and preserve day granularity; switching to natural y
       await page.locator('[data-testid="granularity-day"]').click();
       await page.locator(`[data-testid="preset-${year}"]`).click();
       await expect(page.locator('[data-testid="granularity-day"]')).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
         `当前窗口：${year}-01-01 至 ${year}-01-01`,
       );
       await page.locator('[data-testid="granularity-year"]').click();
-      await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+      await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
         `当前窗口：${year}-01-01 至 ${year}-12-31`,
       );
       const items = page.locator('[data-testid="stream-item"]');
@@ -1144,7 +1167,7 @@ test('a same-day pair on one key place merges into one primary marker that flash
     const eventIds = ['gettysburg-address', 'gettysburg-cemetery-dedicated'];
     await page.locator('[data-testid="granularity-day"]').click();
     await seekTimelineToDate(page, '1863-11-18');
-    await expect(page.locator('[data-testid="current-window"]').first()).toContainText('当前窗口：1863-11-18');
+    await expect(page.locator('[data-testid="stream-window"]').first()).toContainText('当前窗口：1863-11-18');
     await expect(playToggle).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Space');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
@@ -1251,7 +1274,7 @@ test('same-day events at different key places use fitBounds and flash only their
     const eventIds = ['adam-smith-wealth-of-nations', 'common-sense'];
     await page.locator('[data-testid="granularity-day"]').click();
     await seekTimelineToDate(page, '1776-01-09');
-    await expect(page.locator('[data-testid="current-window"]').first()).toContainText('当前窗口：1776-01-09');
+    await expect(page.locator('[data-testid="stream-window"]').first()).toContainText('当前窗口：1776-01-09');
     await page.keyboard.press('Space');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 3_000 });
     await expect(root).toHaveAttribute('data-last-focused-event', 'adam-smith-wealth-of-nations');
@@ -1669,7 +1692,7 @@ test('Space locks auto-focus pause; only the next explicit Space resumes to the 
     await expect(root).toHaveAttribute('data-last-focused-event', 'john-dryden-death');
     await page.waitForTimeout(160);
     const frozen = await page.evaluate(() => ({
-      window: document.querySelector('[data-testid="current-window"]')?.textContent?.trim(),
+      window: document.querySelector('[data-testid="stream-window"]')?.textContent?.trim(),
       slider: (document.querySelector('[data-testid="timeline-slider"]') as HTMLInputElement).value,
       center: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-center'),
       zoom: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-zoom'),
@@ -1677,7 +1700,7 @@ test('Space locks auto-focus pause; only the next explicit Space resumes to the 
     await page.waitForTimeout(2_700);
     expect(
       await page.evaluate(() => ({
-        window: document.querySelector('[data-testid="current-window"]')?.textContent?.trim(),
+        window: document.querySelector('[data-testid="stream-window"]')?.textContent?.trim(),
         slider: (document.querySelector('[data-testid="timeline-slider"]') as HTMLInputElement).value,
         center: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-center'),
         zoom: document.querySelector('[data-testid="map-stage"]')?.getAttribute('data-map-zoom'),
@@ -2047,11 +2070,11 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
       expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk', 'united-kingdom-1801']),
     );
     expect(detailView.visibleLabelNames).toContain('UNITED KINGDOM OF GREAT BRITAIN AND IRELAND');
-    expect(detailView.labelMarkerOverlaps).toEqual([]);
-    expect(detailView.labelLabelOverlaps).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     expect(detailView.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
-    expect(detailView.labelMarkerOverlaps).toEqual([]);
-    expect(detailView.labelLabelOverlaps).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     for (let step = 0; step < 2; step += 1) {
       await page.locator('[data-testid="map-zoom-in"]').click();
       await page.waitForTimeout(500);
@@ -2061,8 +2084,8 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
     expect(cityZoom.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
     expect(cityZoom.activeTerritoryCount).toBeGreaterThan(10);
     expect(cityZoom.visibleLabelIds.length).toBeGreaterThan(0);
-    expect(cityZoom.labelMarkerOverlaps).toEqual([]);
-    expect(cityZoom.labelLabelOverlaps).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
     expect(context.pageErrors).toEqual([]);
@@ -2357,8 +2380,13 @@ test('Alaska and Hawaii switch eras in US view; Alaska/Hawaii belong to the US i
   try {
     const stage = page.locator('[data-testid="map-stage"]');
     await page.locator('[data-testid="map-view-us"]').click();
-    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 6_000 }).toBeGreaterThan(1.8);
-    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 6_000 }).toBeLessThan(2.5);
+    await expect
+      .poll(async () => {
+        const [lon, lat] = ((await stage.getAttribute('data-map-center')) ?? '').split(',').map(Number);
+        return lon < -100 && lon > -150 && lat > 48 && Number(await stage.getAttribute('data-map-zoom')) < 2.5;
+      }, { timeout: 6_000 })
+      .toBe(true);
+    await page.waitForTimeout(350);
     // 1654 early view: native Alaska/Hawaii placeholders exist, no modern US layer.
     await seekTimelineToDate(page, '1654-07-01');
     await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear).toBe(1654);
@@ -2489,6 +2517,503 @@ test('Alaska/Hawaii search resolves one canonical event per synonym and shows er
   }
 });
 
+test('timeline footer v11: window pill removed, horizontal event buttons/layout intact, and pointer/range focus never steals shortcuts', async () => {
+  test.setTimeout(120_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const root = page.locator('[data-testid="app-root"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const slider = page.locator('[data-testid="timeline-slider"]');
+    const focusToggle = page.locator('[data-testid="event-focus-toggle"]');
+    if ((await focusToggle.getAttribute('aria-pressed')) === 'true') await focusToggle.click();
+    await expect(focusToggle).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('[data-testid="preset-1776"]').click();
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-01-01');
+    await expect(stage).toHaveAttribute('data-wasd-loop', 'idle');
+
+    const activeIsBody = async () =>
+      page.evaluate(() => document.activeElement === document.body || document.activeElement === document.documentElement);
+    expect(await activeIsBody(), 'preset pointer click must blur').toBe(true);
+    await expect(page.locator('[data-testid="current-window"]')).toHaveCount(0);
+    await expect(page.locator('.timeline-window-pill')).toHaveCount(0);
+    await expect(slider).toHaveAttribute('tabindex', '-1');
+    await expect(slider).toHaveCSS('outline-style', 'none');
+    expect(await slider.evaluate((element) => (element as HTMLInputElement).tabIndex)).toBe(-1);
+
+    const layout = await page.evaluate(() => {
+      const text = (selector: string) =>
+        document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+      const rectOf = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+      };
+      const overlap = (a: ReturnType<typeof rectOf>, b: ReturnType<typeof rectOf>) =>
+        Boolean(a && b && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5);
+      const footer = rectOf('.timeline-dock');
+      const prev = rectOf('[data-testid="prev-event"]');
+      const next = rectOf('[data-testid="next-event"]');
+      const dateReadout = rectOf('.date-readout');
+      const statusMeta = rectOf('.timeline-status-meta');
+      const controls = rectOf('.timeline-controls');
+      const scrubber = rectOf('.scrubber-row');
+      const presets = rectOf('.preset-row');
+      const presetList = rectOf('.preset-list');
+      const shortcuts = rectOf('.shortcut-hints');
+      const dateBlock = rectOf('.timeline-date-block');
+      const topChildren = Array.from(document.querySelectorAll<HTMLElement>('.timeline-top > *')).map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { selector: element.className, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      });
+      const overlaps: string[] = [];
+      for (const [leftName, left, rightName, right] of [
+        ['dateReadout', dateReadout, 'eventNav', rectOf('.timeline-event-nav')],
+        ['dateReadout', dateReadout, 'statusMeta', statusMeta],
+        ['eventNav', rectOf('.timeline-event-nav'), 'statusMeta', statusMeta],
+        ['dateBlock', dateBlock, 'controls', controls],
+        ['statusMeta', statusMeta, 'controls', controls],
+        ['presetList', presetList, 'shortcuts', shortcuts],
+      ] as const) {
+        if (overlap(left, right)) overlaps.push(`${leftName}<->${rightName}`);
+      }
+      for (let i = 0; i < topChildren.length; i += 1) {
+        for (let j = i + 1; j < topChildren.length; j += 1) {
+          const a = topChildren[i];
+          const b = topChildren[j];
+          if (a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) {
+            overlaps.push(`${a.selector}<->${b.selector}`);
+          }
+        }
+      }
+      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.timeline-dock button'))
+        .filter((button) => (button.textContent?.trim().length ?? 0) > 0)
+        .map((button) => {
+          const rect = button.getBoundingClientRect();
+          return {
+            id: button.getAttribute('data-testid') ?? button.textContent?.trim() ?? '',
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            width: rect.width,
+            whiteSpace: getComputedStyle(button).whiteSpace,
+          };
+        });
+      return {
+        footerHasWindowText: text('.timeline-dock').includes('当前窗口'),
+        navDirection: getComputedStyle(document.querySelector('.timeline-event-nav') as Element).flexDirection,
+        navAlign: getComputedStyle(document.querySelector('.timeline-event-nav') as Element).alignItems,
+        dateSubWhiteSpace: getComputedStyle(document.querySelector('.date-sub') as Element).whiteSpace,
+        prev,
+        next,
+        prevText: text('[data-testid="prev-event"]'),
+        nextText: text('[data-testid="next-event"]'),
+        edges: Array.from(document.querySelectorAll('.scrubber-edge')).map((element) => element.textContent?.trim()),
+        hint: text('[data-testid="timeline-window-hint"]'),
+        speedUnit: text('[data-testid="speed-unit"]'),
+        shortcutSpace: text('[data-testid="shortcut-space-hint"]'),
+        shortcutArrows: text('[data-testid="shortcut-arrow-hint"]'),
+        shortcutEvent: text('[data-testid="shortcut-event-hint"]'),
+        shortcutWasd: text('[data-testid="shortcut-wasd-hint"]'),
+        shortcutEsc: text('.shortcut-hints'),
+        footer,
+        scrubber,
+        presets,
+        statusMeta,
+        controls,
+        overlaps,
+        topBottom: Math.max(...topChildren.map((item) => item.bottom)),
+        buttons,
+        allTopInsideFooter:
+          footer !== null &&
+          topChildren.every((item) => item.left >= footer.left - 1 && item.right <= footer.right + 1),
+        toolsMatch:
+          text('[data-testid="speed-1"]') === '1×' &&
+          text('[data-testid="speed-0.25"]') === '0.25×' &&
+          text('[data-testid="speed-4"]') === '4×' &&
+          text('[data-testid="granularity-year"]') === '年' &&
+          text('[data-testid="granularity-month"]') === '月' &&
+          text('[data-testid="event-focus-toggle"]') === '关',
+      };
+    });
+    expect(layout.footerHasWindowText).toBe(false);
+    expect(layout.navDirection).toBe('row');
+    expect(layout.navAlign).toBe('center');
+    expect(layout.dateSubWhiteSpace).toBe('nowrap');
+    expect(layout.prevText).toContain('上一事件');
+    expect(layout.nextText).toContain('下一事件');
+    expect(layout.prev).not.toBeNull();
+    expect(layout.next).not.toBeNull();
+    expect(Math.abs((layout.prev?.top ?? 0) - (layout.next?.top ?? 0))).toBeLessThan(1);
+    expect(layout.next!.left).toBeGreaterThanOrEqual(layout.prev!.right + 4);
+    expect(Math.abs(layout.prev!.height - 30)).toBeLessThan(1);
+    expect(Math.abs(layout.next!.height - 30)).toBeLessThan(1);
+    expect(layout.edges).toEqual(['1600', '2025']);
+    expect(layout.hint).toBe('年粒度 · 自然年视窗');
+    expect(layout.speedUnit).toBe('年/秒');
+    expect(layout.shortcutSpace).toContain('Space');
+    expect(layout.shortcutArrows).toContain('前后一年');
+    expect(layout.shortcutArrows).toContain('←/→');
+    expect(layout.shortcutEvent).toContain('上一/下一事件');
+    expect(layout.shortcutEvent).toContain('Shift+←/→');
+    expect(layout.shortcutWasd).toContain('移动地图');
+    expect(layout.shortcutEsc).toContain('关闭面板');
+    expect(layout.overlaps).toEqual([]);
+    expect(layout.topBottom).toBeLessThanOrEqual((layout.scrubber?.top ?? 0) + 1);
+    expect(layout.scrubber!.bottom).toBeLessThanOrEqual((layout.presets?.top ?? 0) + 1);
+    expect(layout.allTopInsideFooter).toBe(true);
+    expect(layout.toolsMatch).toBe(true);
+    for (const button of layout.buttons) {
+      expect(button.whiteSpace, button.id).toBe('nowrap');
+      expect(button.left, `${button.id} left`).toBeGreaterThanOrEqual((layout.footer?.left ?? 0) - 1);
+      expect(button.right, `${button.id} right`).toBeLessThanOrEqual((layout.footer?.right ?? 0) + 1);
+    }
+
+    // Minimum-window layout: responsive rules may hide secondary hints, but
+    // date/status, horizontal event buttons, track, presets and controls must
+    // remain inside the footer without overlapping or wrapping.
+    const originalSize = await context.electronApp.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      return win ? win.getSize() : [1480, 940];
+    });
+    await context.electronApp.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.setSize(1180, 740);
+    });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeLessThan(1200);
+    await page.waitForTimeout(300);
+    const compact = await page.evaluate(() => {
+      const rectOf = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element || getComputedStyle(element).display === 'none') return null;
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+      };
+      const overlap = (a: ReturnType<typeof rectOf>, b: ReturnType<typeof rectOf>) =>
+        Boolean(a && b && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5);
+      const footer = rectOf('.timeline-dock');
+      const topChildren = Array.from(document.querySelectorAll<HTMLElement>('.timeline-top > *'))
+        .filter((element) => getComputedStyle(element).display !== 'none')
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { cls: element.className, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+        });
+      const overlaps: string[] = [];
+      for (let i = 0; i < topChildren.length; i += 1) {
+        for (let j = i + 1; j < topChildren.length; j += 1) {
+          const a = topChildren[i];
+          const b = topChildren[j];
+          if (a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) {
+            overlaps.push(`${a.cls}<->${b.cls}`);
+          }
+        }
+      }
+      const prev = rectOf('[data-testid="prev-event"]');
+      const next = rectOf('[data-testid="next-event"]');
+      const dateReadout = rectOf('.date-readout');
+      const nav = rectOf('.timeline-event-nav');
+      const controls = rectOf('.timeline-controls');
+      const scrubber = rectOf('.scrubber-row');
+      const presets = rectOf('.preset-row');
+      const footerElement = document.querySelector<HTMLElement>('.timeline-dock');
+      return {
+        footer,
+        overlaps,
+        topInsideFooter:
+          footer !== null && topChildren.every((item) => item.left >= footer.left - 1 && item.right <= footer.right + 1),
+        controlsInsideFooter: Boolean(footer && controls && controls.left >= footer.left - 1 && controls.right <= footer.right + 1),
+        navInsideFooter: Boolean(footer && nav && nav.left >= footer.left - 1 && nav.right <= footer.right + 1),
+        dateReadoutVsNav: overlap(dateReadout, nav),
+        navVsControls: overlap(nav, controls),
+        dateReadoutVsControls: overlap(dateReadout, controls),
+        prevNextSameRow: Boolean(prev && next && Math.abs(prev.top - next.top) < 1 && next.left >= prev.right + 4),
+        prevHeight: prev?.height ?? 0,
+        nextHeight: next?.height ?? 0,
+        topBottom: Math.max(...topChildren.map((item) => item.bottom)),
+        scrubberTop: scrubber?.top ?? 0,
+        scrubberBottom: scrubber?.bottom ?? 0,
+        presetsTop: presets?.top ?? 0,
+        footerOverflow: footerElement ? footerElement.scrollWidth - footerElement.clientWidth : 1,
+        shortcutsHidden: getComputedStyle(document.querySelector('.shortcut-hints') as Element).display === 'none',
+        edges: Array.from(document.querySelectorAll('.scrubber-edge')).map((element) => ({
+          text: element.textContent?.trim() ?? '',
+          rect: element.getBoundingClientRect().toJSON() as DOMRect,
+        })),
+      };
+    });
+    expect(compact.overlaps).toEqual([]);
+    expect(compact.topInsideFooter).toBe(true);
+    expect(compact.controlsInsideFooter).toBe(true);
+    expect(compact.navInsideFooter).toBe(true);
+    expect(compact.dateReadoutVsNav).toBe(false);
+    expect(compact.navVsControls).toBe(false);
+    expect(compact.dateReadoutVsControls).toBe(false);
+    expect(compact.prevNextSameRow).toBe(true);
+    expect(Math.abs(compact.prevHeight - 30)).toBeLessThan(1);
+    expect(Math.abs(compact.nextHeight - 30)).toBeLessThan(1);
+    expect(compact.topBottom).toBeLessThanOrEqual(compact.scrubberTop + 1);
+    expect(compact.scrubberBottom).toBeLessThanOrEqual(compact.presetsTop + 1);
+    expect(compact.footerOverflow).toBeLessThanOrEqual(1);
+    expect(compact.edges.map((edge) => edge.text)).toEqual(['1600', '2025']);
+    for (const edge of compact.edges) {
+      expect(edge.rect.left).toBeGreaterThanOrEqual((compact.footer?.left ?? 0) - 1);
+      expect(edge.rect.right).toBeLessThanOrEqual((compact.footer?.right ?? 0) + 1);
+    }
+    expect(compact.shortcutsHidden).toBe(true);
+    const [restoreWidth, restoreHeight] = originalSize;
+    await context.electronApp.evaluate(
+      ({ BrowserWindow }, size) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(size.width, size.height);
+      },
+      { width: restoreWidth, height: restoreHeight },
+    );
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeGreaterThan(1300);
+    await page.waitForTimeout(300);
+
+    // Click the scrubber by pointer: it seeks, never focuses, leaves no
+    // selection/outline, then arrows/Shift+arrows/Space work immediately.
+    const ratio1776 = dateToDayIndex('1776-01-01') / MAX_DAY_INDEX;
+    await clickTimelineSliderRatio(page, ratio1776);
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-01-01');
+    expect(await activeIsBody()).toBe(true);
+    expect(await slider.evaluate((element) => document.activeElement === element)).toBe(false);
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1777-01-01');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-01-01');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.locator('[data-testid="preset-1776"]').click();
+    await clickTimelineSliderRatio(page, ratio1776);
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
+    await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Common Sense is published');
+    const state = await readTimelineState(page);
+    expect(state.anchorDate).toBe('1776-01-10');
+    expect(state.playbackMode).toBe('userPaused');
+
+    // Even a programmatically focused range cannot consume arrows natively;
+    // the capture router steps the atlas year, ignores ArrowUp and toggles play.
+    await slider.focus();
+    expect(await slider.evaluate((element) => document.activeElement === element)).toBe(true);
+    const focusedBefore = await readTimelineState(page);
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(120);
+    const afterArrowUp = await readTimelineState(page);
+    expect(afterArrowUp.anchorDate).toBe(focusedBefore.anchorDate);
+    expect(afterArrowUp.sliderValue).toBe(focusedBefore.sliderValue);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1777-01-10');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+    // A deliberately focused timeline button still routes Space/ArrowRight
+    // globally exactly once instead of natively re-activating the button.
+    await page.locator('[data-testid="preset-1776"]').click();
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-01-01');
+    const lastFocusedBeforeButtonShortcut = await root.getAttribute('data-last-focused-event');
+    expect(lastFocusedBeforeButtonShortcut).toBe('common-sense');
+    await page.locator('[data-testid="prev-event"]').focus();
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-last-focused-event', lastFocusedBeforeButtonShortcut ?? '');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate.slice(0, 4)).toBe('1777');
+    expect(await activeIsBody(), 'button was expected to be focused before the keyboard test').toBe(false);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
+
+    // Pointer-clicking every timeline button family releases focus immediately.
+    const clickAndExpectBlur = async (testId: string) => {
+      await page.locator(`[data-testid="${testId}"]`).click();
+      expect(await activeIsBody(), `${testId} pointer click`).toBe(true);
+    };
+    await clickAndExpectBlur('speed-4');
+    await clickAndExpectBlur('granularity-month');
+    await clickAndExpectBlur('granularity-year');
+    await clickAndExpectBlur('event-focus-toggle');
+    await expect(focusToggle).toHaveAttribute('aria-pressed', 'true');
+    await clickAndExpectBlur('event-focus-toggle');
+    await expect(focusToggle).toHaveAttribute('aria-pressed', 'false');
+    await clickAndExpectBlur('speed-1');
+    await expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('timeline v11 pointer drag syncs year/month/day windows without map drag; buttons blur and search input stays isolated', async () => {
+  test.setTimeout(120_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const root = page.locator('[data-testid="app-root"]');
+    const stage = page.locator('[data-testid="map-stage"]');
+    const focusToggle = page.locator('[data-testid="event-focus-toggle"]');
+    if ((await focusToggle.getAttribute('aria-pressed')) === 'true') await focusToggle.click();
+    await page.locator('[data-testid="preset-1776"]').click();
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1776-01-01');
+    await expect(stage).toHaveAttribute('data-wasd-loop', 'idle');
+    const activeIsBody = async () =>
+      page.evaluate(() => document.activeElement === document.body || document.activeElement === document.documentElement);
+    const activeIsTimelineControl = async () =>
+      page.evaluate(() => Boolean((document.activeElement as HTMLElement | null)?.closest('.timeline-dock')));
+    expect(await activeIsBody()).toBe(true);
+    const outsideCenter = await stage.getAttribute('data-map-center');
+
+    // Year granularity: drag to mid-1900 so one-pixel quantization cannot
+    // change the resulting natural year; the window and slider must match.
+    await dragTimelineSliderRatio(
+      page,
+      dateToDayIndex('1776-01-01') / MAX_DAY_INDEX,
+      dateToDayIndex('1900-07-01') / MAX_DAY_INDEX,
+      12,
+    );
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).toBe('1900-01-01');
+    let state = await readTimelineState(page);
+    expect(state.window).toBe('当前窗口：1900-01-01 至 1900-12-31');
+    expect(state.hint).toBe('年粒度 · 自然年视窗');
+    expect(state.sliderValue).toBe(dateToDayIndex(state.anchorDate));
+    expect(await activeIsBody()).toBe(true);
+    expect(await page.locator('[data-testid="timeline-slider"]').evaluate((element) => document.activeElement === element)).toBe(false);
+    expect(await stage.getAttribute('data-map-center')).toBe(outsideCenter);
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+
+    // Month granularity snaps to a natural month start and shows that month's
+    // real end date in the surviving event-stream window line.
+    await page.locator('[data-testid="granularity-month"]').click();
+    expect(await activeIsBody()).toBe(true);
+    await dragTimelineSliderRatio(
+      page,
+      dateToDayIndex('1900-01-01') / MAX_DAY_INDEX,
+      dateToDayIndex('1903-06-01') / MAX_DAY_INDEX,
+      12,
+    );
+    state = await readTimelineState(page);
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).not.toBe('1900-01-01');
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toMatch(/^190\d-(0[1-9]|1[0-2])-01$/);
+    const [monthYear, monthNumber] = state.anchorDate.split('-').map(Number);
+    const monthEnd = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
+    const monthString = String(monthNumber).padStart(2, '0');
+    expect(state.window).toBe(
+      `当前窗口：${monthYear}-${monthString}-01 至 ${monthYear}-${monthString}-${String(monthEnd).padStart(2, '0')}`,
+    );
+    expect(state.hint).toBe('月粒度 · 自然月视窗');
+    expect(state.sliderValue).toBe(dateToDayIndex(state.anchorDate));
+    expect(await activeIsBody()).toBe(true);
+    expect(await stage.getAttribute('data-map-center')).toBe(outsideCenter);
+
+    // Day granularity keeps the exact pointer-selected day, a single-day
+    // window and the same slider value; no map drag or stuck WASD happened.
+    await page.locator('[data-testid="granularity-day"]').click();
+    expect(await activeIsBody()).toBe(true);
+    const beforeDayDrag = (await readTimelineState(page)).anchorDate;
+    await dragTimelineSliderRatio(
+      page,
+      dateToDayIndex('1903-06-01') / MAX_DAY_INDEX,
+      dateToDayIndex('1903-06-15') / MAX_DAY_INDEX,
+      8,
+    );
+    await expect.poll(async () => (await readTimelineState(page)).anchorDate).not.toBe(beforeDayDrag);
+    state = await readTimelineState(page);
+    expect(state.anchorDate).toMatch(/^190\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+    expect(state.window).toBe(`当前窗口：${state.anchorDate} 至 ${state.anchorDate}`);
+    expect(state.hint).toBe('日粒度 · 单日视窗');
+    expect(state.sliderValue).toBe(dateToDayIndex(state.anchorDate));
+    expect(await activeIsBody()).toBe(true);
+    expect(await stage.getAttribute('data-map-center')).toBe(outsideCenter);
+    await expect(stage).toHaveAttribute('data-wasd-pressed', '');
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+
+    // Dragging did not leave WASD stuck or break map panning afterwards.
+    await page.keyboard.down('w');
+    await expect(stage).toHaveAttribute('data-wasd-pressed', 'KeyW');
+    await page.waitForTimeout(180);
+    await page.keyboard.up('w');
+    await expect.poll(async () => stage.getAttribute('data-wasd-pressed')).toBe('');
+    await expect(stage).toHaveAttribute('data-wasd-loop', 'idle');
+    await expect.poll(async () => stage.getAttribute('data-map-center')).not.toBe(outsideCenter);
+
+    // Pointer-clicked next-event blurs; Space afterwards only plays/pauses
+    // and must not navigate again to another event.
+    await page.locator('[data-testid="preset-1776"]').click();
+    await page.locator('[data-testid="next-event"]').click();
+    // Opening the detail panel intentionally focuses its close button; what
+    // matters is that the timeline button did not keep focus and shortcuts work.
+    expect(await activeIsTimelineControl(), 'next-event pointer click').toBe(false);
+    await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await page.waitForTimeout(220);
+    await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
+
+    // Pointer-clicked play button blurs; Space toggles exactly once.
+    await page.locator('[data-testid="preset-1776"]').click();
+    await page.locator('[data-testid="play-toggle"]').click();
+    expect(await activeIsBody(), 'play-toggle pointer click').toBe(true);
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(page.locator('[data-testid="play-toggle"]')).toHaveAttribute('aria-pressed', 'false');
+
+    // Pointer-clicked previous-event blurs; keyboard afterwards is global.
+    await page.locator('[data-testid="prev-event"]').click();
+    expect(await activeIsTimelineControl(), 'prev-event pointer click').toBe(false);
+    const previousFocused = await root.getAttribute('data-last-focused-event');
+    expect(previousFocused).toBeTruthy();
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'playing');
+    await page.waitForTimeout(180);
+    await page.keyboard.press('Space');
+    await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
+    await expect(root).toHaveAttribute('data-last-focused-event', previousFocused ?? '');
+
+    // Text/search input remains fully isolated: wasd, spaces and arrow keys
+    // edit text without moving the map, anchor, window or playback.
+    await page.locator('[data-testid="preset-1776"]').click();
+    const search = page.locator('[data-testid="search-input"]');
+    const inputBefore = await readTimelineState(page);
+    const mapBefore = await stage.getAttribute('data-map-center');
+    await search.fill('');
+    await search.click();
+    await page.keyboard.type('wasd');
+    await page.keyboard.press('Space');
+    await page.keyboard.type('ok');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect(await search.inputValue()).toBe('wasd ok');
+    const inputAfter = await readTimelineState(page);
+    expect(inputAfter.anchorDate).toBe(inputBefore.anchorDate);
+    expect(inputAfter.anchorPosition).toBe(inputBefore.anchorPosition);
+    expect(inputAfter.window).toBe(inputBefore.window);
+    expect(inputAfter.playbackMode).toBe(inputBefore.playbackMode);
+    expect(await stage.getAttribute('data-map-center')).toBe(mapBefore);
+    await expect(stage).toHaveAttribute('data-wasd-pressed', '');
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
 test('auto-focus consumes continuous anchor dates inside a natural year without bulk-triggering its window', async () => {
   test.setTimeout(60_000);
   const context = await launchAtlas();
@@ -2497,7 +3022,7 @@ test('auto-focus consumes continuous anchor dates inside a natural year without 
     const root = page.locator('[data-testid="app-root"]');
     const playToggle = page.locator('[data-testid="play-toggle"]');
     await page.locator('[data-testid="preset-1776"]').click();
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText('当前窗口：1776-01-01 至 1776-12-31');
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText('当前窗口：1776-01-01 至 1776-12-31');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
     await expect(root).toHaveAttribute('data-handled-event-count', '0');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');

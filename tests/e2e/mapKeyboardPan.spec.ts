@@ -216,7 +216,14 @@ test('WASD stops and clears when auto-focus takes the camera, then works again o
     await expect(stage).toHaveAttribute('data-wasd-loop', 'idle');
     // The lock remains through the flight and flash phases. Dwell starts with
     // the camera unlocked at London; the still-held physical W must not drift.
-    await expect(root).toHaveAttribute('data-auto-focus-phase', 'dwelling', { timeout: 4_000 });
+    // Poll inside the page on rAF: the dwell window is brief and a busy
+    // renderer can otherwise let a coarse CDP polling round skip straight
+    // from flashing to the next resume.
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="app-root"]')?.getAttribute('data-auto-focus-phase') === 'dwelling',
+      null,
+      { timeout: 4_000, polling: 'raf' },
+    );
     await expect(stage).toHaveAttribute('data-map-interaction-locked', 'false');
     await expect.poll(async () => (await readCamera(page)).center, { timeout: 3_000 }).toBe(LONDON_CENTER);
     const atFocus = await readCamera(page);

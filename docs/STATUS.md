@@ -615,6 +615,14 @@
 - **打包验证/断网**：`verify:packaged` unpacked/installed双exit0（events390/places149/keyPlaces16/countries242/territories134/errors0）。installed与portable旧4例history/pause/focus/time-v8全部exit0（离线errors0/nonlocal0/guard0/packagedTrue/exited）；**新packaged-v10-smoke双版exit0各82项检查/0失败**：1741/1867/1898/1941/1959/1997 active+可见labels+overlay+8岛点+custom historical chips+5搜索查询唯一规范事件+offline0+packagedTrue。结果与日志全部 `_tooling/historymap-v10-logs`；截图 `docs/screenshots/26…1741.png`、`27…1867.png`、`28…1997.png`。README/data README/DATA_GUIDE §15/DATA_PROVENANCE §6/INTERACTION_SPEC §5.1/ACCEPTANCE §27已更新。
 - **已知限制/未发布**：全部seed示意年粒度、非精确边界；3条年度事件按整年范围；4条OTHER区域事件不进UK/US/BOTH流但marker/搜索/详情/历史口径可用；land fallback暖色hatch为v7底层纹理不是原住民层；未push、未Tag/Release、exe未签名、旧GitHub资产沿用。
 
+## 时间轴焦点释放、快捷键捕获路由与底栏 UI 重排（v11）· 2026-12-27
+
+- **实现**：`Timeline.tsx` 滑块 pointer-only（tabIndex -1、pointer capture、pointerdown/mousedown preventDefault、up/cancel/lost blur、onKeyDown拦截原生步进、无 focus ring/选区），footer onClick委托 pointer点击按钮blur；删除当前窗口胶囊DOM/CSS与CalendarRange，上一/下一事件改横排30px紧凑组与速度/粒度按钮视觉一致，粒度hint移独立meta，shortcut提示改←/→、Shift+←/→等。App捕获阶段统一keydown路由新纯模块`shortcutRouting.ts`；`mapKeyboardPan.isEditableTarget`只识别文本输入/textarea/select/contentEditable；Space/←→/Shift+←→/WASD输入隔离正确；AtlasMap复用同分类不改控制器。
+- **校验**：`npm run lint`0；`npm run build`0（Vite3.61s，JS index-mHeka2ct.js1082.71kB/gzip309.33，CSS index-BNlG9PIy.css134.96kB/gzip24.05）；**`npm test`最终exit0**（`_tooling/historymap-v11-logs/test-final3.log`）：Vitest **19文件/136用例** + Playwright **40/40**（atlas31+mapKeyboardPan2+mapCameraController3+resilience4）**5.1m**；新增shortcutRouting4单测、焦点分类扩展、2条v11 E2E；已有自然播放/自动聚焦/三态暂停/同日合并/相机等全过。此前个别既有标签debounce/dwell竞态用轮询/rAF观测硬化，最终全绿。
+- **产物/断网**：`npm run dist:win`0（35.9s）。Setup **90,306,915 bytes**，2026-12-27 11:28:53，SHA-256 `8edb5a410aed806635dffa8680c92b5b0b08cead8864ff8beb65c3f8980acff6`；portable **89,883,073 bytes**，11:28:54，SHA-256 `b13a4fc84c3e0cf6c0d3d872804df22a0e07b0958528e02c29e558ad342cf594`；win-unpacked/installed exe **210,221,568 bytes**，11:28:39/11:28:50，SHA-256 `6b4c0096af89e56f46f0ee8bea19393705848f9d2f20e1b964b5dc6ed3ec4b89`；SHA256SUMS刷新；/S覆盖安装0；verify:packaged unpacked/installed双0（无current-window、slider tabIndex -1、390/149/16/242/134、errors0）。旧history/pause/focus/time-v8 + v10 smoke + 新v11 smoke **各双版全0**：v10 smoke各82检查0失败；新v11 smoke各23检查0失败（底部无pill、滑块pointer不聚焦/无选区、箭头/Shift/空格/按钮blur/拖拽年/月/日窗口与滑块值同步、搜索隔离、offline errors0/nonLocal0/packagedTrue/exited）。全部日志`_tooling/historymap-v11-logs`。
+- **文档截图**：`docs/screenshots/29-timeline-v11-footer-1776-day.png`、`30-timeline-v11-footer-detail.png`、`31-timeline-v11-footer-narrow.png`；INTERACTION_SPEC §8/§1.2/§2/§4、README、DATA_GUIDE保持数据未改、ACCEPTANCE§28已更新。
+- **已知限制/未发布**：DetailPanel打开时既有自动聚焦detail-close（非可编辑，快捷键仍路由全局）；滑块刻意不在Tab序内；未改数据/未data:build/未改历史疆域/相机核心。全部seed示意；未push、未Tag/Release、exe未签名。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

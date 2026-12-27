@@ -57,6 +57,21 @@ describe('WASD keyboard camera panning', () => {
     expect(isEditableTarget({ tagName: 'BODY' })).toBe(false);
     expect(isEditableTarget({ tagName: 'BUTTON' })).toBe(false);
     expect(isEditableTarget({ tagName: 'INPUT' })).toBe(true);
+    expect(
+      isEditableTarget({
+        tagName: 'INPUT',
+        getAttribute: (name) => (name === 'type' ? 'search' : null),
+      }),
+    ).toBe(true);
+    expect(
+      isEditableTarget({
+        tagName: 'INPUT',
+        getAttribute: (name) => (name === 'type' ? 'range' : null),
+      }),
+    ).toBe(false);
+    expect(isEditableTarget({ tagName: 'INPUT', type: 'range' })).toBe(false);
+    expect(isEditableTarget({ tagName: 'INPUT', type: 'button' })).toBe(false);
+    expect(isEditableTarget({ tagName: 'INPUT', type: 'checkbox' })).toBe(false);
     expect(isEditableTarget({ tagName: 'textarea' })).toBe(true);
     expect(isEditableTarget({ tagName: 'SELECT' })).toBe(true);
     expect(isEditableTarget({ tagName: 'DIV', isContentEditable: true })).toBe(true);

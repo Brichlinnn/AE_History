@@ -40,6 +40,7 @@ import {
   type MapLayerState,
 } from './lib/mapLayerPreferences';
 import { errorMessage, safeLog } from './lib/telemetry';
+import { resolveGlobalShortcut } from './lib/shortcutRouting';
 import { dateToDayIndex, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
 
@@ -630,33 +631,33 @@ export default function App(): JSX.Element {
       }
       if (aboutOpenRef.current) return;
       if (loadStatusRef.current !== 'ready') return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      const isTyping =
-        target !== null && target.closest('input, textarea, select, [contenteditable="true"]') !== null;
-      if (isTyping) return;
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.code === 'Space' || event.key === ' ') {
-        event.preventDefault();
-        handleTogglePlay();
-        return;
-      }
-      if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        event.preventDefault();
-        handleNavigateEvent(event.key === 'ArrowLeft' ? 'previous' : 'next');
-        return;
-      }
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        handleStepYear(event.key === 'ArrowRight' ? 1 : -1);
-        return;
-      }
-      if (event.key === '/') {
-        event.preventDefault();
-        searchInputRef.current?.focus();
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const eventTarget = event.target instanceof HTMLElement ? event.target : null;
+      // The focused element is authoritative (the capture listener may see a
+      // window/body event target); fall back to event.target for synthetic
+      // dispatch and initial focus before activeElement settles.
+      const focusTarget = active && active !== document.body ? active : (eventTarget ?? active);
+      const route = resolveGlobalShortcut(event, focusTarget);
+      if (route.preventDefault) event.preventDefault();
+      switch (route.action) {
+        case 'play-pause':
+          handleTogglePlay();
+          break;
+        case 'previous-event':
+        case 'next-event':
+          handleNavigateEvent(route.action === 'previous-event' ? 'previous' : 'next');
+          break;
+        case 'previous-year':
+        case 'next-year':
+          handleStepYear(route.action === 'next-year' ? 1 : -1);
+          break;
+        case 'focus-search':
+          searchInputRef.current?.focus();
+          break;
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [handleNavigateEvent, handleStepYear, handleTogglePlay]);
 
   if (loadState.status === 'loading') {
@@ -817,8 +818,6 @@ export default function App(): JSX.Element {
         dayIndex={dayIndex}
         position={position}
         currentDate={currentDate}
-        startDate={startDate}
-        endDate={endDate}
         atEnd={atEnd}
         playbackMode={playbackMode}
         speed={speed}

@@ -1,5 +1,11 @@
-import { CalendarRange, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import {
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   GRANULARITY_HINTS,
   GRANULARITY_OPTIONS,
@@ -13,12 +19,12 @@ import {
 } from '../lib/time';
 import { PLAYBACK_MODE_TEXT, type PlaybackMode } from '../lib/playbackState';
 
+const SLIDER_THUMB_RADIUS_PX = 7.5;
+
 interface TimelineProps {
   dayIndex: number;
   position: number;
   currentDate: string;
-  startDate: string;
-  endDate: string;
   atEnd: boolean;
   playbackMode: PlaybackMode;
   speed: PlaybackSpeed;
@@ -40,8 +46,6 @@ export function Timeline({
   dayIndex,
   position,
   currentDate,
-  startDate,
-  endDate,
   atEnd,
   playbackMode,
   speed,
@@ -88,6 +92,83 @@ export function Timeline({
   const nextTitle = canNextEvent
     ? '下一事件（Shift+→）：跳到下一个事件日期、聚焦闪烁并保持暂停'
     : '没有下一事件（Shift+→）';
+  const sliderRef = useRef<HTMLInputElement>(null);
+  const activePointerId = useRef<number | null>(null);
+
+  const blurPointerActivatedButton = (event: ReactMouseEvent<HTMLElement>) => {
+    if (event.detail <= 0 || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (button && event.currentTarget.contains(button)) button.blur();
+  };
+
+  const seekFromSliderPointer = (clientX: number) => {
+    const slider = sliderRef.current;
+    if (!slider) return;
+    const rect = slider.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const inset = Math.min(SLIDER_THUMB_RADIUS_PX, rect.width / 2);
+    const usableWidth = Math.max(1, rect.width - inset * 2);
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left - inset) / usableWidth));
+    onSeek(Math.round(ratio * MAX_DAY_INDEX));
+  };
+
+  const handleSliderPointerDown = (event: ReactPointerEvent<HTMLInputElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // Pointer-only scrubber: cancel native focus and native range drag, then
+    // implement click/drag targeting ourselves with pointer capture.
+    event.preventDefault();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    const slider = event.currentTarget;
+    activePointerId.current = event.pointerId;
+    try {
+      slider.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is best-effort; Chromium supports it on range inputs.
+    }
+    seekFromSliderPointer(event.clientX);
+  };
+
+  const handleSliderPointerMove = (event: ReactPointerEvent<HTMLInputElement>) => {
+    if (activePointerId.current !== event.pointerId) return;
+    event.preventDefault();
+    seekFromSliderPointer(event.clientX);
+  };
+
+  const finishSliderPointer = (event: ReactPointerEvent<HTMLInputElement>) => {
+    if (activePointerId.current !== event.pointerId) return;
+    activePointerId.current = null;
+    const slider = event.currentTarget;
+    try {
+      if (slider.hasPointerCapture(event.pointerId)) slider.releasePointerCapture(event.pointerId);
+    } catch {
+      // Already released by pointercancel/lostpointercapture.
+    }
+    slider.blur();
+  };
+
+  const handleSliderLostPointerCapture = (event: ReactPointerEvent<HTMLInputElement>) => {
+    if (activePointerId.current !== event.pointerId) return;
+    activePointerId.current = null;
+    event.currentTarget.blur();
+  };
+
+  const preventSliderMouseFocus = (event: ReactMouseEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    event.currentTarget.blur();
+  };
+
+  const handleSliderKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    // The capture router handles the real atlas shortcuts. Keep the native
+    // range from stepping itself even if a script focuses it programmatically.
+    if (
+      event.code === 'Space' ||
+      ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', ' ', 'Spacebar'].includes(
+        event.key,
+      )
+    ) {
+      event.preventDefault();
+    }
+  };
 
   return (
     <footer
@@ -98,6 +179,7 @@ export function Timeline({
       data-at-end={atEnd ? 'true' : 'false'}
       data-anchor-date={currentDate}
       data-anchor-position={position.toFixed(4)}
+      onClick={blurPointerActivatedButton}
     >
       <div className="timeline-top">
         <div className="timeline-date-block">
@@ -173,13 +255,7 @@ export function Timeline({
           </div>
         </div>
 
-        <div className="timeline-window-block">
-          <div className="timeline-window-pill" data-testid="current-window">
-            <CalendarRange size={15} strokeWidth={1.8} aria-hidden="true" />
-            <span>
-              当前窗口：{startDate} 至 {endDate}
-            </span>
-          </div>
+        <div className="timeline-status-meta">
           <span className="timeline-window-hint" data-testid="timeline-window-hint">
             {granularityHint}
           </span>
@@ -256,6 +332,7 @@ export function Timeline({
         <span className="scrubber-edge">1600</span>
         <div className="scrubber-track">
           <input
+            ref={sliderRef}
             type="range"
             data-testid="timeline-slider"
             className="timeline-slider"
@@ -264,9 +341,17 @@ export function Timeline({
             step={1}
             value={dayIndex}
             style={sliderStyle}
+            tabIndex={-1}
             aria-label="时间轴日期"
             aria-valuetext={currentDate}
             onChange={(event) => onSeek(Number(event.target.value))}
+            onPointerDown={handleSliderPointerDown}
+            onPointerMove={handleSliderPointerMove}
+            onPointerUp={finishSliderPointer}
+            onPointerCancel={finishSliderPointer}
+            onLostPointerCapture={handleSliderLostPointerCapture}
+            onMouseDown={preventSliderMouseFocus}
+            onKeyDown={handleSliderKeyDown}
           />
           <div className="scrubber-scale" aria-hidden="true">
             {[1700, 1800, 1900, 2000].map((year) => {
@@ -304,12 +389,11 @@ export function Timeline({
           <span data-testid="shortcut-space-hint">
             <kbd>Space</kbd> {spaceHint}
           </span>
-          <span>
-            <kbd>←</kbd>
-            <kbd>→</kbd> 前后一年
+          <span data-testid="shortcut-arrow-hint">
+            <kbd>←</kbd>/<kbd>→</kbd> 前后一年
           </span>
           <span data-testid="shortcut-event-hint">
-            <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> 上一 / 下一事件
+            <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> 上一/下一事件
           </span>
           <span data-testid="shortcut-wasd-hint">
             <kbd>W</kbd>

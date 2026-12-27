@@ -1,6 +1,6 @@
 # 交互规范：时间轴、事件导航与历史口径
 
-本文件描述 2026-12-27 起的时间轴自然单位、播放速度、事件导航、历史口径标签以及必须保持的交互边界。所有日期均为 **UTC 纯日期**（`YYYY-MM-DD`，日序以 `Date.UTC` 计算），不使用本地时区或 DST。
+本文件描述 2026-12-27 起的时间轴自然单位、播放速度、事件导航、历史口径标签以及必须保持的交互边界；v11 补充了底栏焦点/指针交互重排（见 §8）。所有日期均为 **UTC 纯日期**（`YYYY-MM-DD`，日序以 `Date.UTC` 计算），不使用本地时区或 DST。
 
 ## 1. 时间轴状态模型
 
@@ -30,7 +30,7 @@
   - 年：窗口 `YYYY-01-01..YYYY-12-31`；
   - 月：窗口 `YYYY-01-01..YYYY-01-31`；
   - 日：窗口 `YYYY-01-01..YYYY-01-01`。
-- 拖动滑块（或滑块键盘 Home/End）先按当前粒度吸附到自然单位起点：年 → 1 月 1 日，月 → 当月 1 日，日 → 所选日；然后暂停并冻结窗口。年/月粒度下把滑块拖到最右会显示 2025 自然年/2025 年 12 月，不会把窗口截成单日。
+- 滑块**只用于鼠标/指针点击和拖动**（`tabIndex={-1}`，不在 Tab 顺序；Home/End 不再驱动滑块）。按下时阻止默认聚焦并用 Pointer Capture 自行按指针位置定位，拖动期间持续 seek，结束后立即 blur；定位值再按当前粒度吸附到自然单位起点：年 → 1 月 1 日，月 → 当月 1 日，日 → 所选日；然后暂停并冻结窗口。年/月粒度下把滑块拖到最右会显示 2025 自然年/2025 年 12 月，不会把窗口截成单日。滑块自身不响应方向键/空格原生步进（捕获路由与自身 keydown 双重拦截），不显示焦点框/选中描边。
 - `←` / `→` 仍表示前后一年（对锚点日期按年偏移并 clamp），自动暂停。
 - `Shift+←` / `Shift+→` 是独立的**上一事件 / 下一事件**导航，不与方向键年步进、WASD、Space、Esc、`/` 冲突。
 
@@ -41,8 +41,8 @@
   - 月：`1630年3月`；
   - 日：`1630年3月15日`。
 - 下方辅助行显示锚点 ISO 日期 `YYYY-MM-DD` 与播放状态（播放中 / 事件聚焦暂停中 · 即将继续 / 已手动暂停 · 当前事件锁定）。
-- **窗口条**（`data-testid="current-window"`）显示 `当前窗口：YYYY-MM-DD 至 YYYY-MM-DD`，始终为自然单位起止。
-- **粒度状态文案**（`data-testid="timeline-window-hint"`）：
+- **底部窗口胶囊已删除（v11）**：底部时间轴不再渲染 `data-testid="current-window"` / `.timeline-window-pill`，也没有隐藏占位 DOM。自然窗口起止仍由左侧事件流标题 `data-testid="stream-window"` 显示 `当前窗口：YYYY-MM-DD 至 YYYY-MM-DD`，大年份卡/粒度按钮与状态属性继续表达当前锚点和粒度。
+- **粒度状态文案**（`data-testid="timeline-window-hint"`，位于日期/事件按钮右侧的 `.timeline-status-meta`；宽屏可见，≤1280px 响应式隐藏）：
   - `年粒度 · 自然年视窗`
   - `月粒度 · 自然月视窗`
   - `日粒度 · 单日视窗`
@@ -65,7 +65,7 @@
 
 ## 4. 上一事件 / 下一事件
 
-- 时间轴区域有「上一事件」「下一事件」按钮（`data-testid="prev-event"` / `next-event`），提示文字包含 `Shift+←` / `Shift+→`。
+- 时间轴左组（播放按钮 + 大日期/锚点/播放状态 + 事件按钮）右侧有横向紧凑的「上一事件」「下一事件」按钮组（`data-testid="prev-event"` / `next-event`，Chevron 图标+文字、高度30px/圆角6px，与速度/粒度分段按钮视觉一致），提示文字包含 `Shift+←` / `Shift+→`；不再竖排，也不挤压轨道/预设行。按钮 native `disabled` 态清晰（opacity .34、不可点击），`title`/`aria-label` 保持无事件提示。
 - 查找规则：相对锚点日期 `currentDate` 严格早于/晚于它的最近一个事件 `date_start`；同一日期多事件视为同一组（选择重要度最高者打开档案，同时脉冲该组所有成员）。
 - 点击或快捷键后：
   1. 取消自动聚焦及自动继续计时器；
@@ -74,7 +74,7 @@
   4. 播放权限保持 `userPaused`，**不自动播放、不会自动恢复**；只有用户再次按播放/空格才从目标日期继续；
   5. 重置 handled 事件记录用于新的人工导航（避免旧计数污染），但不会自动触发旧事件。
 - 无更早/更晚事件时按钮原生 `disabled`，`title`/`aria-label` 显示「没有上一事件（Shift+←）」/「没有下一事件（Shift+→）」。
-- 输入框、筛选 `<select>`、文本域、contenteditable 聚焦时 `Shift+←/→` 保留给控件本身，不触发事件导航。
+- 搜索文本输入、筛选 `<select>`、文本域、contenteditable 聚焦时 `Shift+←/→`/方向键/空格保留给控件本身，不触发事件导航或时间轴/地图快捷键。焦点在时间轴滑块、时间轴按钮、`body`/地图时全局快捷键照常生效（§8）。
 
 ## 5. 历史口径显示标签
 
@@ -117,7 +117,22 @@
 - 统一相机控制器（WASD 平移、滚轮/按钮/双击/+− 缩放同一 targetZoom/rAF、拖拽让权、自动聚焦锁定/释放）不改行为；标签碰撞节流不争用相机 rAF。
 - 搜索、筛选、图层开关/持久化、历史疆域连续覆盖/land fallback、高缩放动态标签、离线资源与打包流程不变。
 
+
 ## 7. 验收对照（自动化）
 
 - 单测：`tests/unit/time.test.ts`（自然年/自然月/闰年/单日、粒度吸附、预设、越界 clamp、UTC、连续推进与 0.25/1/4×、100ms 上限、终止不回绕）和 `tests/unit/historicalAffiliation.test.ts`（历史口径映射）。
 - E2E：`natural-unit playback: year/month/day speeds, snapping, year arrows and a terminal stop at 2025-12-31`、`presets land on Jan 1 and preserve day granularity...`、`auto-focus consumes continuous anchor dates inside a natural year...`、`event cards, details, search and stream groups use era-appropriate historical affiliations`；同日、自动聚焦、暂停、搜索、筛选、图层、1848 覆盖、高缩放标注与统一相机测试沿用并回归。
+
+## 7.2 v11 补充验收对照
+
+- 单测 `tests/unit/shortcutRouting.test.ts`（焦点分类/全局路由/时间轴控件 ArrowUp-Down 吞噬/修饰键/可编辑隔离）与扩展 `mapKeyboardPan.test.ts`（range、button、checkbox 不再被认作可编辑输入；text/search 仍是）；当前 Vitest **19 文件 / 136 用例**。
+- E2E 新增 `timeline footer v11: window pill removed, horizontal event buttons/layout intact, and pointer/range focus never steals shortcuts` 与 `timeline v11 pointer drag syncs year/month/day windows without map drag; buttons blur and search input stays isolated`，覆盖：底部无 current-window/pill、按钮横排/30px/不换行、默认与最小窗口无重叠/不出界、点击滑块不聚焦无 outline/无选区、点击后 ←/→、Shift+←/→、Space 立即生效、程序聚焦 range 时 ↑ 不步进、聚焦按钮时 Space 只触发全局一次、各按钮指针点击 blur、指针拖拽年/月/日窗口同步且地图不动、拖后 WASD 正常/不卡键、搜索框输入 wasd/空格/方向键完全隔离。Playwright 总 **40 用例**。
+
+## 8. 焦点释放、全局键盘路由与底栏 v11（2026-12-27）
+
+- **仅文本输入隔离**：`src/lib/mapKeyboardPan.ts#isEditableTarget` 只把普通文本输入（默认/text/search/email/url/tel/password）、`textarea`、`select`、contentEditable 宿主（含 plaintext-only）视作编辑目标；`input[type=range]`、按钮、checkbox/radio/button 型 input 不再隔离地图或时间轴快捷键。App 和 AtlasMap 共用这一个分类函数。
+- **全局捕获路由**：`src/lib/shortcutRouting.ts#resolveGlobalShortcut` 为纯函数；App 在 `window.addEventListener('keydown', handler, true)` 捕获阶段运行，先处理 Esc/About/加载状态，再用当前焦点分类并路由：Space → 播放/暂停（autoFocusPaused 下进入 userPaused 锁定，不恢复）；←/→ → 前后一年；Shift+←/→ → 上一/下一事件；`/` → 聚焦搜索；Alt/Ctrl/Meta 组合留给浏览器/控件。焦点在时间轴滑块或按钮上的 ↑/↓ 没有 atlas 动作，但同样 preventDefault 吞噬，避免 range 原生步进；滑块自身 `onKeyDown` 亦拦截方向键/Home/End/PageUp/PageDown/空格，确保脚本聚焦时也不原生步进。
+- **滑块指针化**：时间轴 `<input type="range">` 设置 `tabIndex={-1}`；`onPointerDown` 取消默认聚焦/原生拖拽、立即 seek 并 setPointerCapture；`onPointerMove` 以 15px thumb 半径校正可用轨道宽度后按 x 比例 round 到日序；up/cancel/lostpointercapture 释放 capture 并 blur；`onMouseDown` 双重阻止聚焦。无焦点选中态、无伪 ::-webkit-slider-thumb focus ring、`outline:none`、`touch-action:none`；不触发选区或地图拖拽。拖动触发既有 `handleSeek`（manualNavigation→userPaused、按粒度吸附、currentDate/窗口同步）。
+- **按钮指针释放**：Timeline footer 的 `onClick` 冒泡委托对 `event.detail>0` 的指针点击找到触发 button 并立即 `button.blur()`；保留 hover/active/disabled（CSS :active 使事件按钮轻压，白字/金色反馈）与键盘 Tab/Enter 正常焦点环。点击“上一/下一事件”若打开详情面板，DetailPanel 既有行为会把焦点移到其关闭按钮（detail-close）；该按钮不是可编辑输入，因此全局路由仍照常工作；时间轴按钮自身不留焦点。
+- **底栏布局**：删除 `CalendarRange` 导入与当前窗口胶囊 DOM；`Timeline` 不再接收 startDate/endDate（App 仍把窗口起止传给 EventStream/地图筛选）。首行左到右 = 播放按钮 + 日期/锚点/播放状态 + 横排事件按钮（左边框分隔）+ 粒度状态文案（`.timeline-status-meta`），右组 = 速度/聚焦/粒度；第二行 = 1600…2025 轨道（slider 全宽、年份刻度）；第三行 = 跳转年份预设 + 右对齐快捷键提示（≤1340px 隐藏提示，≤1280px 隐藏次要状态 hint/速度后缀，最小 1180×740 窗口验证无重叠/溢出/换行）。快捷键提示文案：Space 动态（播放中「暂停」/自动聚焦「锁定暂停（不恢复）」/用户暂停「播放 / 继续」）、`←/→ 前后一年`、`Shift+←/→ 上一/下一事件`、`WASD 移动地图`、`Esc 关闭面板`。
+- **截图**：`docs/screenshots/29-timeline-v11-footer-1776-day.png`（默认窗口 1776-07-04 日粒度用户暂停，新底栏）、`30-timeline-v11-footer-detail.png`（底栏细节）、`31-timeline-v11-footer-narrow.png`（最小窗口响应式）。

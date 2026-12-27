@@ -41,8 +41,10 @@ try {
   await page.waitForTimeout(400);
 
   assert.equal(await page.title(), '英美历史地图');
+  assert.equal(await page.locator('.timeline-dock [data-testid="current-window"]').count(), 0);
+  assert.equal(await page.locator('[data-testid="timeline-slider"]').getAttribute('tabindex'), '-1');
   assert.equal(
-    (await page.locator('[data-testid="current-window"]').first().innerText()).trim(),
+    (await page.locator('[data-testid="stream-window"]').first().innerText()).trim(),
     '当前窗口：1700-01-01 至 1700-12-31',
   );
   // 16 key places exist in data, but the 1700 year snapshot exposes the 11

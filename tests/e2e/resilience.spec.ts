@@ -29,7 +29,7 @@ test('first run creates a missing profile directory before taking the single-ins
     expect(log).toContain('"userDataDirectory":"');
     expect(log).toContain('Atlas data loaded');
     expect(log).toContain('Offline map ready');
-    await expect(context.page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(context.page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1700-01-01 至 1700-12-31',
     );
     // 16 key places exist in data; the 1700 snapshot exposes the 11 founded/chartered by then.
@@ -72,7 +72,7 @@ test('shows a load-failure screen, logs the failure, and recovers through Retry 
 
     await page.locator('[data-testid="retry-load-button"]').click();
     await waitForAtlasReady(context);
-    await expect(page.locator('[data-testid="current-window"]').first()).toHaveText(
+    await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1700-01-01 至 1700-12-31',
     );
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
