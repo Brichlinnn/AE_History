@@ -733,6 +733,16 @@ NaN
 - **文档同步**：`docs/DATA_GUIDE.md` 现行UI口径注+§17、当前现代参考边界/图例/seed UI说明改为现行；`docs/DATA_PROVENANCE.md` 现行UI口径注+§7、旧「界面统一显示含演示数据」改为详情chip+About统一说明；README截图链接/计数更新。数据源与生成物未改。
 - **截图**：`78-topbar-clean.png`（干净顶栏+居中搜索+无地图右下角浮框）、`79-about-sources-top.png`（关于与来源顶部：版本+三链接+离线+数据状态）、`80-about-sources-data-ai.png`（数据状态卡/免责声明）、`81-about-sources-log.png`（AI声明/背景/快捷键/日志/运行环境）、`82-about-sources-small-window.png`（720×540可滚动不溢出）。未push/未Tag/Release/exe未签名。
 
+## v0.2.0 发布准备与公开更新 — 2026-12-27
+
+- **发布判断**：适合发布 v0.2.0（相对 v0.1.0 是首个正式功能更新）。代码与数据验收全绿、离线打包/安装/verify/断网冒烟全通过、GitHub 仓库为 public 且当前 gh 账号 Brichlinnn 具 admin/push 权限；唯一发布注意项是演示数据/示意疆域口径、Windows x64 only 与 Setup/portable 未签名，已在 Release 说明和弹窗中明确，不构成阻塞。
+- **版本/链接一致性**：`package.json` 与 `package-lock.json`（根版本）由 0.1.0 统一升至 **0.2.0**；About 实测显示 **v0.2.0**（读取 package.json，经 app.getVersion/appInfo）；README 当前版本/发布链接/下载资产链接与发布说明均指向 v0.2.0；仓库/反馈/发布 URL 统一为 `https://github.com/Brichlinnn/AE_History`、`.../issues`、`.../releases`。新截图 `docs/screenshots/83-about-v020.png` 记录 About 的 v0.2.0 版本与三链接；旧 v21 截图保留为历史。
+- **Release 元数据**：Tag 名 **v0.2.0**（annotated）；Release 标题 **v0.2.0 — 英美历史地图 · 离线历史地图集公开更新**；发布说明文件 `docs/releases/v0.2.0.md`（主要更新、本轮功能清单、演示/待核、历史疆域示意、AI 辅助整理声明、反馈 Issues URL、已知限制、下载大小/SHA-256/验收）。从最终 release commit 创建并正常 push main 与 v0.2.0 tag，无 force push、无历史重写。
+- **重新验收（`_tooling/left-panel-logs/v020-*.log`）**：最终版本重启验证 `npm run lint` exit0；`npm test` exit0（Vitest **23文件/156用例** + Playwright **62/62**，7.3m）；`npm run build` exit0（Vite3.38s，JS `index-Dq4bJxTY.js`1,100.62kB/gzip315.24、CSS `index-YP0awtzw.css`159.39kB/gzip28.42、HTML0.78）；`npm run dist:win` exit0 31.5s（Vite3.30s+cache）。全部版本标记为0.2.0。
+- **最终产物（release/ 忽略目录，未入 git）**：Setup **90,326,586 bytes，2026-12-27 18:51:01，SHA-256 `f0469dd099bdfca520ee677eec38ee30fb0258660bdb8618d9756ae44367f9ce`**；portable **89,902,766 bytes，2026-12-27 18:51:02，SHA-256 `8d440104462329e235822b5adf51aedd117b6c4df08a4c2b37e035f6b6815499`**；unpacked exe **210,221,568 bytes，18:50:47，SHA-256 `f1017b6c929f619090f61a9d6b8641d1abd19e374782d53349ceacd457496124`**；`release/SHA256SUMS.txt` 按发布常规写 Setup/portable 两行（与 Release 说明一致）。/S 覆盖安装 exit0；installed exe哈希=unpacked；verify-packaged unpacked/installed 双0（验证 About 版本等于当前 package.json v0.2.0）；更新版 left-panel offline smoke installed/portable 各 **23检查0失败**（无网络/page error/console error）。
+- **发布资产**：GitHub Release v0.2.0 上传 `release/AngloAmericanHistoryAtlas-Setup.exe`、`release/AngloAmericanHistoryAtlas-portable.exe`、`release/SHA256SUMS.txt`；源 tar/zip 由 GitHub 生成。
+- **工作区/忽略项**：发布提交前 git status 应干净；`release/`、`node_modules/`、`dist/`、`dist-electron/`、`*.log`、`test-results/`、`playwright-report/` 均在 .gitignore；`git ls-files release node_modules '*.log'` 为空；验收日志保存在 `_tooling/left-panel-logs` 未提交。未修改事件/地点/疆域数据源/生成物或应用功能逻辑，仅版本与发布文档/截图更新。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

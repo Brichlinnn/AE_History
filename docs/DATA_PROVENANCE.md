@@ -122,5 +122,5 @@ npm run verify:data
 
 - **状态提示**：删除顶栏“离线运行”与“演示数据 N / 已核验 N”徽章、地图右下角“含演示数据，来源待核 / 全部来源已核验”浮框，不留隐藏占位；保留唯一右上角“关于与来源”，顶栏搜索保持居中。
 - **现行来源口径（与 UI 一致）**：当前390条事件全部为 `seed`（演示/学习数据、来源待逐条人工核验），`verified` 0 条；历史疆域134 features（122 territory +7 land +5 internal）为简化示意、非精确边界，斜线纹理仅作未细分陆地/属地兜底；底图 Natural Earth 1:50m Public Domain；事件来源以 Wikipedia 条目及公开档案外链为主。详情页仍保留每条来源链接与状态 chip，细节不因顶栏去重而消失。
-- **统一收口内容**：关于与来源弹窗本地读取 `package.json` 版本显示 `v0.1.0`；列仓库/Issues/Releases 三个真实链接；说明应用/底图/疆域/事件/地点全内置，不请求在线瓦片/API/字体；外链只在用户点击时经 shell.openExternal 由系统浏览器打开，应用不加载或内嵌在线页；附 AI 辅助整理与初步校验声明（尚未逐条替代人工史料核验，发现错误请 GitHub Issues 反馈指正）；日志 `%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log` 仅排查启动/运行问题、不是事件来源。主进程白名单只新增项目自身 `github.com/Brichlinnn/AE_History` 路径前缀。
+- **统一收口内容**：关于与来源弹窗本地读取 `package.json` 版本显示 `v0.2.0`；列仓库/Issues/Releases 三个真实链接；说明应用/底图/疆域/事件/地点全内置，不请求在线瓦片/API/字体；外链只在用户点击时经 shell.openExternal 由系统浏览器打开，应用不加载或内嵌在线页；附 AI 辅助整理与初步校验声明（尚未逐条替代人工史料核验，发现错误请 GitHub Issues 反馈指正）；日志 `%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log` 仅排查启动/运行问题、不是事件来源。主进程白名单只新增项目自身 `github.com/Brichlinnn/AE_History` 路径前缀。
 - **不变项**：未改事件、地点、疆域数据源或 data 生成物；时间轴、自动聚焦、搜索、图层、筛选排序与离线打包逻辑不变。验证见 STATUS v21 / ACCEPTANCE §37。

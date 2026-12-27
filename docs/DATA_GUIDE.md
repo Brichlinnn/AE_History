@@ -483,7 +483,7 @@ npm run build
 
 - **界面**：顶栏不再渲染“离线运行”“演示数据 N（已核验）”；地图右下角不再渲染“含演示数据，来源待核 / 全部来源已核验”浮框，不保留隐藏占位。只保留右上角“关于与来源”按钮；顶栏三列对称布局使搜索框在默认1466px窗口及1180最小宽度保持居中，右侧只有该按钮。
 - **统一弹窗**：
-  - 软件与版本：英美历史地图（1600–2025）；版本 `v0.1.0` 通过本机应用信息读取自 `package.json`（`app.getVersion()`），不在启动时联网。
+  - 软件与版本：英美历史地图（1600–2025）；版本 `v0.2.0` 通过本机应用信息读取自 `package.json`（`app.getVersion()`），不在启动时联网。
   - 仓库 https://github.com/Brichlinnn/AE_History ；反馈与纠错 https://github.com/Brichlinnn/AE_History/issues ；发布页 https://github.com/Brichlinnn/AE_History/releases 。主进程外链白名单仅额外允许 `github.com/Brichlinnn/AE_History` 路径前缀；仍拒绝其他 GitHub 项目/仿冒域名。三个链接均经 `shell.openExternal` 在系统浏览器打开，应用内不导航、不加载网页。
   - 离线说明：应用、地图底图、历史疆域、事件与地点数据全部内置，不请求在线瓦片/API/字体；外链只在用户点击时调用系统浏览器。
   - 数据状态：当前为演示 / 学习数据，事件来源待逐条人工核验；`seed` = 演示/待核（当前390），`verified` = 已核验（当前0）。历史疆域为简化示意、非精确边界；斜线纹理为未细分陆地/属地兜底示意。底图 Natural Earth 1:50m（Public Domain）；事件来源以 Wikipedia 条目及公开档案外链为主。

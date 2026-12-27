@@ -2,9 +2,11 @@
 
 一部离线运行的 Windows 桌面历史地图集：以 **1600—2025** 为时间轴，把英美历史事件放在同一张北大西洋视角的地图上。地图、史料、图标与界面资源全部来自安装包，不依赖在线瓦片、在线字体、在线 API 或 API Key；运行时无需 Node、Python 或数据库。
 
-当前仓库 `main`：**v0.1.0 + 内容审计补强 + 数据治理/schema + 事件地点聚焦**（2026-12-27，尚未重新发布） · [v0.1.0 发布说明](docs/releases/v0.1.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.1.0)
+**当前版本：v0.2.0（2026-12-27）** · [v0.2.0 发布说明](docs/releases/v0.2.0.md) · [GitHub Release](https://github.com/Brichlinnn/AE_History/releases/tag/v0.2.0) · [反馈与纠错](https://github.com/Brichlinnn/AE_History/issues)
 
-> 已发布的 v0.1.0 下载资产仍是 343 条事件的旧构建；当前 `main` 已扩充到 **390 条事件**，并加入事件流筛选、主题检索、三视角切换、数据治理 schema、事件地点聚焦（自动恢复循环、同日分组、地图接管、主标记合并与三态暂停所有权）以及 1600–2025 的 Natural Earth 50m 海岸线派生历史疆域/高对比动态标签/关键地点年代过滤/低缩放城市折叠等。加入键盘 WASD 平移地图视角（可兼容输入法/大小写、按住连续平移、自动聚焦时让权）；已升级为统一 rAF 相机控制器：WASD 平移与滚轮、缩放按钮、键盘 `+`/`-`、双击缩放共享 `targetZoom`，同一帧合并为一次 center+zoom 更新，并在自动聚焦/拖拽/失焦时只暂停或让权、不抢相机。历史地图已升级为 **134 个示意 feature（122 具体政权/属地 + 7 个按洲全陆地兜底 + 5 个英国内部 outline）**：暖色兜底填充/低对比斜线纹理/低干扰 fallback 标签 + 全球网格/关键区域逐年强制校验，修补低地、北欧、德意志、意大利、巴尔干、俄罗斯全境、北美等跨年代交接。v7 进一步把主权/属地/land fallback 标签的 `max_zoom` 提高至 **12.0**，新增至少26个内部/首都/子区域候选与运行时动态视口内部锚点，并在 zoom≥5.3 显示正式历史全名（KINGDOM OF ENGLAND / KINGDOM OF GREAT BRITAIN / UNITED KINGDOM OF GREAT BRITAIN AND IRELAND / NORTHERN IRELAND 等），城市分级让位以保证 London/Oxford/Cambridge 与国名同时可读；详见 `docs/ACCEPTANCE.md` §25。v8 将时间轴改为 UTC 锚点+自然年/自然月/单日窗口，切粒度吸附自然单位起点并保留粒度，0.25×/1×/4× 作用于当前粒度自然单位（年/秒、月/秒、日/秒）且 dt≤100ms，末端2025-12-31停止提示不循环；自动聚焦只按连续锚点依次经过事件日期；新增上一/下一事件（Shift+←/→）并保持 userPaused；事件卡片/详情/搜索/事件流计数与筛选标题采用时代口径历史标签（1630 Boston=英属北美BNA，1707前英格兰/苏格兰王国，1707大不列颠，1801联合王国，1922后爱尔兰区分）；详见 `docs/INTERACTION_SPEC.md`。v12 重做左下角历史疆域/国家详情卡片：全部134疆域新增 overview_zh 中文历史概述（35–90字/1–2句，land fallback 通用短句）、英文 polity_type 中文映射、字号提升、顶部去 SEED、主卡去技术免责；“了解更多”在卡片内展开离线来源抽屉（含示意免责/source_status/真实 source_url），Esc 分两级关抽屉/卡片，且修复 land fallback 可点击。v11 修复时间轴滑块/按钮抢焦点并调整底栏：移除底栏当前窗口胶囊（事件流标题仍显示自然窗口），上一/下一事件改为日期状态右侧横排紧凑按钮组，默认及最小窗口无重叠；滑块 pointer-only、按钮点击即 blur，全局 keydown 捕获路由只让文本输入隔离，滑块/按钮聚焦时 Space、←/→、Shift+←/→、WASD、Esc 全部正常。新增单测 `shortcutRouting`/焦点分类与2条E2E，Vitest 19/136、Playwright40/40。v10 修复北美地图的阿拉斯加/夏威夷疆域与事件：Alaska 原住民→俄属美洲→美国阿拉斯加属地/军区→阿拉斯加领地→美国阿拉斯加州（1600/1741/1867/1912/1959），Hawaii 原住民酋邦→夏威夷王国→共和国→美国夏威夷领地→美国夏威夷州（1795/1893/1898/1959）；两地在1997均与美国本土同为青绿 `#3e8184` 并显示国家名/岛点+标签；跨州原住民示意层于1847-12-31结束并降为独立底层，现代美国不再被其覆盖。新增17条事件（清理/补强唯一已有 Pearl Harbor），覆盖 Bering、Shelikhov、Cook、Kamehameha、Alaska Purchase/Sitka Transfer、Klondike、Overthrow、Annexation、Alaska Territory/Statehood、Dutch Harbor、1964 Earthquake、Pipeline、Exxon Valdez、Fairbanks、Hawaii Statehood；最终 **390事件/149地点/134疆域**，事件去重与 Alaska/Hawaii 历史口径由现有两个 validator 强制。详见 `docs/ACCEPTANCE.md` §27–§29。本地 `release/` 已重新打包（2026-12-27 15:55）并覆盖本机安装，新的 Release 尚未上传。
+> v0.2.0 是 v0.1.0 之后的首个正式更新：内置 **390 条事件、149 个地点、16 个关键地点、134 个历史疆域示意 features**，新增历史疆域逐年切换、现代参考边界、事件流筛选/排序、三视角统一相机、自然年/月/日时间轴、三态自动聚焦暂停锁定、上一/下一事件、统一搜索与日期跳转、可读性更高的左侧界面和紧凑图例，并把离线/来源/数据状态统一收口到“关于与来源”。完整说明见 [v0.2.0 发布说明](docs/releases/v0.2.0.md)。
+
+> **数据口径**：当前 390 条事件均为 `seed`（演示 / 学习数据，来源待逐条人工核验）；`verified=0`。历史疆域为简化示意、非精确边界。顶栏与地图角落不再重复显示数据状态，统一在右上角“关于与来源”说明；详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。
 
 ![默认界面：1700 年窗口、北大西洋离线地图与关键地点](docs/screenshots/01-default-1700.png)
 
@@ -12,18 +14,19 @@
 
 | 产物 | 说明 |
 | --- | --- |
-| [AngloAmericanHistoryAtlas-Setup.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
-| [AngloAmericanHistoryAtlas-portable.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.1.0/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
+| [AngloAmericanHistoryAtlas-Setup.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.2.0/AngloAmericanHistoryAtlas-Setup.exe) | NSIS 安装包（Windows x64，perMachine=false，按用户安装，不请求管理员权限） |
+| [AngloAmericanHistoryAtlas-portable.exe](https://github.com/Brichlinnn/AE_History/releases/download/v0.2.0/AngloAmericanHistoryAtlas-portable.exe) | 便携版单文件 exe，双击直接运行 |
+| [SHA256SUMS.txt](https://github.com/Brichlinnn/AE_History/releases/download/v0.2.0/SHA256SUMS.txt) | Setup.exe 与 portable.exe 的 SHA-256 校验值 |
 
-安装包与便携版由 GitHub Release 提供（当前已上传的是 343 条事件的旧 v0.1.0 构建）；最新本地构建的大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) §26，v0.1.0 发布基线见 §2。
+v0.2.0 的 Setup / portable 由 GitHub Release 提供；产物大小与 SHA-256 见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) §38，发布基线见 [v0.2.0 发布说明](docs/releases/v0.2.0.md)。安装包未签名，Windows SmartScreen 可能提示未知发布者。
 
 ### 界面预览
 
 | 1776 年窗口与事件圆点 | 事件档案与来源 |
 | --- | --- |
 | ![1776 年时间窗口](docs/screenshots/02-timeline-1776.png) | ![事件详情与来源区](docs/screenshots/04-event-source.png) |
-| **关键地点年表（London，94 条）** | **关于与数据来源** |
-| ![London 地点面板](docs/screenshots/05-place-london.png) | ![关于对话框](docs/screenshots/07-about.png) |
+| **关键地点年表（London，94 条）** | **关于与来源** |
+| ![London 地点面板](docs/screenshots/05-place-london.png) | ![关于与来源对话框](docs/screenshots/83-about-v020.png) |
 
 更多截图：[搜索下拉](docs/screenshots/06-search.png) · [1776 事件详情](docs/screenshots/03-event-detail.png) · [事件流“只看美国”筛选](docs/screenshots/09-stream-filters.png) · [数据加载失败页](docs/screenshots/08-load-failure.png)。截图由实际运行的 Electron 窗口生成（Windows，1480×940 初始尺寸，1.5× 像素密度）。
 
@@ -75,11 +78,11 @@ v21 状态提示收口到“关于与来源”：[干净顶栏/全图](docs/scre
 - 安装目录与卸载：由 NSIS 按用户管理；卸载不删除 `%APPDATA%` 下的用户数据/日志（`deleteAppDataOnUninstall: false`）。
 - 单实例：重复启动会退出第二个进程并聚焦已有窗口。
 
-> **数据状态提示**：当前 `main` 全部 390 条事件均为 `seed` 状态，界面角落始终显示「含演示数据，来源待核」。引用前请按详情页的 Wikipedia 条目链接自行核对，详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。
+> **数据状态提示**：当前全部 390 条事件均为 `seed` 状态（演示 / 学习数据、来源待逐条人工核验）。顶栏与地图角落不重复提示；在右上角「关于与来源」统一查看数据状态、免责声明、AI 辅助整理声明与反馈渠道。引用前请按详情页的 Wikipedia 条目链接及公开档案自行核对，详见 [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md)。
 
 ## 功能
 
-- **离线地图**：MapLibre GL JS 4.7.1 渲染内置 Natural Earth **1:50m** 国家/海岸线 GeoJSON（242 要素）；深海军蓝海洋（`#091826`）与暖石板色陆地底（`#2b3837`）形成清楚陆海层次，历史政权半透明色系叠在暖色陆地之上。不再对 USA/GBR 做现代高亮；现代国界改为可选极淡细点线（默认关闭，线透明度 0.055）。支持平移、缩放、重置视图及**英国 / 美国 / 跨大西洋**三种视角切换；无远程瓦片/样式/字体/雪碧图。
+- **离线地图**：MapLibre GL JS 4.7.1 渲染内置 Natural Earth **1:50m** 国家/海岸线 GeoJSON（242 要素）；深海军蓝海洋（`#091826`）与暖石板色陆地底（`#2b3837`）形成清楚陆海层次，历史政权半透明色系叠在暖色陆地之上。不再对 USA/GBR 做现代高亮；现代参考边界为可选亮冷色 `#e6f4ff` 虚线 + 深色光晕（默认关闭；开启时 opacity 0.90、线宽 1.2–2.8px、dash `[5,4]`），位于历史填充/边界之后、事件标记与主要标签之下。支持平移、缩放、重置视图及**英国 / 美国 / 跨大西洋**三种视角切换；无远程瓦片/样式/字体/雪碧图。
 - **时间轴自然单位**：范围严格 1600-01-01 至 2025-12-31。锚点 `currentDate` 使用 UTC 纯日期算术，窗口始终是包含锚点的自然单位：年 `YYYY-01-01..YYYY-12-31`（闰年 366 天）、月真实日历月（28/29/30/31 天）、日单日。大徽章按粒度显示 `1630` / `1630年3月` / `1630年3月15日`；v11 删除底栏冗余「当前窗口」胶囊，自然窗口起止由左侧事件流标题（`stream-window`）与年份/粒度状态表达；状态文案为 `年粒度 · 自然年视窗` / `月粒度 · 自然月视窗` / `日粒度 · 单日视窗`。切到年吸附到当前年 01-01，切到月吸附到当月 01，切到日保留当前日。14 个预设（1600、**1630**、1707、1776、1801、1815、1861、1865、1914、1939、1945、1963、2001、2025）总是落到当年 01-01 并保持当前粒度。滑块 v11 为**仅鼠标/指针点击与拖动**（`tabIndex=-1`、阻止默认聚焦、Pointer Capture、结束即 blur、无选中描边/焦点框/原生方向键步进），按当前粒度吸附自然单位起点；全局快捷键改为捕获阶段统一路由，焦点在滑块或时间轴按钮时 `←/→` 仍前后一年、`Shift+←/→` 上下事件、Space 播放/暂停、WASD 平移仍生效，只有文本输入/textarea/select/contentEditable 隔离。到 2025-12-31 自动停止并显示「已到 2025-12-31 · 时间轴结束（不循环）」，再按播放也不会回到 1600。详见 `docs/INTERACTION_SPEC.md`。
 - **播放速度按粒度**：0.25× / 1× / 4× 作用于当前粒度自然单位：年粒度 `年/秒`（1×=1自然年/秒、0.25×约3个月/秒、4×=4年/秒），月粒度 `月/秒`（1×=1自然月/秒），日粒度 `日/秒`（1×=1日/秒、0.25×=4秒/日、4×=4日/秒）。rAF+deltaTime 连续推进且单帧上限100ms；暂停/后台/blur 不累积跳变。窗口只含当前自然单位且不会因播放帧更新而滑动，只有锚点跨自然边界才换窗口。自动聚焦仍只按**连续锚点依次经过事件日期**触发（不会因为自然年窗口列出全年事件就一次全部触发）；相机飞行/闪烁/dwell 仍只随速度倍率缩放、clamp 不变，与粒度单位解耦。
 - **暂停冻结与窗口过滤**：当前窗口始终显示为「当前窗口：YYYY-MM-DD 至 YYYY-MM-DD」自然单位；暂停/后台/blur 后锚点与窗口不推进（rAF 单帧 deltaTime 上限 100ms）；地图、左侧事件流和地点“当前窗口”视图都只使用与当前窗口相交的事件（`date_start..date_end` 含首尾）。
@@ -93,10 +96,10 @@ v21 状态提示收口到“关于与来源”：[干净顶栏/全图](docs/scre
   - **多边形与国名在高缩放持续存在**：`selectActiveTerritories` 只按年份过滤；`territories-fill/outline` 对 1600–2025 每个年份的所有 active 主权 full render。`HOME_BOUNDS` 扩为 `[-123,24]→[28,61]`（默认 center -47.50,45.43 / zoom 2.292），1753 默认跨大西洋即看到 FRANCE、SPAIN、PORTUGAL、DUTCH REPUBLIC、SWEDEN、DENMARK–NORWAY、PRUSSIA、HABSBURG MONARCHY、OTTOMAN EMPIRE、POLAND–LITHUANIA、GREAT BRITAIN、IRELAND 等主要标签与全部 19 个主权填充；1654 默认跨大西洋快照包含欧洲主要政权及 NEW FRANCE、NEW NETHERLAND、BRITISH COLONIES、NEW SPAIN、SPANISH FLORIDA、INDIGENOUS PEOPLES、OCEANS、PLYMOUTH、DUBLIN（New York 关键地点标签“新阿姆斯特丹”），无现代 UNITED KINGDOM/UNITED STATES/CANADA 等。高缩放仍保留当前政权，且从 zoom≥5.3 起显示更正式的历史全名：1630 英格兰 `KINGDOM OF ENGLAND/英格兰王国`、苏格兰 `KINGDOM OF SCOTLAND/苏格兰王国`、法国 `KINGDOM OF FRANCE/法兰西王国`、荷兰共和国/西属尼德兰；1707 起 `KINGDOM OF GREAT BRITAIN/大不列颠王国`、1801 起 `UNITED KINGDOM OF GREAT BRITAIN AND IRELAND/大不列颠及爱尔兰联合王国`、1922 起 `UNITED KINGDOM OF GREAT BRITAIN AND NORTHERN IRELAND/大不列颠及北爱尔兰联合王国`；低/中缩放仍用短名以保持总览清晰。zoom<5 时政权名优先，普通/优先级城市药丸只在不冲突时保留；zoom≥5 时 London、Oxford、Cambridge、Edinburgh 及当前事件/选中的主城市标签成为硬避让对象，city-level 其余次要城市标签遇冲突可让位（不删除 DOM/仍可点击/悬停聚焦仍显示），确保 London/Oxford/Cambridge 与国名同时可读且重叠0；候选标签一律 `text-allow-overlap=false` 等价的自有矩形碰撞调度，主权按重要性排序，城市最后放置。
   - **高 zoom 内部层级**：v7 起主权/属地/land fallback 标签为 `min_zoom:1.2 / max_zoom:12.0`（不再放大即消失；≥5.3切换正式历史全名，动态视口内部锚点）；5 个 `layer_role:"internal"` 英国内部标签为 `5.05–10.5`，`fill_opacity:0`、独立细实线内边界层。1845 UK view (zoom4.389) 显示全名前的 UNITED KINGDOM 与全部主权填充；zoom5.389 起可同时看到 `UNITED KINGDOM OF GREAT BRITAIN AND IRELAND` 与 ENGLAND/SCOTLAND/WALES/IRELAND（1922+ NORTHERN IRELAND）和城市标签且重叠0；1654 的 `england-commonwealth` 等历史名称仍正常。城市优先级与正式全名详见上文 v7 动态标注说明。
   - **不再有顶部空快照浮层**：删除 `territory-empty-notice` 的绝对定位黑框；正常数据 1600–2025 连续覆盖。仅空 territories 夹具时在左栏图例底部显示低干扰 `territory-empty-note`（“当前年份暂无历史疆域快照；底图仍显示陆地与可选现代参考边界。”），不遮挡地图。**1756 欧洲居中视图**（UK view 后缩小并拖动）仍可见全部 15 个目标标签；1654 UK view 10、1756 UK view 10、1845 UK view 9、1845 zoom5.389 6、zoom7 1，均 overlaps=0。
-- **搜索**：事件结果副标题同样使用时代口径历史标签（如 Boston is founded → 英属北美 / British North America）；按地点中英文名/别名、事件中英文标题搜索，另支持“光荣革命 / 工业革命 / 美国内战 / 二战 / 民权运动 / 冷战 / 反恐”等通称别名定位具体事件；结果分组、键盘 ↑/↓/Enter 导航、无结果提示；事件结果会跳转并暂停到事件日期。
+- **搜索**：事件结果副标题同样使用时代口径历史标签（如 Boston is founded → 英属北美 / British North America）；按地点中英文名/别名、事件中英文标题搜索，另支持“光荣革命 / 工业革命 / 美国内战 / 二战 / 民权运动 / 冷战 / 反恐”等通称别名定位具体事件；结果分组、键盘 ↑/↓/Enter 导航、无结果提示；事件结果会跳转并暂停到事件日期；纯年份/日期（`YYYY`、`YYYY-MM`、`YYYY-MM-DD` 及中文年月日）在建议列表置顶提供“跳转到 …”，按输入精度切换年/月/日粒度并锁为 userPaused，带其他文字仍按地点/事件标题搜索。
 - **右侧详情面板**：中英文标题、日期与持续天数、地点与坐标、类别、重要度、中文摘要、来源条目、状态标签（演示数据 / 已核验）、外部来源链接（经白名单与系统浏览器打开）。
 - **空状态/异常保护**：事件流空状态及建议年份；数据加载失败页与重试；地图渲染错误覆盖层与重试；React ErrorBoundary；全局错误/未处理 Promise 拒绝写日志；`render-process-gone` 崩溃提示并可重启。
-- **其他**：图例（左栏底部，可折叠）、关于与数据来源对话框（统计、快捷键、离线说明、用户数据/日志路径、第三方许可指引，以及时间轴之外的《大宪章》背景阅读链接）、全局错误日志与滚动轮转。
+- **其他**：紧凑图例/图层面板（左栏底部，可折叠）、关于与来源对话框（软件版本 v0.2.0、仓库/Issues/Releases 可点击链接、离线说明、数据状态与免责声明、AI 辅助整理声明、快捷键、用户数据/日志路径、第三方许可指引，以及时间轴之外的《大宪章》背景阅读链接）、全局错误日志与滚动轮转。
 
 ### 键盘快捷键
 
