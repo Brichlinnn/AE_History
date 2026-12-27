@@ -120,6 +120,7 @@ export function SelectMenu<T extends string>({
         aria-activedescendant={open ? optionId(activeIndex) : undefined}
         data-testid={testId}
         data-value={value}
+        title={selected?.label}
         onClick={() => {
           if (open) setOpen(false);
           else openMenu();

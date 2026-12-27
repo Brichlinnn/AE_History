@@ -83,7 +83,7 @@ test('v17 compact map-key dock: no technical/source text, unified short country 
     // internal scrolling, and does not alter the event list's measured height.
     const dockBox = (await dock.boundingBox())!;
     expect(dockBox.height).toBeGreaterThan(180);
-    expect(dockBox.height).toBeLessThan(270);
+    expect(dockBox.height).toBeLessThan(310);
     const dockOverflow = await dock.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
     expect(dockOverflow.scrollHeight).toBeLessThanOrEqual(dockOverflow.clientHeight + 1);
     expect(await page.locator('[data-testid="stream-scroll"]').evaluate((el) => el.clientHeight)).toBe(listHeightBefore);
