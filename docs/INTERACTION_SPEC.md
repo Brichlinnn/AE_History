@@ -147,5 +147,5 @@
 ## 10. 左侧面板最终布局、筛选/排序与键盘所有权（阶段 3，2026-12-27）
 
 - 左侧 = 固定头部（CHRONICLE · 纪事 + 固定标题「当前事件流」+ 明显计数徽章：默认「N 条」/筛选「筛选后 T / W」+ 收起按钮 + 压缩窗口范围）→ 筛选区（国家整行/类别+重要度两列自定义深色 SelectMenu + 排序行及仅筛选时显示的「清除全部」按钮；无整行摘要或默认占位文案）→ 唯一事件滚动区 → 固定底部「地图图例与图层」摘要栏。标题不随筛选改变，默认/筛选 header 高度一致，徽章右缘/纵向位置稳定。自定义下拉 ARIA select-only combobox/listbox，Enter/Space/↑↓/Home/End/Esc/Tab 可用；排序只影响左侧显示且不持久化。
-- 收起为48px窄栏（展开按钮/竖标题/实时计数/filter dot，焦点转移并保留）；分隔条可拖拽、←/→、Home/End、Enter/双击复位，宽度300–400默认334；仅 `uk-us-history-atlas.left-panel.v1` 的 collapsed/width/keyDockExpanded 持久化，筛选/排序/搜索/时间不持久化。底部图例托盘默认收起，展开是向上overlay并独立滚动，不改变事件区高度；Esc只关托盘并还焦点toggle；来源/免责/图层开关在托盘内。空态：W=0仅说明，不再放预设年份按钮；W>0且T=0显示清除筛选 + scoped下一事件（无后续disabled并说明）。
+- 徽章分子/分母同一字号字重颜色与基线（斜杠只略小略淡）；默认N条/筛选筛选后T / W，胶囊与折叠按钮同30px；标题/徽章/折叠按钮同一flex行中心线，窗口范围独立一行完整显示；筛选标签/下拉/排序/清除统一高度与基线。收起为48px窄栏：展开按钮、竖排「事件流」、紧凑计数（无筛选仅数字；筛选T/W，数字等大；无孤立小点）沿中轴居中、间距16px，焦点转移并保留；分隔条可拖拽、←/→、Home/End、Enter/双击复位，宽度300–400默认334；仅 `uk-us-history-atlas.left-panel.v1` 的 collapsed/width/keyDockExpanded 持久化，筛选/排序/搜索/时间不持久化。底部图例托盘默认收起，展开是向上overlay并独立滚动，不改变事件区高度；Esc只关托盘并还焦点toggle；来源/免责/图层开关在托盘内。空态：W=0仅说明，不再放预设年份按钮；W>0且T=0显示清除筛选 + scoped下一事件（无后续disabled并说明）。
 - 键盘：`keyboardScope.ts` 标记左侧与搜索框为 control scope；App capture 的 `resolveGlobalShortcut` 返回 NONE，AtlasMap 的 +/−/WASD/滚轮/双击/焦点清除也忽略该scope。这些控件上 Space/箭头/Shift箭头/WASD/斜杠只服务自身或吞掉，不播放/换年/导航/移动地图；打开菜单/图例托盘拥有 Esc，搜索文本输入原生行为与 v11 时间轴焦点规则保持。

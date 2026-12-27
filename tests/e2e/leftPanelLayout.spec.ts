@@ -51,7 +51,7 @@ test('stage3 final layout: prominent badge, compact header, no redundant hints, 
     await expect(page.locator('[data-testid="stream-panel"]')).not.toContainText('已筛选：');
     const badgeStyle = await total.evaluate((el) => {
       const css = getComputedStyle(el);
-      return { background: css.backgroundColor, border: css.borderTopColor, fontSize: Number.parseFloat(css.fontSize), radius: css.borderRadius, strong: Number.parseFloat(getComputedStyle(el.querySelector('strong')!).fontSize) };
+      return { background: css.backgroundColor, border: css.borderTopColor, fontSize: Number.parseFloat(css.fontSize), radius: css.borderRadius, strong: Number.parseFloat(getComputedStyle(el.querySelector('.stream-total-count')!).fontSize) };
     });
     expect(badgeStyle.background).not.toBe('rgba(0, 0, 0, 0)');
     expect(badgeStyle.border).not.toBe('rgba(0, 0, 0, 0)');
@@ -470,6 +470,145 @@ test('v15 title and count cleanup at 1807: constant title/eyebrow, no summary ro
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(2);
     const headerCleared = await box(header);
     expect(Math.abs(headerCleared!.height - headerDefault!.height)).toBeLessThanOrEqual(0.5);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('v16 visual alignment: equal badge numerals, centered header row, full window line, uniform filter controls, clean centered rail', async () => {
+  test.setTimeout(60_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    await seekTimelineToDate(page, '1807-07-01');
+    await expect(page.locator('[data-testid="current-anchor-date"]')).toHaveText('1807-01-01');
+    const headingRow = page.locator('.stream-heading-row');
+    const title = page.locator('.stream-heading-row h2');
+    const badge = page.locator('[data-testid="stream-total"]');
+    const collapse = page.locator('[data-testid="stream-panel-collapse"]');
+    const windowLine = page.locator('[data-testid="stream-window"]');
+    const center = (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    const getBox = async (locator: typeof badge) => (await locator.boundingBox())!;
+
+    // Expanded default header: one flex line, same height and vertical centers.
+    expect(await headingRow.evaluate((el) => getComputedStyle(el).display)).toBe('flex');
+    expect(await headingRow.evaluate((el) => getComputedStyle(el).alignItems)).toBe('center');
+    const titleBox = await getBox(title);
+    const badgeBox = await getBox(badge);
+    const collapseBox = await getBox(collapse);
+    expect(titleBox.height).toBeCloseTo(30, 0);
+    expect(badgeBox.height).toBeCloseTo(30, 0);
+    expect(collapseBox.height).toBeCloseTo(30, 0);
+    expect(Math.abs(center(titleBox).y - center(badgeBox).y)).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(center(titleBox).y - center(collapseBox).y)).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(center(badgeBox).y - center(collapseBox).y)).toBeLessThanOrEqual(0.6);
+    expect(badgeBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+    // The window range is on its own full-width line and truly unclipped.
+    expect(await windowLine.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap');
+    expect(await windowLine.evaluate((el) => getComputedStyle(el).overflow)).toBe('visible');
+    const windowMeasure = await windowLine.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom }));
+    expect(windowMeasure.sw).toBeLessThanOrEqual(windowMeasure.cw + 1);
+    expect(windowMeasure.top).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 0.5);
+    expect(await windowLine.innerText()).toBe('当前窗口：1807-01-01 至 1807-12-31');
+
+    // Default count is the same count glyph style as filtered numerators/denominators.
+    await expect(badge).toHaveText('2 条');
+    const defaultCountStyle = await badge.locator('.stream-total-count').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { fontSize: css.fontSize, fontWeight: css.fontWeight, color: css.color, variant: css.fontVariantNumeric };
+    });
+    expect(defaultCountStyle.variant).toBe('tabular-nums');
+
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
+    await expect(title).toHaveText('当前事件流');
+    await expect(badge).toHaveText('筛选后 1 / 2');
+    const counts = badge.locator('.stream-total-count');
+    await expect(counts).toHaveCount(2);
+    const countStyles = await counts.evaluateAll((els) =>
+      els.map((el) => {
+        const css = getComputedStyle(el);
+        return { fontSize: css.fontSize, fontWeight: css.fontWeight, color: css.color, variant: css.fontVariantNumeric };
+      }),
+    );
+    expect(countStyles[0]).toEqual(countStyles[1]);
+    expect(countStyles[0]).toEqual(defaultCountStyle);
+    expect(countStyles[0].fontSize).toBe('16px');
+    expect(countStyles[0].fontWeight).toBe('700');
+    const slashStyle = await badge.locator('.stream-total-sep').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { fontSize: Number.parseFloat(css.fontSize), color: css.color, fontWeight: css.fontWeight };
+    });
+    expect(slashStyle.fontSize).toBeLessThan(16);
+    expect(slashStyle.color).not.toBe(countStyles[0].color);
+    const badgeFilteredBox = await getBox(badge);
+    expect(badgeFilteredBox.height).toBeCloseTo(30, 0);
+    expect(Math.abs(badgeFilteredBox.x + badgeFilteredBox.width - (badgeBox.x + badgeBox.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(center(badgeFilteredBox).y - center(titleBox).y)).toBeLessThanOrEqual(0.6);
+    expect(await headingRow.evaluate((el) => getComputedStyle(el).alignItems)).toBe('center');
+
+    // Filter field labels and all controls share one height/centerline; the
+    // category and importance columns start/end on the same edges.
+    const filterLabels = await page.locator('.stream-filter-label').evaluateAll((els) => els.map((el) => ({ height: el.getBoundingClientRect().height, lineHeight: getComputedStyle(el).lineHeight })));
+    for (const label of filterLabels) {
+      expect(label.height).toBeCloseTo(16, 0);
+      expect(label.lineHeight).toBe('16px');
+    }
+    const triggers = page.locator('.stream-filters .select-menu-trigger');
+    await expect(triggers).toHaveCount(3);
+    const triggerStyles = await triggers.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { height: r.height, x: r.x, right: r.right, y: r.y }; }));
+    for (const trigger of triggerStyles) expect(trigger.height).toBeCloseTo(32, 0);
+    expect(Math.abs(triggerStyles[1].y - triggerStyles[2].y)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(triggerStyles[1].x - triggerStyles[2].x)).toBeGreaterThan(1);
+    expect(Math.abs((triggerStyles[1].right + triggerStyles[1].x) / 2 + (triggerStyles[1].right - triggerStyles[1].x) / 2 - triggerStyles[1].right)).toBeLessThan(1);
+    expect(triggerStyles[2].x - triggerStyles[1].right).toBeCloseTo(8, 0);
+    const countryBox = await getBox(page.locator('[data-testid="stream-filter-country"]'));
+    expect(countryBox.width).toBeGreaterThan(triggerStyles[1].right - triggerStyles[1].x + 1);
+    const sortTriggerBox = await getBox(page.locator('[data-testid="stream-sort"]'));
+    const clearBox = await getBox(page.locator('[data-testid="stream-filter-clear"]'));
+    expect(sortTriggerBox.height).toBeCloseTo(32, 0);
+    expect(clearBox.height).toBeCloseTo(32, 0);
+    expect(Math.abs(center(sortTriggerBox).y - center(clearBox).y)).toBeLessThanOrEqual(0.6);
+    expect(await page.locator('.stream-sort-label').evaluate((el) => ({ h: el.getBoundingClientRect().height, display: getComputedStyle(el).display, align: getComputedStyle(el).alignItems }))).toEqual({ h: 32, display: 'flex', align: 'center' });
+    const selectTriggerStyle = await page.locator('[data-testid="stream-filter-country"]').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { radius: css.borderRadius, fontSize: css.fontSize, lineHeight: css.lineHeight };
+    });
+    const clearStyle = await page.locator('[data-testid="stream-filter-clear"]').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { radius: css.borderRadius, fontSize: css.fontSize };
+    });
+    expect(clearStyle.radius).toBe(selectTriggerStyle.radius);
+    expect(clearStyle.fontSize).toBe(selectTriggerStyle.fontSize);
+
+    // Collapse after filtering: no large round badge + isolated dot; the rail
+    // is one centered axis with equal gaps and compact equal-sized numerals.
+    await collapse.click();
+    const panel = page.locator('[data-testid="stream-panel"]');
+    await expect(panel).toHaveAttribute('data-panel-collapsed', 'true');
+    await expect(page.locator('.stream-rail-filter-dot')).toHaveCount(0);
+    const expand = page.locator('[data-testid="stream-panel-expand"]');
+    const railTitle = page.locator('.stream-rail-title');
+    const railCount = page.locator('.stream-rail-count');
+    await expect(railCount).toHaveText('1/2');
+    const panelBox = await getBox(panel);
+    const expandBox = await getBox(expand);
+    const railTitleBox = await getBox(railTitle);
+    const railCountBox = await getBox(railCount);
+    const axis = panelBox.x + panelBox.width / 2;
+    for (const b of [expandBox, railTitleBox, railCountBox]) expect(Math.abs(b.x + b.width / 2 - axis)).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(railTitleBox.y - (expandBox.y + expandBox.height) - 16)).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(railCountBox.y - (railTitleBox.y + railTitleBox.height) - 16)).toBeLessThanOrEqual(0.6);
+    expect(await railTitle.evaluate((el) => getComputedStyle(el).writingMode)).toBe('vertical-rl');
+    expect(railTitleBox.width).toBeLessThanOrEqual(24);
+    expect(railCountBox.height).toBeCloseTo(22, 0);
+    const railNums = railCount.locator('.stream-rail-count-num');
+    await expect(railNums).toHaveCount(2);
+    const railNumStyles = await railNums.evaluateAll((els) => els.map((el) => { const css = getComputedStyle(el); return { fontSize: css.fontSize, fontWeight: css.fontWeight, color: css.color }; }));
+    expect(railNumStyles[0]).toEqual(railNumStyles[1]);
+    expect(railNumStyles[0].fontSize).toBe('11px');
+    await expect(railCount.locator('strong')).toHaveCount(0);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {

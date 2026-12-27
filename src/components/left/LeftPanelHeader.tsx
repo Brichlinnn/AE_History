@@ -41,15 +41,16 @@ export function LeftPanelHeader({
           {hasActiveFilters ? (
             <>
               <span className="stream-total-prefix">筛选后</span>{' '}
-              <strong>{filteredCount}</strong>{' '}
+              <span className="stream-total-count">{filteredCount}</span>{' '}
               <span className="stream-total-sep" aria-hidden="true">
                 /
               </span>{' '}
-              <span className="stream-total-total">{totalCount}</span>
+              <span className="stream-total-count">{totalCount}</span>
             </>
           ) : (
             <>
-              <strong>{filteredCount}</strong> <span className="stream-total-unit">条</span>
+              <span className="stream-total-count">{filteredCount}</span>{' '}
+              <span className="stream-total-unit">条</span>
             </>
           )}
         </span>

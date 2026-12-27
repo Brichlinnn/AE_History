@@ -161,15 +161,19 @@ export function LeftPanel({
           事件流
         </div>
         <span
-          className={`stream-rail-count ${hasActiveFilters ? 'is-filtered' : ''}`}
+          className={`stream-rail-count ${hasActiveFilters ? 'is-filtered' : ''} ${events.length === 0 ? 'is-empty' : ''}`}
           data-testid="stream-total"
           aria-label={countLabel}
           title={countLabel}
         >
-          <strong>{events.length}</strong>
-          {hasActiveFilters && <span>/{rawWindowCount}</span>}
+          <span className="stream-rail-count-num">{events.length}</span>
+          {hasActiveFilters && (
+            <>
+              <span className="stream-rail-count-sep" aria-hidden="true">/</span>
+              <span className="stream-rail-count-num">{rawWindowCount}</span>
+            </>
+          )}
         </span>
-        {hasActiveFilters && <span className="stream-rail-filter-dot" title="当前有筛选条件" aria-hidden="true" />}
       </aside>
     );
   }
