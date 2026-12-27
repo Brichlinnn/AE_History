@@ -638,6 +638,13 @@
 - **最终产物/断网**：`npm run dist:win` exit0 32.3s；Setup **90,319,588 bytes，2026-12-27 13:05:49，SHA-256 `b6a18b2d89ad2df59482b1150eb74e3823aaa50ecad42f701077cefbe4457d2b`**；portable **89,895,840 bytes，13:05:51，SHA-256 `516cbfaaf2a91e98a85ddbfe3e069722842918e08297a7a27a5c74b30f626c8c`**；unpacked/installed exe **210,221,568 bytes，13:05:37/13:05:46，SHA-256 `a9f6f7687b549b742a5321daef2b5332415fb0c582b24a8688175f1fe681b5e4`**；SHA256SUMS刷新；/S覆盖安装0，安装哈希=unpacked。`verify:packaged` unpacked/installed双0；新packaged v12 card smoke在installed与portable各 **18项检查/0失败**（含新增 SVG chevron 尺寸/viewBox/stroke/round/无下划线/展开旋转180°、1700法国/1776GB/兜底卡、来源抽屉/离线/errors0），全部日志`_tooling/historymap-v13-logs`。
 - **截图/未发布**：新增 `docs/screenshots/34-territory-card-france-1700-chevron.png`（1700法国全图）、`35-territory-card-france-1700-chevron-detail.png`（关闭态卡片放大：向下正常chevron）、`36-territory-card-france-1700-chevron-open-detail.png`（展开态：向上chevron+来源抽屉）；README/ACCEPTANCE§29.1同步。未改数据/概述/生成物，未push/未Tag/Release/exe未签名。
 
+## 左侧 UI 改造阶段 1：组件拆分、行为不变（2026-12-27）
+
+- 确认并开始实施 `docs/LEFT_PANEL_PLAN.md` 推荐方案 A；本阶段只做结构拆分与受控 props 提升，不改变行为/外观，不修改数据源/生成物。
+- 拆分：原单体 `src/components/EventStream.tsx` 移除，新增 `src/components/left/`：`LeftPanel.tsx`（组合、计数/空态分支、Legend 挂载）、`LeftPanelHeader.tsx`（eyebrow/标题/旧计数/窗口/三组计数不变）、`StreamFilterBar.tsx`（三项原生 select、清除、旧排序提示不变）、`EventList.tsx` + `EventCard.tsx`（列表/卡片，testid与a11y不变）、`StreamEmptyState.tsx`（两种旧空态与预设按钮不变）。
+- 状态：`streamFilters` 从 EventStream 本地提升到 `App`（初值 `ALL_STREAM_FILTERS`，传 `filters/onFiltersChange/onClearFilters`）；App 新增 `handleClearStreamFilters`。本阶段 App 仍以旧 `selectStreamEvents` 计算列表基础，`LeftPanel` 内过滤仍只影响列表；自动聚焦/上一/下一/地图/空态语义完全未接新作用域；未加排序/新下拉/OTHER/收起/焦点隔离。
+- 验证（`_tooling/left-panel-logs`）：`npm run lint` exit0；`npm run build` exit0（stage1-build.log）；**`npm test` exit0**（stage1-test.log）：Vitest **20文件/141用例** + Playwright **41/41**（5.4m）全绿，证明拆分无行为回归。仅工作区新增本方案文档及上述组件/App STATUS；不涉及数据/生成物。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

@@ -4,7 +4,7 @@ import { AboutDialog } from './components/AboutDialog';
 import { AtlasMap, type MapFocusPulse, type MapFocusTarget } from './components/AtlasMap';
 import { BrandMark } from './components/BrandMark';
 import { DetailPanel, type PlaceScope } from './components/DetailPanel';
-import { EventStream } from './components/EventStream';
+import { LeftPanel } from './components/left/LeftPanel';
 import { Timeline } from './components/Timeline';
 import { TopBar } from './components/TopBar';
 import { useTimeline } from './hooks/useTimeline';
@@ -20,10 +20,12 @@ import {
 } from './lib/eventFocus';
 import type { AutoFocusPhase, EventFocusTiming } from './lib/eventFocus';
 import {
+  ALL_STREAM_FILTERS,
   getPlaceEventCounts,
   selectPlaceEvents,
   selectStreamEvents,
   selectWindowEvents,
+  type StreamFilters,
 } from './lib/filtering';
 import {
   getPlaybackMode,
@@ -71,6 +73,7 @@ export default function App(): JSX.Element {
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [eventFocusEnabled, setEventFocusEnabled] = useState(EVENT_FOCUS_DEFAULT_ENABLED);
   const [mapLayers, setMapLayers] = useState<MapLayerState>(() => loadMapLayerState());
+  const [streamFilters, setStreamFilters] = useState<StreamFilters>(() => ({ ...ALL_STREAM_FILTERS }));
   const [focusPulse, setFocusPulse] = useState<MapFocusPulse | null>(null);
   const [autoFocusPhase, setAutoFocusPhase] = useState<AutoFocusPhase>('idle');
   const [lastFocusedEventId, setLastFocusedEventId] = useState<string | null>(null);
@@ -244,6 +247,10 @@ export default function App(): JSX.Element {
 
   const handleToggleMapLayer = useCallback((key: MapLayerKey) => {
     setMapLayers((current) => toggleMapLayer(current, key));
+  }, []);
+
+  const handleClearStreamFilters = useCallback(() => {
+    setStreamFilters({ ...ALL_STREAM_FILTERS });
   }, []);
 
   const clearAutoFocusTimer = useCallback(() => {
@@ -764,8 +771,11 @@ export default function App(): JSX.Element {
       />
 
       <div className="workspace">
-        <EventStream
+        <LeftPanel
           events={streamEvents}
+          filters={streamFilters}
+          onFiltersChange={setStreamFilters}
+          onClearFilters={handleClearStreamFilters}
           currentDate={currentDate}
           windowStart={startDate}
           windowEnd={endDate}
