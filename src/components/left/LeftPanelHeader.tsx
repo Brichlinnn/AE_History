@@ -26,19 +26,31 @@ export function LeftPanelHeader({
 
   return (
     <>
+      <div className="eyebrow">
+        <span className="eyebrow-line" />
+        CHRONICLE · 纪事
+      </div>
       <div className="stream-heading-row">
-        <h2>{hasActiveFilters ? '筛选结果' : '时间窗事件'}</h2>
+        <h2>当前事件流</h2>
         <span
           className={`stream-total ${hasActiveFilters ? 'is-filtered' : ''}`}
           data-testid="stream-total"
           title={countLabel}
           aria-label={countLabel}
         >
-          <strong>{filteredCount}</strong>
           {hasActiveFilters ? (
-            <span className="stream-total-denom">/ {totalCount}</span>
+            <>
+              <span className="stream-total-prefix">筛选后</span>{' '}
+              <strong>{filteredCount}</strong>{' '}
+              <span className="stream-total-sep" aria-hidden="true">
+                /
+              </span>{' '}
+              <span className="stream-total-total">{totalCount}</span>
+            </>
           ) : (
-            <span className="stream-total-unit">条</span>
+            <>
+              <strong>{filteredCount}</strong> <span className="stream-total-unit">条</span>
+            </>
           )}
         </span>
         <button

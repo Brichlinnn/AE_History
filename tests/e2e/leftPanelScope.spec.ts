@@ -31,9 +31,11 @@ test('stage2 scope: UK filter drives list, badges, map markers, adjacency and au
     await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveAttribute('data-window-event-count', '2');
 
     await chooseSelectOption(page, 'stream-filter-country', 'UK');
-    await expect(page.locator('h2').first()).toHaveText('筛选结果');
+    await expect(page.locator('h2').first()).toHaveText('当前事件流');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件，筛选后 1 条');
-    await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('英国及英属（按年代）');
+    await expect(total).toHaveText('筛选后 1 / 5');
+    await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'UK');
+    await expect(page.locator('[data-testid="stream-filter-clear"]')).toBeVisible();
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-item"]')).toContainText('The Wealth of Nations published');
     await expect(page.locator('.epoch-plaque')).toContainText('1 个事件标记');
@@ -178,10 +180,12 @@ test('stage2 OTHER/empty: ALL includes world-background events and raw-window-em
     await expect(page.locator('.epoch-plaque')).toContainText('1 个事件标记');
     await chooseSelectOption(page, 'stream-filter-country', 'OTHER');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
-    await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('其他（世界背景）');
+    await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'OTHER');
+    await expect(total).toHaveText('筛选后 1 / 1');
     await chooseSelectOption(page, 'stream-filter-country', 'UK');
-    await expect(page.locator('h2').first()).toHaveText('筛选结果');
+    await expect(page.locator('h2').first()).toHaveText('当前事件流');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 1 条事件，筛选后 0 条');
+    await expect(total).toHaveText('筛选后 0 / 1');
     await expect(page.locator('[data-testid="stream-filter-empty"]')).toBeVisible();
     await expect(page.locator('[data-testid="stream-empty"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="stream-filter-empty"]')).toContainText('此时间窗共 1 条事件');
@@ -233,11 +237,12 @@ test('stage2 manual search: out-of-scope event still opens with a notice and is 
     // The temporary pinned target makes the focused Philadelphia marker show
     // one event even though the persistent scope contains no Philadelphia event.
     await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveAttribute('data-window-event-count', '1');
-    await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('英国及英属（按年代）');
+    await expect(total).toHaveText('筛选后 1 / 5');
+    await expect(page.locator('[data-testid="stream-filter-clear"]')).toBeVisible();
 
     await page.locator('[data-testid="event-scope-clear-filters"]').click();
     await expect(country).toHaveAttribute('data-value', 'ALL');
-    await expect(page.locator('[data-testid="stream-filter-summary"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="stream-filter-clear"]')).toHaveCount(0);
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
     await expect(page.locator('[data-testid="event-scope-notice"]')).toHaveCount(0);

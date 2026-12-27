@@ -37,12 +37,18 @@ test('stage3 final layout: prominent badge, compact header, no redundant hints, 
     await expect(panel).toHaveAttribute('data-panel-collapsed', 'false');
     await expect(panel).toHaveCSS('width', '334px');
     expect(await panelWidth(page)).toBe(334);
-    await expect(page.locator('.stream-panel .eyebrow')).toHaveCount(0);
+    await expect(page.locator('.stream-panel .eyebrow')).toContainText('CHRONICLE · 纪事');
     await expect(page.locator('.stream-sort-note')).toHaveCount(0);
     await expect(page.locator('[data-testid="stream-counts"]')).toHaveCount(0);
-    await expect(page.locator('h2').first()).toHaveText('时间窗事件');
+    await expect(page.locator('h2').first()).toHaveText('当前事件流');
     const total = page.locator('[data-testid="stream-total"]');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 1 条事件');
+    await expect(total).toHaveText('1 条');
+    await expect(page.locator('[data-testid="stream-filter-summary"]')).toHaveCount(0);
+    await expect(page.locator('.stream-filter-toolbar')).toHaveCount(0);
+    await expect(page.locator('[data-testid="stream-filter-clear"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="stream-panel"]')).not.toContainText('筛选 全部条件');
+    await expect(page.locator('[data-testid="stream-panel"]')).not.toContainText('已筛选：');
     const badgeStyle = await total.evaluate((el) => {
       const css = getComputedStyle(el);
       return { background: css.backgroundColor, border: css.borderTopColor, fontSize: Number.parseFloat(css.fontSize), radius: css.borderRadius, strong: Number.parseFloat(getComputedStyle(el.querySelector('strong')!).fontSize) };
@@ -159,7 +165,9 @@ test('stage3 SelectMenu: dark listbox, ARIA combobox, keyboard selection and no 
     expect(await countryList.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(10, 29, 40)');
     await page.locator('[data-testid="stream-filter-country-option-OTHER"]').click();
     await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'OTHER');
-    await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('其他（世界背景）');
+    await expect(page.locator('h2').first()).toHaveText('当前事件流');
+    await expect(page.locator('[data-testid="stream-total"]')).toHaveText('筛选后 0 / 5');
+    await expect(page.locator('[data-testid="stream-filter-clear"]')).toBeVisible();
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -246,6 +254,7 @@ test('stage3 layout prefs: collapse rail, keyboard/pointer width clamp, persiste
     await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'ALL');
     await expect(page.locator('[data-testid="stream-sort"]')).toHaveAttribute('data-value', 'importance-desc');
     await expect(page.locator('[data-testid="stream-filter-summary"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="stream-filter-clear"]')).toHaveCount(0);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -381,6 +390,86 @@ test('stage3 empty states: no duplicate year presets; filtered empty clear/next 
     await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'ALL');
     await expect(page.locator('[data-testid="stream-filter-category"]')).toHaveAttribute('data-value', 'ALL');
     await expect(page.locator('[data-testid="stream-item"]')).not.toHaveCount(0);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
+test('v15 title and count cleanup at 1807: constant title/eyebrow, no summary row, spaced badge, inline clear', async () => {
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    await seekTimelineToDate(page, '1807-07-01');
+    await expect(page.locator('[data-testid="current-anchor-date"]')).toHaveText('1807-01-01');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(2);
+    const header = page.locator('.stream-header');
+    const heading = page.locator('.stream-heading-row');
+    const title = page.locator('.stream-heading-row h2');
+    const total = page.locator('[data-testid="stream-total"]');
+    const clear = page.locator('[data-testid="stream-filter-clear"]');
+    const eyebrow = page.locator('.stream-panel .eyebrow');
+    const box = async (locator: typeof total) => locator.boundingBox();
+    await expect(eyebrow).toBeVisible();
+    await expect(eyebrow).toContainText('CHRONICLE · 纪事');
+    await expect(title).toHaveText('当前事件流');
+    await expect(total).toHaveText('2 条');
+    await expect(total).toHaveAttribute('aria-label', '当前窗口共 2 条事件');
+    await expect(clear).toHaveCount(0);
+    await expect(page.locator('[data-testid="stream-filter-summary"]')).toHaveCount(0);
+    await expect(page.locator('.stream-filter-toolbar')).toHaveCount(0);
+    for (const oldText of ['筛选结果', '时间窗事件', '筛选 全部条件', '已筛选：', '全部条件']) {
+      await expect(header).not.toContainText(oldText);
+    }
+    const headerDefault = await box(header);
+    const headingDefault = await box(heading);
+    const badgeDefault = await box(total);
+    const sortRow = page.locator('.stream-sort-row');
+    const sortRowDefault = await box(sortRow);
+    expect(headerDefault!.height).toBeGreaterThan(200);
+
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
+    await expect(title).toHaveText('当前事件流');
+    await expect(eyebrow).toContainText('CHRONICLE · 纪事');
+    await expect(total).toHaveText('筛选后 1 / 2');
+    await expect(total).toHaveAttribute('aria-label', '当前窗口共 2 条事件，筛选后 1 条');
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="stream-item"]')).toContainText('Slave Trade Act 1807 receives royal assent');
+    await expect(clear).toBeVisible();
+    await expect(page.locator('[data-testid="stream-filter-summary"]')).toHaveCount(0);
+    for (const oldText of ['筛选结果', '时间窗事件', '筛选 全部条件', '已筛选：']) {
+      await expect(header).not.toContainText(oldText);
+    }
+    const headerFiltered = await box(header);
+    const headingFiltered = await box(heading);
+    const badgeFiltered = await box(total);
+    const sortRowFiltered = await box(sortRow);
+    expect(Math.abs(headerFiltered!.height - headerDefault!.height)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(headingFiltered!.height - headingDefault!.height)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(headingFiltered!.y - headingDefault!.y)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(badgeFiltered!.height - badgeDefault!.height)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(badgeFiltered!.y - badgeDefault!.y)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(badgeFiltered!.x + badgeFiltered!.width - (badgeDefault!.x + badgeDefault!.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(sortRowFiltered!.height - sortRowDefault!.height)).toBeLessThanOrEqual(0.5);
+    expect(await clear.evaluate((el) => el.parentElement?.className)).toContain('stream-sort-row');
+    const clearBox = await box(clear);
+    const sortTriggerBox = await box(page.locator('[data-testid="stream-sort"]'));
+    expect(clearBox!.x).toBeGreaterThan(sortTriggerBox!.x + sortTriggerBox!.width);
+    expect(clearBox!.x + clearBox!.width).toBeLessThanOrEqual(sortRowFiltered!.x + sortRowFiltered!.width + 0.5);
+    expect(Math.abs(clearBox!.y + clearBox!.height / 2 - (sortRowFiltered!.y + sortRowFiltered!.height / 2))).toBeLessThanOrEqual(1);
+    await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'UK');
+    await expect(page.locator('[data-testid="stream-filter-category"]')).toHaveAttribute('data-value', 'ALL');
+    await expect(page.locator('[data-testid="stream-filter-importance"]')).toHaveAttribute('data-value', 'ALL');
+    await expect(page.locator('[data-testid="stream-sort"]')).toHaveAttribute('data-value', 'importance-desc');
+
+    await clear.click();
+    await expect(title).toHaveText('当前事件流');
+    await expect(total).toHaveText('2 条');
+    await expect(clear).toHaveCount(0);
+    await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(2);
+    const headerCleared = await box(header);
+    expect(Math.abs(headerCleared!.height - headerDefault!.height)).toBeLessThanOrEqual(0.5);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
