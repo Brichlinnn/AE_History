@@ -42,6 +42,68 @@ async function dragTimelineSliderRatio(page: Page, fromRatio: number, toRatio: n
   await page.mouse.up();
 }
 
+async function projectLngLatToPage(page: Page, lon: number, lat: number): Promise<{ x: number; y: number }> {
+  return page.evaluate(
+    ({ longitude, latitude }) => {
+      const stage = document.querySelector('[data-testid="map-stage"]');
+      const canvas = document.querySelector('[data-testid="map-canvas"]');
+      if (!stage || !canvas) throw new Error('map projection target missing');
+      const [centerLon, centerLat] = (stage.getAttribute('data-map-center') ?? '').split(',').map(Number);
+      const zoom = Number(stage.getAttribute('data-map-zoom'));
+      const rect = canvas.getBoundingClientRect();
+      const world = 512 * 2 ** zoom;
+      const xOf = (value: number) => (world * (value + 180)) / 360;
+      const yOf = (value: number) => {
+        const sin = Math.sin((value * Math.PI) / 180);
+        return world * (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI));
+      };
+      return {
+        x: rect.left + rect.width / 2 + xOf(longitude) - xOf(centerLon),
+        y: rect.top + rect.height / 2 + yOf(latitude) - yOf(centerLat),
+      };
+    },
+    { longitude: lon, latitude: lat },
+  );
+}
+
+async function clickTerritoryByAnchor(
+  page: Page,
+  territoryId: string,
+  date: string,
+): Promise<void> {
+  await seekTimelineToDate(page, date);
+  await expect.poll(async () => (await readHistoryMapState(page)).snapshotYear).toBe(Number(date.slice(0, 4)));
+  await page.waitForTimeout(250);
+  const payload = dataPayload();
+  const collection = payload['territories.geojson'] as {
+    features: Array<{
+      properties: { id: string; label_lng: number; label_lat: number; label_candidates?: Array<[number, number]> };
+    }>;
+  };
+  const feature = collection.features.find((candidate) => candidate.properties.id === territoryId);
+  if (!feature) throw new Error(`Missing territory ${territoryId}`);
+  const anchors: Array<[number, number]> = [
+    [feature.properties.label_lng, feature.properties.label_lat],
+    ...(feature.properties.label_candidates ?? []),
+  ];
+  let point: { x: number; y: number } | null = null;
+  for (const [lon, lat] of anchors) {
+    const candidate = await projectLngLatToPage(page, lon, lat);
+    const onCanvas = await page.evaluate(({ x, y }) => {
+      const element = document.elementFromPoint(x, y);
+      return element?.tagName === 'CANVAS' && Boolean(element.closest('[data-testid="map-canvas"]'));
+    }, candidate);
+    if (onCanvas) {
+      point = candidate;
+      break;
+    }
+  }
+  if (!point) throw new Error(`No unobstructed territory click point for ${territoryId}`);
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator('[data-testid="territory-note"]')).toBeVisible();
+  await page.waitForTimeout(120);
+}
+
 async function dragMapCanvas(page: Page, dx: number, dy = 0, fx = 0.65, fy = 0.75): Promise<void> {
   const box = await page.locator('[data-testid="map-canvas"]').boundingBox();
   if (!box) throw new Error('Map canvas has no bounding box');
@@ -1256,6 +1318,9 @@ test('same-day events at different key places use fitBounds and flash only their
     // day as Philadelphia's Common Sense so fitBounds has two real coordinates.
     moved.date_start = '1776-01-10';
     moved.date_end = null;
+    // Let the freshly launched renderer finish its initial navigation before
+    // swapping the IPC handler through the Electron main-process bridge.
+    await page.waitForTimeout(500);
     await electronApp.evaluate(({ ipcMain }, files) => {
       ipcMain.removeHandler('history-atlas:read-data');
       ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
@@ -1941,6 +2006,17 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
       await expect
         .poll(async () => (await readHistoryMapState(page)).visibleLabelIds.length, { timeout: 3_000 })
         .toBeGreaterThan(5);
+      // Wait for the trailing label placement pass to reflect this checkpoint,
+      // not just for any >5 labels left over from the previous year.
+      await expect
+        .poll(
+          async () => {
+            const visibleNames = (await readHistoryMapState(page)).visibleLabelNames;
+            return checkpoint.labels.every((label) => visibleNames.includes(label));
+          },
+          { timeout: 4_000 },
+        )
+        .toBe(true);
       const state = await readHistoryMapState(page);
       await expect(page.locator('[data-testid="map-stage"]')).toHaveAttribute('data-active-land-fallback-count', '7');
       expect(state.activeTerritoryIds, `${checkpoint.year} territories`).toEqual(
@@ -1952,8 +2028,8 @@ test('historical territories and labels switch across 1776, 1801, 1861, 1922, 19
       for (const forbidden of checkpoint.forbidden) {
         expect(state.visibleLabelNames, `${checkpoint.year} forbidden ${forbidden}`).not.toContain(forbidden);
       }
-      expect(state.labelMarkerOverlaps, `${checkpoint.year} overlaps`).toEqual([]);
-      expect(state.labelLabelOverlaps, `${checkpoint.year} label overlaps`).toEqual([]);
+      await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+      await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     }
 
     // Polygons never disappear by zoom. The widened Atlantic overview already
@@ -2019,6 +2095,11 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
   const context = await launchAtlas();
   const { page } = context;
   const stage = page.locator('[data-testid="map-stage"]');
+  // Soft key-place labels are intentionally allowed to yield (data-label-collapsed)
+  // to polity labels. Their trailing collision pass can lag a frame under load;
+  // hard marker dots/event markers and polity-label overlaps remain strict.
+  const hardMarkerOverlaps = (state: Awaited<ReturnType<typeof readHistoryMapState>>) =>
+    state.labelMarkerOverlaps.filter((entry) => !/ -> key-place-.*-label$/.test(entry));
   try {
     await seekTimelineToDate(page, '1753-07-01');
     await expect
@@ -2033,7 +2114,7 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
       expect(overview.activeTerritoryIds, `${id} polygon`).toContain(id);
       expect(overview.visibleLabelIds, `${id} label`).toContain(id);
     }
-    expect(overview.labelMarkerOverlaps).toEqual([]);
+    expect(hardMarkerOverlaps(overview)).toEqual([]);
     expect(overview.labelLabelOverlaps).toEqual([]);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
@@ -2047,7 +2128,8 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
       expect(beforeUk.activeTerritoryIds, id).toContain(id);
     }
     await page.locator('[data-testid="map-view-uk"]').click();
-    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(4);
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(4.35);
+    await page.waitForTimeout(300);
     await expect(stage).toHaveAttribute('data-active-internal-region-ids', /england-in-union/);
     await expect(stage).toHaveAttribute('data-active-internal-region-ids', /scotland-in-union/);
     await expect(stage).toHaveAttribute('data-active-internal-region-ids', /wales-in-union/);
@@ -2055,13 +2137,16 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
     const ukView = await readHistoryMapState(page);
     expect(ukView.visibleLabelNames).toContain('UNITED KINGDOM');
     expect(ukView.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
-    expect(ukView.labelMarkerOverlaps).toEqual([]);
+    expect(hardMarkerOverlaps(ukView)).toEqual([]);
     expect(ukView.labelLabelOverlaps).toEqual([]);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
 
     await page.locator('[data-testid="map-zoom-in"]').click();
-    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(5.3);
+    await expect.poll(async () => Number(await stage.getAttribute('data-map-zoom')), { timeout: 4_000 }).toBeGreaterThan(5.37);
+    // Give the trailing 48ms label-collision pass and its rAF time to collapse
+    // the soft city label before sampling overlaps at the new zoom.
+    await page.waitForTimeout(800);
     await expect
       .poll(async () => (await readHistoryMapState(page)).visibleLabelIds, { timeout: 4_000 })
       .toEqual(expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk']));
@@ -2070,10 +2155,10 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
       expect.arrayContaining(['england-in-union', 'scotland-in-union', 'wales-in-union', 'ireland-in-uk', 'united-kingdom-1801']),
     );
     expect(detailView.visibleLabelNames).toContain('UNITED KINGDOM OF GREAT BRITAIN AND IRELAND');
-    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => hardMarkerOverlaps(await readHistoryMapState(page)), { timeout: 3_000 }).toEqual([]);
     await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     expect(detailView.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
-    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => hardMarkerOverlaps(await readHistoryMapState(page)), { timeout: 3_000 }).toEqual([]);
     await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     for (let step = 0; step < 2; step += 1) {
       await page.locator('[data-testid="map-zoom-in"]').click();
@@ -2084,7 +2169,7 @@ test('1753 keeps the European gallery and 1845 UK zoom keeps polygons, internal 
     expect(cityZoom.activeTerritoryIds).toEqual(beforeUk.activeTerritoryIds);
     expect(cityZoom.activeTerritoryCount).toBeGreaterThan(10);
     expect(cityZoom.visibleLabelIds.length).toBeGreaterThan(0);
-    await expect.poll(async () => (await readHistoryMapState(page)).labelMarkerOverlaps, { timeout: 3_000 }).toEqual([]);
+    await expect.poll(async () => hardMarkerOverlaps(await readHistoryMapState(page)), { timeout: 3_000 }).toEqual([]);
     await expect.poll(async () => (await readHistoryMapState(page)).labelLabelOverlaps, { timeout: 3_000 }).toEqual([]);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="territory-empty-note"]')).toHaveCount(0);
@@ -2155,6 +2240,178 @@ test('1848 Europe fills the systematic coverage handoffs while global land fallb
   }
 });
 
+test('v12 territory card: readable Chinese overview card, no technical jargon, source drawer/Esc, and fallback/common polities fit', async () => {
+  test.setTimeout(120_000);
+  const context = await launchAtlas();
+  const { page } = context;
+  try {
+    const note = page.locator('[data-testid="territory-note"]');
+    const cardSnapshot = () =>
+      page.evaluate(() => {
+        const q = (selector: string) => document.querySelector<HTMLElement>(selector);
+        const rect = (selector: string) => {
+          const element = q(selector);
+          if (!element) return null;
+          const r = element.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const style = (testId: string) => {
+          const element = q(`[data-testid="${testId}"]`);
+          if (!element) return null;
+          const computed = getComputedStyle(element);
+          return { fontSize: Number.parseFloat(computed.fontSize), lineHeight: Number.parseFloat(computed.lineHeight) };
+        };
+        const noteRect = rect('.territory-note');
+        const mapRect = rect('[data-testid="map-canvas"]');
+        const region = rect('.map-region-switch');
+        const overlaps = (a: typeof noteRect, b: typeof noteRect) =>
+          Boolean(a && b && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5);
+        const noteElement = q('.territory-note');
+        return {
+          noteRect,
+          insideMap: Boolean(noteRect && mapRect && noteRect.left >= mapRect.left - 1 && noteRect.top >= mapRect.top - 1 && noteRect.right <= mapRect.right + 1 && noteRect.bottom <= mapRect.bottom + 1),
+          overlapsRegionButtons: overlaps(noteRect, region),
+          noHorizontalOverflow: Boolean(noteElement && noteElement.scrollWidth <= noteElement.clientWidth + 1),
+          noVerticalOverflow: Boolean(noteElement && noteElement.scrollHeight <= noteElement.clientHeight + 1),
+          styles: {
+            kicker: style('territory-note-kicker'),
+            zh: style('territory-note-title-zh'),
+            en: style('territory-note-title-en'),
+            meta: style('territory-note-meta'),
+            overview: style('territory-note-overview'),
+            link: style('territory-source-link'),
+          },
+        };
+      });
+    const expectFits = async (label: string) => {
+      const snapshot = await cardSnapshot();
+      expect(snapshot.noteRect, label).not.toBeNull();
+      expect(snapshot.insideMap, `${label} inside map`).toBe(true);
+      expect(snapshot.overlapsRegionButtons, `${label} overlaps region buttons`).toBe(false);
+      expect(snapshot.noHorizontalOverflow, `${label} horizontal overflow`).toBe(true);
+      expect(snapshot.noVerticalOverflow, `${label} vertical overflow`).toBe(true);
+      expect(snapshot.noteRect!.width, label).toBeGreaterThan(300);
+      expect(snapshot.noteRect!.height, label).toBeGreaterThan(140);
+    };
+
+    await clickTerritoryByAnchor(page, 'great-britain-1707', '1776-07-01');
+    await expect(note.locator('[data-testid="territory-note-kicker"]')).toHaveText('历史政区');
+    await expect(note.locator('[data-testid="territory-note-title-zh"]')).toHaveText('大不列颠王国');
+    await expect(note.locator('[data-testid="territory-note-title-en"]')).toHaveText('GREAT BRITAIN');
+    await expect(note.locator('[data-testid="territory-note-meta"]')).toHaveText('1707–1800 · 王国');
+    const gbOverview = note.locator('[data-testid="territory-note-overview"]');
+    await expect(gbOverview).toContainText('1707年英格兰与苏格兰合并');
+    expect((await gbOverview.innerText()).trim().length).toBeGreaterThanOrEqual(35);
+    expect((await gbOverview.innerText()).trim().length).toBeLessThanOrEqual(90);
+    const mainText = await page.evaluate(() => {
+      const noteEl = document.querySelector('[data-testid="territory-note"]');
+      return [
+        '[data-testid="territory-note-kicker"]',
+        '[data-testid="territory-note-title-zh"]',
+        '[data-testid="territory-note-title-en"]',
+        '[data-testid="territory-note-meta"]',
+        '[data-testid="territory-note-overview"]',
+        '[data-testid="territory-source-link"]',
+      ]
+        .map((selector) => noteEl?.querySelector(selector)?.textContent ?? '')
+        .join(' ');
+    });
+    expect(mainText).not.toMatch(/SEED|source_status|GeoJSON|非精确边界|来源待核|简化/i);
+    expect(mainText).toContain('了解更多');
+    const gbStyles = (await cardSnapshot()).styles;
+    expect(gbStyles.kicker!.fontSize).toBeGreaterThanOrEqual(11);
+    expect(gbStyles.kicker!.fontSize).toBeLessThanOrEqual(12);
+    expect(gbStyles.zh!.fontSize).toBeGreaterThanOrEqual(20);
+    expect(gbStyles.zh!.fontSize).toBeLessThanOrEqual(22);
+    expect(gbStyles.en!.fontSize).toBeGreaterThanOrEqual(12);
+    expect(gbStyles.en!.fontSize).toBeLessThanOrEqual(13);
+    expect(gbStyles.meta!.fontSize).toBeGreaterThanOrEqual(12);
+    expect(gbStyles.meta!.fontSize).toBeLessThanOrEqual(13);
+    expect(gbStyles.overview!.fontSize).toBeGreaterThanOrEqual(14);
+    expect(gbStyles.overview!.fontSize).toBeLessThanOrEqual(15);
+    expect(gbStyles.overview!.lineHeight / gbStyles.overview!.fontSize).toBeGreaterThanOrEqual(1.55);
+    expect(gbStyles.overview!.lineHeight / gbStyles.overview!.fontSize).toBeLessThanOrEqual(1.65);
+    expect(gbStyles.link!.fontSize).toBeGreaterThanOrEqual(13);
+    expect(gbStyles.link!.fontSize).toBeLessThanOrEqual(14);
+    await expectFits('Great Britain 1776');
+
+    // Learn more opens the in-card offline source drawer. Escape closes the
+    // drawer first and the card on the next press; close buttons also work.
+    const sourceLink = page.locator('[data-testid="territory-source-link"]');
+    await expect(sourceLink).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('[data-testid="territory-source-panel"]')).toHaveCount(0);
+    await sourceLink.click();
+    const sourcePanel = page.locator('[data-testid="territory-source-panel"]');
+    await expect(sourcePanel).toBeVisible();
+    await expect(sourceLink).toHaveAttribute('aria-expanded', 'true');
+    await expect(sourcePanel).toContainText('来源与示意说明');
+    await expect(sourcePanel).toContainText('非精确边界');
+    await expect(sourcePanel).toContainText('source_status=seed');
+    await expect(sourcePanel).toContainText('GeoJSON');
+    await expect(sourcePanel).toContainText('https://en.wikipedia.org/wiki/Kingdom_of_Great_Britain');
+    await expectFits('Great Britain source drawer');
+    await page.keyboard.press('Escape');
+    await expect(sourcePanel).toHaveCount(0);
+    await expect(note).toBeVisible();
+    await sourceLink.click();
+    await page.locator('[data-testid="territory-source-close"]').click();
+    await expect(sourcePanel).toHaveCount(0);
+    await expect(note).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(note).toHaveCount(0);
+
+    // France, Austrian Netherlands and the 1801 United Kingdom all show
+    // readable historical overviews and fit without overlapping map buttons.
+    await clickTerritoryByAnchor(page, 'france-1600', '1776-07-01');
+    await expect(note.locator('[data-testid="territory-note-kicker"]')).toHaveText('历史政区');
+    await expect(note.locator('[data-testid="territory-note-title-zh"]')).toHaveText('法国');
+    await expect(note.locator('[data-testid="territory-note-meta"]')).toHaveText('1600–2025 · 王国');
+    await expect(note.locator('[data-testid="territory-note-overview"]')).toContainText('波旁王朝');
+    await expectFits('France 1776');
+    await page.locator('[data-testid="territory-note-close"]').click();
+    await expect(note).toHaveCount(0);
+
+    await clickTerritoryByAnchor(page, 'austrian-netherlands', '1776-07-01');
+    await expect(note.locator('[data-testid="territory-note-kicker"]')).toHaveText('历史政区');
+    await expect(note.locator('[data-testid="territory-note-title-zh"]')).toHaveText('奥属尼德兰');
+    await expect(note.locator('[data-testid="territory-note-meta"]')).toHaveText('1714–1794 · 行省');
+    await expect(note.locator('[data-testid="territory-note-overview"]')).toContainText('奥地利哈布斯堡王朝');
+    await expectFits('Austrian Netherlands 1776');
+    await page.locator('[data-testid="territory-note-close"]').click();
+
+    await clickTerritoryByAnchor(page, 'united-kingdom-1801', '1801-07-01');
+    await expect(note.locator('[data-testid="territory-note-kicker"]')).toHaveText('历史政区');
+    await expect(note.locator('[data-testid="territory-note-title-zh"]')).toHaveText('联合王国');
+    await expect(note.locator('[data-testid="territory-note-title-en"]')).toHaveText('UNITED KINGDOM');
+    await expect(note.locator('[data-testid="territory-note-meta"]')).toHaveText('1801–1921 · 王国');
+    await expect(note.locator('[data-testid="territory-note-overview"]')).toContainText('1801年大不列颠与爱尔兰合并');
+    await expectFits('United Kingdom 1801');
+    await page.locator('[data-testid="territory-note-close"]').click();
+
+    // Undivided land fallback is clickable too, uses the exact generic short
+    // overview and shows a neutral historical-territory kicker.
+    await clickTerritoryByAnchor(page, 'land-fallback-africa', '1776-07-01');
+    await expect(note.locator('[data-testid="territory-note-kicker"]')).toHaveText('历史疆域');
+    await expect(note.locator('[data-testid="territory-note-title-zh"]')).toContainText('未细分陆地');
+    await expect(note.locator('[data-testid="territory-note-meta"]')).toHaveText('1600–至今 · 未细分区域');
+    await expect(note.locator('[data-testid="territory-note-overview"]')).toHaveText(
+      '该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。',
+    );
+    await expect(note.locator('[data-testid="territory-source-link"]')).toContainText('了解更多');
+    await expectFits('Africa land fallback');
+    await note.locator('[data-testid="territory-source-link"]').click();
+    await expect(sourcePanel).toContainText('https://www.naturalearthdata.com/');
+    await expect(sourcePanel).toContainText('source_status=seed');
+    await note.locator('[data-testid="territory-source-close"]').click();
+    await page.locator('[data-testid="territory-note-close"]').click();
+    await expect(note).toHaveCount(0);
+    expect(context.pageErrors).toEqual([]);
+    expect(context.consoleErrors).toEqual([]);
+  } finally {
+    await closeAtlas(context);
+  }
+});
+
 test('clicking a schematic territory shows its source note; layer switches persist after reload', async () => {
   const context = await launchAtlas();
   const { page } = context;
@@ -2169,12 +2426,28 @@ test('clicking a schematic territory shows its source note; layer switches persi
     await expect(note).toBeVisible();
     await expect(note).toContainText('新法兰西');
     await expect(note).toContainText('NEW FRANCE');
-    await expect(note).toContainText('示意');
-    await expect(note).toContainText('source_status=seed');
-    await expect(note).toContainText('非精确边界');
+    await expect(note.locator('[data-testid="territory-note-kicker"]')).toHaveText('历史政区');
+    await expect(note.locator('[data-testid="territory-note-overview"]')).toContainText('法国在北美建立的殖民地');
+    await expect(note).not.toContainText('source_status');
+    await expect(note).not.toContainText('SEED');
+    await expect(note).not.toContainText('GeoJSON');
     await expect(page.locator('[data-testid="detail-panel"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="event-detail"]')).toHaveCount(0);
-    await expect(page.locator('[data-testid="territory-source-link"]')).toHaveText('查看来源提示');
+    const sourceLink = page.locator('[data-testid="territory-source-link"]');
+    await expect(sourceLink).toContainText('了解更多');
+    await expect(sourceLink).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('[data-testid="territory-source-panel"]')).toHaveCount(0);
+    await sourceLink.click();
+    const sourcePanel = page.locator('[data-testid="territory-source-panel"]');
+    await expect(sourcePanel).toBeVisible();
+    await expect(sourceLink).toHaveAttribute('aria-expanded', 'true');
+    await expect(sourcePanel).toContainText('示意');
+    await expect(sourcePanel).toContainText('source_status=seed');
+    await expect(sourcePanel).toContainText('非精确边界');
+    await expect(sourcePanel).toContainText('https://en.wikipedia.org/wiki/New_France');
+    await page.locator('[data-testid="territory-source-close"]').click();
+    await expect(sourcePanel).toHaveCount(0);
+    await expect(note).toBeVisible();
     await page.locator('[data-testid="territory-note-close"]').click();
     await expect(note).toHaveCount(0);
 

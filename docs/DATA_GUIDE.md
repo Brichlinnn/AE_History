@@ -230,7 +230,8 @@ npm run build
 | --- | --- |
 | `id` | 非空、全库唯一，kebab-case |
 | `name_zh` / `name_en` | 非空；用于领土详情和地图标签（英文通常全大写） |
-| `polity_type` | 非空分类，如 `kingdom`、`republic`、`empire`、`colonial`、`dominion`、`federation`、`indigenous`、`tsardom`、`union`、`confederal` 等 |
+| `polity_type` | 非空英文分类，如 `kingdom`、`republic`、`empire`、`colonial`、`dominion`、`federation`、`indigenous`、`tsardom`、`union`、`confederal` 等；**源值保留英文、卡片显示一律走中文映射**（kingdom→王国、republic→共和国、empire→帝国、colonial→殖民地、province→行省、undivided→未细分区域等），新类型须同步 `scripts/lib/territoryContent.mjs` 与 `src/lib/territoryCard.ts` 并加单测 |
+| `overview_zh` | **v12 必填非空字符串**：普通政区概述 35–90 字（U+00 字符计长度；trim 后不得含首尾空白）、1–2 句且必须以中文句末标点收束；`layer_role:"land"` 或 `polity_type:"undivided"` 允许且仅允许使用精确通用兜底句「该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。」（27字，不适用35字下限）。卡片主视图绝不回退技术字段或空白；旧缺字段 bundle 仅由 UI helper 显示该兜底句，生成数据/verify 必须全134条通过 |
 | `active_from` / `active_to` | ISO 日期；`active_to` 可为 `null` 表示延续至 2025；`active_to >= active_from`，均在 1600-01-01..2025-12-31 |
 | `parent_id` | 非空字符串或 `null`；是色系/概念分组（不一定指向另一个 feature id，如 `british-isles`、`united-states`、`divided-germany`） |
 | `fill_color` / `stroke_color` | 颜色字符串；图层按 feature 取色，低透明度、细虚线边界 |
@@ -272,7 +273,7 @@ npm run build
 
 ## 12. 历史地图 v2：真实海岸线派生的示意疆域、配色与标注（2026-12-26）
 
-> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；v10最终为 **134 features / 25,077,215 bytes / 296,400 vertices**（122具体政权/属地 + 7全球陆地兜底 +5英国内部 outline；见§15），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
+> **v6 校正（§14）**：v2/v3 的特征数、字节、顶点数与“当前66 features”的表述已被 §14 取代；v10最终为 **134 features / 25,100,099 bytes / 296,400 vertices**（122具体政权/属地 + 7全球陆地兜底 +5英国内部 outline；见§15），并新增暖色 land fallback/斜线纹理/fallback 标签、全球逐点覆盖校验与十余组按年交接。v2 的几何来源、海岸线、配色与标注设计仍保留；zoom 永不删除多边形，仅调整标签密度并显示英国内部 outline；v3 新相机与空快照提示位置见 §13/ACCEPTANCE §21，v4 统一相机见 §23/§24。
 
 ### 12.1 为什么重建、来源与许可
 
@@ -365,7 +366,7 @@ npm run build
 
 ### 14.1 数据模型与数量
 
-- **`data/territories.geojson`**：**134 features / 25,077,215 bytes（约23.92 MiB）/ 296,400 vertices**。其中 **122** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
+- **`data/territories.geojson`**：**134 features / 25,100,099 bytes（约23.94 MiB）/ 296,400 vertices**。其中 **122** 个 `layer_role:"territory"` 具体历史政权/属地/复合示意、**7** 个 `layer_role:"land"` 全球陆地兜底（按洲分组：Africa / Asia / Europe / North America / South America / Oceania / Antarctica）、**5** 个 `layer_role:"internal"` 英国内部 outline/label；全部 `source_status:"seed"`，不声称精确历史边界。数据体积在规格 10–30MB 内；仍只在启动时解析一次，时间轴/平移/缩放只按年份/相机筛选和更新已解析源。
 - **新源文件 `scripts/sources/territoryCoverageDefinitions.json`（58 条）**：与既有 `territoryDefinitions.json` 一起由 `scripts/sources/territories.mjs` 合并生成；`build-data` 仍是一条命令，生成时一次性计算并写回 `data/territories.geojson`（不手工改生成文件）。新增 `color_key`（italian/belgian/norwegian/centralEuropean/baltic/balkan/caribbean）及 land fallback 的显式 `fill_color/fill_opacity/stroke_opacity/no_label` 字段。
 - **land fallback 构建**：读取同一 `data/countries.geojson`（Natural Earth 1:50m admin-0，242 国）；按 `CONTINENT` 分组（Seven seas open-ocean 岛按邻近大洲归类）；每个洲保留 **全部国家原始多边形（不简化、不抽稀、不丢弃小岛）** 合并为 MultiPolygon，因此与历史几何共用完全相同的 NE50m 海岸线数据。`cleanGeometry` 对 land 分支使用 `keepTiny:true`，避免旧最小面积门槛删掉小岛。feature 属性：`polity_type:"undivided"`、`active_from:"1600-01-01"`、`active_to:null`、`fill_opacity:0.92`、`fill_color` 为暖灰褐/橄榄（如 #5a4e3b；`stroke_opacity:0`）；Europe/North America 因具体覆盖已很密，不生成误导性 fallback label（`no_label:true`），Africa/Asia/South America/Oceania/Antarctica 生成低对比度 fallback 标签（`label_importance:1.25`、`min_zoom:1.2`、`max_zoom:4.7`、kind `fallback`）。
 - **已有数据时间线修订**（避免交接缺年）：`sweden-1600` 止于1813；`netherlands-1813` 止于1814（保留1813–1814 主权公国）；`russian-empire` 止于1794（1721–1794 段）；`soviet-union` 止于1939（1922–1939 段，不含波罗的海）；`austria-hungary` 止于1917；`austria-1919` 从1918开始。新 feature IDs与交接在 §14.2。
@@ -402,7 +403,7 @@ npm run build
 - **单测**：新增 `tests/unit/territoryCoverage.test.ts` 3例：①7个 land fallback 全区间active、opaque/warm/自然地球来源、fallback label kind/低importance；②关键点特定历史覆盖（每点逐年426）；③交接年ID断言（1713/1714/1794/1795/1815/1831/1839、1808/1809/1813/1814/1905、1700/1701、1794/1795/1809/1917/1918/1939/1940/1991/1992、1815/1861/1946、1847/1848等）。更新 data/historicalMap counts 66→124、1845 netherlands ID→netherlands-1831；当前 **15文件/107用例**。
 - **E2E**：更新 boot bridgeInfo territory count124；在历史切换场景逐检查年断言 `data-active-land-fallback-count="7"`；新增 `1848 Europe fills the systematic coverage handoffs while global land fallback stays active`：1848 default active ids 包含 SWEDEN–NORWAY / DENMARK / NETHERLANDS / BELGIUM / LUXEMBOURG / SWITZERLAND / PRUSSIA / AUSTRIAN EMPIRE / GERMAN CONFEDERATION / ITALIAN STATES / GREECE / OTTOMAN BALKANS / RUSSIAN EMPIRE / UK / US；可见标签包含这些关键名与 `UNDIVIDED LAND · AFRICA`；UK view 显示 NETHERLANDS/BELGIUM/LUXEMBOURG/SWEDEN–NORWAY/GERMAN CONFEDERATION，active ids 不变、overlaps0；原有 1753/1845/1654/1776/1801/1861/1922/1991/2025 检查、自动聚焦/暂停/搜索/筛选/图层/相机/WASD 全部通过。
 - 视觉截图：`docs/screenshots/21-history-1848-atlantic.png`、`22-history-1848-europe.png`；并刷新 01/10/16–20。手工检查：1848 挪威/瑞典联合、低地三国、莱茵兰、意大利、德意志、巴尔干、希腊、俄帝国全境、加拿大/美国/墨西哥/加勒比、格陵兰、非洲 fallback 均为连续暖色填充+低干扰斜线；无大片海洋色空洞；标签/标记矩形overlap 0。
-- 性能预期：v6当时数据22.59MB；v10最终约23.92MiB（25,077,215 bytes）仍在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
+- 性能预期：v6当时数据22.59MB；v10最终约23.94MiB（25,100,099 bytes）仍在10–30MB内，唯一解析仍启动一次；相机统一 rAF 与数据筛选逻辑未改。实测与最终打包/断网哈希见 ACCEPTANCE §24 / STATUS。
 
 ### 14.5 已知限制（v6）
 
@@ -420,7 +421,7 @@ npm run build
 
 - 所有数据修改只在源文件：`scripts/sources/territoryDefinitions.json`（`indigenous-regions.active_to='1847-12-31'`、说明早期示意）、`territoryCoverageDefinitions.json`（原58→68条：Alaska/Hawaii各5阶段）、`territories.mjs`（几何/颜色/保留岛屿/offset/island markers）、`places.mjs`+`placeHistory.mjs`、`events-*.mjs`；随后只运行 `npm run data:build` 生成 data/。生成物没有手改。
 - `territories.mjs` 直接读取 `places.mjs` 作标签锚点（不再依赖上一次的 data/places.json，避免新增地点要二次生成）；导入 `US-AK`/`US-HI` Natural Earth 1:50m admin-1 几何；新增属性 `keep_tiny`（所有五阶段 true，保留全部62/8个多边形）、`island_markers`（Hawaii五阶段各8个，涵盖Big Island/Maui/Oahu/Kauai/Molokai/Lanai/Niihau/Midway，均验证在对应岛内）、`label_offset`（Hawaii五阶段[0,-38]像素，仅标签框避让，锚点仍在陆内）。输出 `island_markers`/`label_offset`；MapLabel offset照用，动态锚点也应用offset；Hawaii低zoom标签不会被 Honolulu/Pearl Harbor 事件 marker挤掉。
-- 最终 `data/territories.geojson`：**134 features / 25,077,215 bytes（约23.92 MiB）/ 296,400 vertices**；`layer_role` =122 territory +7 land +5 internal；全部 `source_status:"seed"`、年粒度示意，不是精确条约边界。US view从 `[-125.5,24]..[-66.5,49.5]` 扩为 `[-180,18]..[-65,72]`，同一相机显示 Alaska（含Aleutians）、Hawaii与lower48。
+- 最终 `data/territories.geojson`：**134 features / 25,100,099 bytes（约23.94 MiB）/ 296,400 vertices**；`layer_role` =122 territory +7 land +5 internal；全部 `source_status:"seed"`、年粒度示意，不是精确条约边界。US view从 `[-125.5,24]..[-66.5,49.5]` 扩为 `[-180,18]..[-65,72]`，同一相机显示 Alaska（含Aleutians）、Hawaii与lower48。
 
 ### 15.2 领土时间线与1997修复
 
@@ -457,3 +458,21 @@ npm run build
   - **Alaska/Hawaii口径**：`validateRegionalAffiliations` 根据tags/显式code/经纬度识别区域（Alaska Purchase在DC由tags/id识别）；要求每个区域事件有合法 `historical_affiliation`，且与日期应得代码一致；禁止1867前Alaska标US/BOTH、禁止1898前Hawaii标US/BOTH；要求关键ID（pearl-harbor/alaska-purchase-treaty/alaska-statehood/hawaii-annexation/hawaii-statehood）存在。错误逐条带event id。当前390事件通过：alaskaEvents12、hawaiiEvents6。
 - `tooling/validate-territories.mjs` 扩展：REQUIRED_YEARS加入 **1741/1867/1898/1959/1997**（以及既有1654/1776/2025）；KEY_POINTS加入 Alaska interior [-152,64] 和 Hawaii Big Island [-155.5,19.6]，所以 **28关键区域×426年=11,928区域年**；采样年份 **64**。所有1600–2025每年对Alaska/Hawaii断言expected stage ID active且包含对应点、无同链重叠；1654/1741/1776/1867/1898/1959/1997/2025样本断言；Alaska≥60多边形/Hawaii8多边形+8 markers；1959+ Alaska/Hawaii fill与US #3e8184一致，Russian America/Hawaiian Kingdom不共享US色；1848/1861/1922/1959/1997/2025断言indigenous-regions不active；1997全美本土10个采样点由united-states-1865覆盖且indigenous active=0；Alaska/Canada育空BC边界点不越界；Alaska interior点属于Alaska。输出新增alaskaHawaiiSampleYears/alaskaHawaiiYearsChecked426/indigenousOverlayActiveTo1847-12-31/indigenousOverlayInModern false/alaskaHawaiiUsColorMatches1997 true。当前 `verify:data` exit0：134/122/7、uncovered0/fallbackMisses0、4971点×64年、28关键区×426=11928。`verify:data:governance` exit0（390事件/149地点；重复候选0；Alaska12/Hawaii6）。
 - 测试：新增unit `alaskaHawaiiCoverage.test.ts`（6例）、`eventQuality.test.ts`（4例）；historicalAffiliation加Alaska/Hawaii三阶段/显式metadata测试；data/dataLoader/governance数量更新为390/149/134（tests保留legacy兼容：非区域legacy事件可省略optional，区域事件必须带新口径field）。总Vitest **18文件/132用例**。E2E新增Alaska/Hawaii时间线+1997底层/搜索同义消歧两例（US view要显示 Alaska/Hawaii label/cards；搜索“阿拉斯加购买/阿拉斯加建州/珍珠港/偷袭珍珠港/Alaska Statehood/Hawaii Statehood”各只返回对应唯一事件；Bering详情俄属美洲、Kamehameha详情夏威夷王国、Pearl Harbor详情美国夏威夷领地）。最终测试数/截图/哈希见ACCEPTANCE §27与STATUS v10。
+\n
+
+## 16. 时间轴底栏焦点与疆域卡片 v12（2026-12-27）
+
+### 16.1 overview_zh 源定义与生成
+
+- v12 在 **所有** 疆域源定义上新增 `overview_zh`：`scripts/sources/territoryDefinitions.json` 60条、`scripts/sources/territoryCoverageDefinitions.json` 68条、`scripts/sources/territories.mjs` 内联5条内部区域（England/Scotland/Wales/Ireland/Northern Ireland in UK，另有 earlyBritish 自动复制其 overview）；生成器在写 properties 前强制检查非空并输出 `overview_zh`，派生 `british-colonies-1607` 继承英属北美殖民地概述。**只改源，由 `npm run data:build` 重生成 `data/territories.geojson`**。
+- 历史概述为中文大白话历史背景（不是技术免责），每条 35–70 字（通用兜底27字例外），1–2句；优先覆盖 Great Britain/United Kingdom、England/Scotland/Ireland、France/Spain/Portugal、Dutch Republic/Austrian Netherlands、Prussia/German Empire/Austria/Austria-Hungary、Russia/USSR、Poland-Lithuania、Sweden/Denmark-Norway、Ottoman、USA/British North America/New France/New Spain/Canada、Alaska/Hawaii等常见可点击政区。其余小邦、复合与组合示意沿用具体政区/地区短述；7 个 land fallback 精确使用同一句「该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。」。
+- **共享规则模块**：`scripts/lib/territoryContent.mjs` 提供 `POLITY_TYPE_ZH`（29类当前数据全覆盖）、`TERRITORY_FALLBACK_OVERVIEW`、`TERRITORY_OVERVIEW_MIN=35`、`MAX=90`、`validateTerritoryOverview`、`countOverviewSentences`；`scripts/lib/validateData.mjs` 在 territory loop 中 require `overview_zh`、trim/长度/句数、land/undivided 兜底例外与`polity_type` 必须有中文映射（未知英文分类报错），统计 `territoryOverviewCount`（当前134）。`scripts/lib/data.ts` 类型 `TerritoryProperties.overview_zh?` 向后兼容；`src/lib/territoryCard.ts` 独立纯展示 helper（`buildTerritoryCardModel/getPolityTypeZh/getTerritoryKicker/getTerritoryOverview/getTerritorySourceUrl/formatTerritoryYears`），未知/缺失值只回退中文“政区”/通用概述，绝不显示英文 taxonomy/技术字段。
+- **图数据体积**：134 features / **25,100,099 bytes（约23.94 MiB）/ 296,400 vertices**；122 territory +7 land +5 internal；390事件/149地点/16关键地点不变。overview_zh 只增文本约22.9KB，不改变几何/active年份/轨迹。
+
+### 16.2 卡片 UI、来源抽屉与验收
+
+- `AtlasMap` 的疆域卡（`territory-note`）重做：顶部只显示 `历史政区`（一般政区）或 `历史疆域`（undivided/indigenous/复合示意），**无 / SEED**；中文主标题21px、英文副标12.5px、年代/类型12.5px、概述14.5px/line-height1.6、更多链接13.5px、顶部标签11.5px；年代类型显示如 **1707–1800 · 王国**（中文类型来自映射，非英文polity_type）。主卡片移除“简化 GeoJSON… source_status=seed…”技术句，只保留概述；7个land fallback通用概述经单元测试验证。
+- **了解更多** 按钮（`territory-source-link`，13.5px）点击在卡片内展开 `territory-source-panel` 离线来源抽屉，展示 Natural Earth 1:50m 简化 GeoJSON 示意、非精确边界、source_status=seed、真实 `source_url`（数据字段，不伪造）与“在浏览器打开来源/收起”按钮；仅当 `getTerritorySourceUrl(source_url)` 为合法 http(s) 时显示链接。Esc 先收起来源抽屉、再次 Esc 关闭卡片；×按钮与抽屉收起按钮分别关闭卡片/抽屉；打开详情事件/地点或切年份/图层仍按既有逻辑关闭。
+- **兜底可点击修复**：地图 click 的 `queryRenderedFeatures` 现含 `territories-fill`/`territories-indigenous-fill`/`territories-land-fill`，因此 land fallback（以及未被主权覆盖的早期原住民示意）也能打开卡片；此前仅主权层可点。未改时间轴/相机/自动聚焦/暂停/事件合并/搜索筛选核心。
+- **测试**：新增 `tests/unit/territoryCard.test.ts` 5例（全134 feature概述校验与常见政区非空；英文type映射与TS/validator词表对齐且不漏英文；必填/35–90/1–2句/兜底例外；主卡模型无技术字；legacy缺失兜底与source URL条件）；`data.test`断言 `territoryOverviewCount=134`；atlas E2E 新增 v12 territory card（1776大不列颠字号/1707–1800·王国/无SEED技术字/了解更多抽屉/Esc两步/关闭按钮；法国、奥属尼德兰、1801联合王国、非洲land fallback锚点点击/不空白/不溢出/不遮挡地区按钮），并更新旧 New France territory-note用例。截图 `docs/screenshots/32-territory-card-great-britain-1776.png`、`33-territory-card-source-drawer.png`。
+- **流程命令**：`npm run data:build` → `npm run verify:data` → `npm run verify:data:governance` → `npm run lint` → `npm test` → `npm run build` → `npm run dist:win`；最终状态见 STATUS v12 与 ACCEPTANCE §29。

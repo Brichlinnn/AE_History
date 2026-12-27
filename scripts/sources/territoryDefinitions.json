@@ -13,7 +13,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF ENGLAND",
     "detail_name_zh": "英格兰王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "都铎王朝晚期的英格兰王国，以伦敦为政治中心，正在推进海外贸易、殖民与宗教改革，为后来的大不列颠联合奠定基础。"
   },
   {
     "id": "england-commonwealth",
@@ -29,7 +30,8 @@
     "source_status": "seed",
     "detail_name_en": "COMMONWEALTH OF ENGLAND",
     "detail_name_zh": "英格兰联邦",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1649年处死查理一世后成立的共和国政体，由克伦威尔主导，经历护国公时期，1660年王政复辟结束。"
   },
   {
     "id": "england-restoration",
@@ -45,7 +47,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF ENGLAND",
     "detail_name_zh": "英格兰王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "查理二世复辟后的英格兰王国，王权与议会关系持续紧张，1688年光荣革命后逐步确立君主立宪制度。"
   },
   {
     "id": "scotland-1600",
@@ -61,7 +64,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF SCOTLAND",
     "detail_name_zh": "苏格兰王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "斯图亚特王朝统治下的苏格兰王国，与英格兰共戴一君但保有独立议会与法律体系，1707年合并为大不列颠。"
   },
   {
     "id": "ireland-1600",
@@ -77,7 +81,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF IRELAND",
     "detail_name_zh": "爱尔兰王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "英格兰王室控制下的爱尔兰王国，1801年合并为联合王国的一部分，此后长期存在独立与自治运动。"
   },
   {
     "id": "great-britain-1707",
@@ -93,7 +98,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF GREAT BRITAIN",
     "detail_name_zh": "大不列颠王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1707年英格兰与苏格兰合并后成立的大不列颠王国，议会合并、海外商业与殖民扩张加速，1801年与爱尔兰合并。"
   },
   {
     "id": "united-kingdom-1801",
@@ -109,7 +115,8 @@
     "source_status": "seed",
     "detail_name_en": "UNITED KINGDOM OF GREAT BRITAIN AND IRELAND",
     "detail_name_zh": "大不列颠及爱尔兰联合王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1801年大不列颠与爱尔兰合并成立的联合王国，经历工业革命、维多利亚时代与两次世界大战，1922年爱尔兰大部脱离。"
   },
   {
     "id": "united-kingdom-1922",
@@ -125,7 +132,8 @@
     "source_status": "seed",
     "detail_name_en": "UNITED KINGDOM OF GREAT BRITAIN AND NORTHERN IRELAND",
     "detail_name_zh": "大不列颠及北爱尔兰联合王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1922年爱尔兰自由邦成立后延续至今的联合王国，由英格兰、苏格兰、威尔士和北爱尔兰组成，实行君主立宪与议会制。"
   },
   {
     "id": "irish-free-state",
@@ -138,7 +146,8 @@
     "label_importance": 3.5,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/Irish_Free_State",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1922年爱尔兰独立战争后成立的自治领，拥有自己的议会与政府，1937年通过新宪法后逐步成为共和国。"
   },
   {
     "id": "ireland-1937",
@@ -151,7 +160,8 @@
     "label_importance": 3.5,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/Republic_of_Ireland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1937年宪法确立的爱尔兰共和国，首都都柏林，1949年正式脱离英联邦；北爱尔兰仍属联合王国。"
   },
   {
     "id": "france-1600",
@@ -167,7 +177,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF FRANCE",
     "detail_name_zh": "法兰西王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "从波旁王朝的绝对君主制到1789年大革命、拿破仑帝国及现代共和国，法国一直是欧洲政治与文化的核心力量。"
   },
   {
     "id": "spain-1600",
@@ -183,7 +194,8 @@
     "source_status": "seed",
     "detail_name_en": "SPANISH MONARCHY",
     "detail_name_zh": "西班牙君主国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "16世纪起以哈布斯堡王朝和波旁王朝统治的西班牙帝国，曾拥有庞大殖民帝国，19世纪失去美洲大陆殖民地后走向现代民族国家。"
   },
   {
     "id": "portugal-1600",
@@ -199,7 +211,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF PORTUGAL",
     "detail_name_zh": "葡萄牙王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "葡萄牙王国及其后共和国，15—16世纪建立跨洋贸易与殖民帝国，是欧洲最早的大航海国家之一。"
   },
   {
     "id": "dutch-republic",
@@ -215,7 +228,8 @@
     "source_status": "seed",
     "detail_name_en": "DUTCH REPUBLIC",
     "detail_name_zh": "荷兰共和国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1588年成立的尼德兰联省共和国，以阿姆斯特丹为商业与金融中心，17世纪成为海上贸易与金融强国，1795年被法国吞并。"
   },
   {
     "id": "batavian-republic",
@@ -228,7 +242,8 @@
     "label_importance": 2.4,
     "min_zoom": 3,
     "source_url": "https://en.wikipedia.org/wiki/Batavian_Republic",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1795年法国革命军支持下建立的巴达维亚共和国，取代联省共和国，推行中央集权改革，1806年改组为荷兰王国。"
   },
   {
     "id": "kingdom-holland",
@@ -241,7 +256,8 @@
     "label_importance": 2.2,
     "min_zoom": 3,
     "source_url": "https://en.wikipedia.org/wiki/Kingdom_of_Holland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1806年拿破仑扶植的路易·波拿巴统治的荷兰王国，结束共和国体制，1810年被并入法兰西帝国。"
   },
   {
     "id": "netherlands-1813",
@@ -254,7 +270,8 @@
     "label_importance": 2.4,
     "min_zoom": 3,
     "source_url": "https://en.wikipedia.org/wiki/Netherlands",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1813年法国撤出后建立的荷兰主权国家，短暂恢复独立，随后在维也纳会议上与南部合并为尼德兰联合王国。"
   },
   {
     "id": "sweden-1600",
@@ -270,7 +287,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF SWEDEN",
     "detail_name_zh": "瑞典王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "近代早期的瑞典王国，在古斯塔夫二世等君主时期成为波罗的海强国，18世纪后逐渐转向中立与议会政治。"
   },
   {
     "id": "denmark-norway",
@@ -286,7 +304,8 @@
     "source_status": "seed",
     "detail_name_en": "DENMARK–NORWAY",
     "detail_name_zh": "丹麦-挪威联合王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "丹麦与挪威共戴一君的联合王国，丹麦本土与挪威、法罗群岛、格陵兰等共同组成，1814年挪威改归瑞典。"
   },
   {
     "id": "denmark-1814",
@@ -299,7 +318,8 @@
     "label_importance": 1.8,
     "min_zoom": 3.4,
     "source_url": "https://en.wikipedia.org/wiki/Denmark",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1814年失去挪威后的丹麦王国，逐渐发展为现代君主立宪国家，首都哥本哈根，法罗与格陵兰仍为王国属地。"
   },
   {
     "id": "prussia-1701",
@@ -315,7 +335,8 @@
     "source_status": "seed",
     "detail_name_en": "KINGDOM OF PRUSSIA",
     "detail_name_zh": "普鲁士王国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1701年勃兰登堡选侯加冕为普鲁士国王后建立的强国，以军事和行政效率著称，1871年主导完成德意志统一。"
   },
   {
     "id": "german-empire",
@@ -328,7 +349,8 @@
     "label_importance": 3.2,
     "min_zoom": 2.9,
     "source_url": "https://en.wikipedia.org/wiki/German_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1871年普鲁士主导建立的德意志帝国，威廉一世与俾斯麦时期迅速工业化，第一次世界大战后帝制崩溃。"
   },
   {
     "id": "germany-1919",
@@ -341,7 +363,8 @@
     "label_importance": 3.2,
     "min_zoom": 2.9,
     "source_url": "https://en.wikipedia.org/wiki/Weimar_Republic",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "第一次世界大战后建立的魏玛共和国及其后的德国，经历严重通胀、纳粹上台与二战，1945年战败后被分区占领。"
   },
   {
     "id": "west-germany",
@@ -354,7 +377,8 @@
     "label_importance": 2.5,
     "min_zoom": 3.1,
     "source_url": "https://en.wikipedia.org/wiki/West_Germany",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1949年成立的德意志联邦共和国（西德），采用社会市场经济与议会民主制，1990年与东德统一。"
   },
   {
     "id": "east-germany",
@@ -367,7 +391,8 @@
     "label_importance": 2.4,
     "min_zoom": 3.1,
     "source_url": "https://en.wikipedia.org/wiki/East_Germany",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1949年成立的德意志民主共和国（东德），实行社会主义制度并加入华约，1990年并入联邦德国。"
   },
   {
     "id": "germany-1991",
@@ -380,7 +405,8 @@
     "label_importance": 3.2,
     "min_zoom": 2.9,
     "source_url": "https://en.wikipedia.org/wiki/Germany",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1990年两德统一后的德意志联邦共和国，首都柏林，是欧盟创始成员和欧洲最大经济体之一。"
   },
   {
     "id": "habsburg-monarchy",
@@ -396,7 +422,8 @@
     "source_status": "seed",
     "detail_name_en": "HABSBURG MONARCHY",
     "detail_name_zh": "哈布斯堡君主国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "哈布斯堡王朝统治下的多民族君主国，以奥地利与波希米亚等世袭领地为核心，长期与法国、奥斯曼和普鲁士争霸。"
   },
   {
     "id": "austrian-empire",
@@ -409,7 +436,8 @@
     "label_importance": 2.8,
     "min_zoom": 3,
     "source_url": "https://en.wikipedia.org/wiki/Austrian_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1804年哈布斯堡君主国改称的奥地利帝国，梅特涅时期主导欧洲保守秩序，1867年与匈牙利妥协形成二元帝国。"
   },
   {
     "id": "austria-hungary",
@@ -422,7 +450,8 @@
     "label_importance": 3,
     "min_zoom": 2.9,
     "source_url": "https://en.wikipedia.org/wiki/Austria-Hungary",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1867年成立的奥匈帝国，由奥地利帝国与匈牙利王国组成二元君主国，1918年第一次世界大战结束后解体。"
   },
   {
     "id": "austria-1919",
@@ -435,7 +464,8 @@
     "label_importance": 2.2,
     "min_zoom": 3.2,
     "source_url": "https://en.wikipedia.org/wiki/Austria",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1918年奥匈帝国解体后成立的奥地利共和国，经历两战间的政治动荡与德奥合并，1955年恢复完全主权并成为永久中立国。"
   },
   {
     "id": "russian-tsardom",
@@ -448,7 +478,8 @@
     "label_importance": 2.8,
     "min_zoom": 3,
     "source_url": "https://en.wikipedia.org/wiki/Tsardom_of_Russia",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "彼得大帝改革前的莫斯科沙皇国及其后的俄罗斯沙皇国，以莫斯科为中心扩张，1721年彼得大帝改称俄罗斯帝国。"
   },
   {
     "id": "russian-empire",
@@ -464,7 +495,8 @@
     "source_status": "seed",
     "detail_name_en": "RUSSIAN EMPIRE",
     "detail_name_zh": "俄罗斯帝国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1721年彼得大帝建立的俄罗斯帝国，横跨欧亚，是近代欧洲列强之一，1917年二月革命后帝制被推翻。"
   },
   {
     "id": "soviet-union",
@@ -477,7 +509,8 @@
     "label_importance": 3.6,
     "min_zoom": 2.6,
     "source_url": "https://en.wikipedia.org/wiki/Soviet_Union",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1922年成立的苏维埃社会主义共和国联盟，由布尔什维克领导，实行计划经济，第二次世界大战后成为超级大国，1991年解体。"
   },
   {
     "id": "russia-1991",
@@ -490,7 +523,8 @@
     "label_importance": 3.5,
     "min_zoom": 2.6,
     "source_url": "https://en.wikipedia.org/wiki/Russia",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1991年苏联解体后成立的俄罗斯联邦，继承苏联国际地位与核武库，实行联邦制与总统制，横跨欧亚。"
   },
   {
     "id": "ottoman-empire",
@@ -506,7 +540,8 @@
     "source_status": "seed",
     "detail_name_en": "OTTOMAN EMPIRE",
     "detail_name_zh": "奥斯曼帝国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "奥斯曼王朝统治的跨欧亚非帝国，1453年占领君士坦丁堡后长期控制东南欧与西亚，第一次世界大战后解体。"
   },
   {
     "id": "turkey-1923",
@@ -519,7 +554,8 @@
     "label_importance": 2.4,
     "min_zoom": 3.2,
     "source_url": "https://en.wikipedia.org/wiki/Turkey",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "穆斯塔法·凯末尔领导下于1923年成立的土耳其共和国，废除苏丹制与哈里发制，推行世俗化与现代化改革。"
   },
   {
     "id": "poland-lithuania",
@@ -532,7 +568,8 @@
     "label_importance": 2,
     "min_zoom": 3.3,
     "source_url": "https://en.wikipedia.org/wiki/Polish–Lithuanian_Commonwealth",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1569年卢布林联合成立的波兰-立陶宛联邦，实行贵族选举君主制，17世纪曾为欧洲大国，1795年被三次瓜分灭亡。"
   },
   {
     "id": "british-india",
@@ -545,7 +582,8 @@
     "label_importance": 1.8,
     "min_zoom": 3.2,
     "source_url": "https://en.wikipedia.org/wiki/British_Raj",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "英国东印度公司及英国王室统治下的印度次大陆，1858年起由英国政府直接统治，1947年印巴分治独立。"
   },
   {
     "id": "india-1947",
@@ -558,7 +596,8 @@
     "label_importance": 1.8,
     "min_zoom": 3.2,
     "source_url": "https://en.wikipedia.org/wiki/India",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1947年独立的印度共和国，是世界上人口最多、文化多样的国家之一，实行联邦议会民主制，首都新德里。"
   },
   {
     "id": "pakistan-1947",
@@ -571,7 +610,8 @@
     "label_importance": 1.5,
     "min_zoom": 3.4,
     "source_url": "https://en.wikipedia.org/wiki/Pakistan",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1947年印巴分治后成立的巴基斯坦，最初包括东西两部分，1971年东巴基斯坦独立为孟加拉国，现为伊斯兰共和国。"
   },
   {
     "id": "new-france",
@@ -584,7 +624,8 @@
     "label_importance": 4.5,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/New_France",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "法国在北美建立的殖民地，以圣劳伦斯河谷与密西西比河流域为核心，七年战争后于1763年割让给英国。"
   },
   {
     "id": "new-netherland",
@@ -597,7 +638,8 @@
     "label_importance": 4.2,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/New_Netherland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "荷兰西印度公司在北美东岸建立的殖民地，以新阿姆斯特丹为中心，1664年被英国夺取并更名为纽约。"
   },
   {
     "id": "british-colonies",
@@ -610,7 +652,8 @@
     "label_importance": 4.5,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Thirteen_Colonies",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "17—18世纪英国在北美东岸建立的十三殖民地，逐步发展出自治议会与统一抗英运动，1776年宣布独立。"
   },
   {
     "id": "indigenous-regions",
@@ -623,7 +666,8 @@
     "label_importance": 3.8,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/Native_Americans_in_the_United_States",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "北美多平原地区的原住民诸民族与邦联，在欧洲殖民扩张前保有广阔土地与多样社会制度；此处为早期示意范围。"
   },
   {
     "id": "new-spain",
@@ -636,7 +680,8 @@
     "label_importance": 4.2,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/New_Spain",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "西班牙在美洲建立的庞大殖民帝国，以墨西哥城为中心，控制中美洲、加勒比部分地区与北美洲西部，1821年墨西哥独立后结束。"
   },
   {
     "id": "spanish-florida-early",
@@ -649,7 +694,8 @@
     "label_importance": 3.2,
     "min_zoom": 2.2,
     "source_url": "https://en.wikipedia.org/wiki/Spanish_Florida",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "16—18世纪西班牙在佛罗里达建立的殖民地，以圣奥古斯丁为据点，1763年《巴黎条约》后割让给英国。"
   },
   {
     "id": "british-florida",
@@ -662,7 +708,8 @@
     "label_importance": 2.9,
     "min_zoom": 2.2,
     "source_url": "https://en.wikipedia.org/wiki/British_West_Florida",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1763年七年战争后英国获得的佛罗里达殖民地，分为东、西佛罗里达，1783年《巴黎条约》后归还西班牙。"
   },
   {
     "id": "spanish-florida-late",
@@ -675,7 +722,8 @@
     "label_importance": 2.9,
     "min_zoom": 2.2,
     "source_url": "https://en.wikipedia.org/wiki/Spanish_Florida",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1783年复归西班牙的佛罗里达殖民地，受美国扩张与移民压力影响，1819年《亚当斯-奥尼斯条约》后售予美国。"
   },
   {
     "id": "mexico-1821",
@@ -688,7 +736,8 @@
     "label_importance": 3.5,
     "min_zoom": 2.1,
     "source_url": "https://en.wikipedia.org/wiki/Mexico",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1821年从西班牙独立后的墨西哥，先后经历帝国与共和国，19世纪失去得克萨斯与北部大片领土，今为联邦共和国。"
   },
   {
     "id": "british-north-america",
@@ -701,7 +750,8 @@
     "label_importance": 4.1,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/British_North_America",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1763年后英国在北美北部保留的殖民地与领地，包括上、下加拿大等，1867年组成加拿大自治领。"
   },
   {
     "id": "canada-dominion",
@@ -714,7 +764,8 @@
     "label_importance": 4,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/Dominion_of_Canada",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1867年由英属北美诸省联合成立的加拿大自治领，逐步扩张至太平洋沿岸，1931年取得立法独立，1982年宪法回归。"
   },
   {
     "id": "canada-1982",
@@ -727,7 +778,8 @@
     "label_importance": 4,
     "min_zoom": 1.8,
     "source_url": "https://en.wikipedia.org/wiki/Canada",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1982年《加拿大宪法法案》后完全收回制宪权的加拿大，实行联邦议会制与君主立宪，首都渥太华，为G7成员。"
   },
   {
     "id": "united-states-1776",
@@ -740,7 +792,8 @@
     "label_importance": 4.7,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/United_States_Declaration_of_Independence",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1776年北美十三殖民地宣布独立后成立的美国，经历独立战争与《邦联条例》时期，1783年《巴黎条约》获英国承认。"
   },
   {
     "id": "united-states-1783",
@@ -753,7 +806,8 @@
     "label_importance": 4.7,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Treaty_of_Paris_(1783)",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1783年独立获承认后至1802年的美国，1787年制定联邦宪法，实行总统制与联邦制，并逐步向西扩张。"
   },
   {
     "id": "united-states-1803",
@@ -766,7 +820,8 @@
     "label_importance": 4.7,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Louisiana_Purchase",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1803年路易斯安那购地后疆域倍增的美国，杰斐逊时期推行向西扩张、国际贸易与早期工业化。"
   },
   {
     "id": "united-states-1819",
@@ -779,7 +834,8 @@
     "label_importance": 4.7,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Adams–Onís_Treaty",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1819年《亚当斯-奥尼斯条约》后获得佛罗里达并确定与西属美洲边界的美国，门罗主义与西部扩张持续发展。"
   },
   {
     "id": "united-states-1848",
@@ -792,7 +848,8 @@
     "label_importance": 4.7,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Mexican–American_War",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1846—1848年美墨战争后获得西南部大片领土的美国，横跨北美大陆至太平洋，奴隶制存废矛盾日益激化。"
   },
   {
     "id": "union-states",
@@ -805,7 +862,8 @@
     "label_importance": 4.7,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Union_(American_Civil_War)",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "美国内战中忠于联邦政府的北方各州，林肯领导联邦军对抗南方邦联，最终在1865年赢得统一并废除奴隶制。"
   },
   {
     "id": "confederate-states",
@@ -818,7 +876,8 @@
     "label_importance": 4.1,
     "min_zoom": 1.7,
     "source_url": "https://en.wikipedia.org/wiki/Confederate_States_of_America",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1861年由南方分离各州组成的邦联国，以维护奴隶制与州权为诉求，1865年内战失败后解体。"
   },
   {
     "id": "united-states-1865",
@@ -831,6 +890,7 @@
     "label_importance": 5,
     "min_zoom": 1.5,
     "source_url": "https://en.wikipedia.org/wiki/United_States",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "内战结束后的美国，1865年宪法第十三修正案废除奴隶制，随后经历重建、工业化与民权运动，今为联邦共和国。"
   }
 ]

@@ -25,6 +25,7 @@ import {
   type TerritoryFeature,
 } from '../lib/historicalMap';
 import type { MapLayerState } from '../lib/mapLayerPreferences';
+import { buildTerritoryCardModel } from '../lib/territoryCard';
 import {
   WASD_PAN_SPEED_PX_PER_SECOND,
   getWasdPanDelta,
@@ -586,6 +587,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const [mapZoomValue, setMapZoomValue] = useState(HOME_ZOOM);
   const [mapViewEpoch, setMapViewEpoch] = useState(0);
   const [selectedTerritoryId, setSelectedTerritoryId] = useState<string | null>(null);
+  const [territorySourceOpen, setTerritorySourceOpen] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -641,14 +643,38 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const selectedTerritory = selectedTerritoryId
     ? activeTerritories.find((feature) => feature.properties.id === selectedTerritoryId) ?? null
     : null;
+  const selectedTerritoryModel = selectedTerritory
+    ? buildTerritoryCardModel(selectedTerritory.properties)
+    : null;
 
   useEffect(() => {
-    if (selectedEventId || selectedPlaceId) setSelectedTerritoryId(null);
+    if (selectedEventId || selectedPlaceId) {
+      setSelectedTerritoryId(null);
+      setTerritorySourceOpen(false);
+    }
   }, [selectedEventId, selectedPlaceId]);
 
   useEffect(() => {
+    setTerritorySourceOpen(false);
     if (selectedTerritoryId && !selectedTerritory) setSelectedTerritoryId(null);
   }, [selectedTerritoryId, selectedTerritory]);
+
+  useEffect(() => {
+    const handleTerritoryEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !keyboardPanEnabled) return;
+      if (territorySourceOpen) {
+        event.preventDefault();
+        setTerritorySourceOpen(false);
+        return;
+      }
+      if (selectedTerritoryId) {
+        event.preventDefault();
+        setSelectedTerritoryId(null);
+      }
+    };
+    window.addEventListener('keydown', handleTerritoryEscape);
+    return () => window.removeEventListener('keydown', handleTerritoryEscape);
+  }, [keyboardPanEnabled, selectedTerritoryId, territorySourceOpen]);
 
   // Map lifecycle: everything in the style is local GeoJSON, never a remote tile.
   useEffect(() => {
@@ -726,8 +752,15 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     map.on('moveend', publishView);
     map.on('click', (event) => {
       try {
-        const features = map.queryRenderedFeatures(event.point, { layers: ['territories-fill'] });
+        // Main polities render above the early indigenous underlay and the
+        // pan-continental land fallback; include all three so a click on an
+        // undivided/fallback region still opens its reader card. The layer
+        // order keeps a sovereign polity on top whenever both cover a point.
+        const features = map.queryRenderedFeatures(event.point, {
+          layers: ['territories-fill', 'territories-indigenous-fill', 'territories-land-fill'],
+        });
         const territoryId = features[0]?.properties?.id;
+        setTerritorySourceOpen(false);
         setSelectedTerritoryId(typeof territoryId === 'string' ? territoryId : null);
       } catch {
         // A click during style/teardown must not break camera or marker state.
@@ -2119,39 +2152,88 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         </div>
       )}
 
-      {mapLayers.territories && selectedTerritory && (
-        <aside className="territory-note" data-testid="territory-note" aria-label="历史疆域示意说明">
+      {mapLayers.territories && selectedTerritory && selectedTerritoryModel && (
+        <aside className="territory-note" data-testid="territory-note" aria-label="历史疆域详情">
           <button
             type="button"
             className="territory-note-close"
             data-testid="territory-note-close"
-            aria-label="关闭疆域说明"
-            onClick={() => setSelectedTerritoryId(null)}
+            aria-label="关闭疆域详情"
+            onClick={() => {
+              setTerritorySourceOpen(false);
+              setSelectedTerritoryId(null);
+            }}
           >
             ×
           </button>
-          <div className="territory-note-kicker">历史疆域 · 示意 / SEED</div>
+          <div className="territory-note-kicker" data-testid="territory-note-kicker">
+            {selectedTerritoryModel.kicker}
+          </div>
           <div className="territory-note-title">
-            {selectedTerritory.properties.name_zh}
-            <span>{selectedTerritory.properties.name_en}</span>
+            <span className="territory-note-title-zh" data-testid="territory-note-title-zh">
+              {selectedTerritoryModel.titleZh}
+            </span>
+            <span className="territory-note-title-en" data-testid="territory-note-title-en">
+              {selectedTerritoryModel.titleEn}
+            </span>
           </div>
-          <div className="territory-note-meta">
-            {selectedTerritory.properties.active_from.slice(0, 4)}–
-            {selectedTerritory.properties.active_to
-              ? selectedTerritory.properties.active_to.slice(0, 4)
-              : '至今'}
-            {' · '}
-            {selectedTerritory.properties.polity_type}
+          <div className="territory-note-meta" data-testid="territory-note-meta">
+            {selectedTerritoryModel.era} · {selectedTerritoryModel.typeZh}
           </div>
-          <p>简化 GeoJSON 示意，非精确边界；source_status=seed，来源待核。</p>
-          <button
-            type="button"
-            className="territory-note-source"
-            data-testid="territory-source-link"
-            onClick={() => void onOpenSource(selectedTerritory.properties.source_url)}
-          >
-            查看来源提示
-          </button>
+          <p className="territory-note-overview" data-testid="territory-note-overview">
+            {selectedTerritoryModel.overviewZh}
+          </p>
+          {selectedTerritoryModel.sourceUrl && (
+            <button
+              type="button"
+              className="territory-note-source"
+              data-testid="territory-source-link"
+              aria-expanded={territorySourceOpen}
+              aria-controls="territory-source-panel"
+              onClick={() => setTerritorySourceOpen((value) => !value)}
+            >
+              <span>了解更多</span>
+              <span className="territory-source-chevron" aria-hidden="true">
+                {territorySourceOpen ? '⌃' : '⌄'}
+              </span>
+            </button>
+          )}
+          {selectedTerritoryModel.sourceUrl && territorySourceOpen && (
+            <section
+              id="territory-source-panel"
+              className="territory-source-panel"
+              data-testid="territory-source-panel"
+              role="dialog"
+              aria-label="来源与示意说明"
+            >
+              <div className="territory-source-heading">来源与示意说明</div>
+              <p>
+                历史疆域为基于 Natural Earth 1:50m 海岸线与现代行政区轮廓的简化 GeoJSON 示意，非精确边界；source_status=seed，来源待核。
+              </p>
+              <p className="territory-source-note">离线来源线索</p>
+              <code className="territory-source-url" data-testid="territory-source-url">
+                {selectedTerritoryModel.sourceUrl}
+              </code>
+              <div className="territory-source-actions">
+                <button
+                  type="button"
+                  className="territory-source-open"
+                  data-testid="territory-source-open"
+                  onClick={() => void onOpenSource(selectedTerritoryModel.sourceUrl!)}
+                >
+                  在浏览器打开来源
+                </button>
+                <button
+                  type="button"
+                  className="territory-source-close"
+                  data-testid="territory-source-close"
+                  onClick={() => setTerritorySourceOpen(false)}
+                >
+                  收起
+                </button>
+              </div>
+            </section>
+          )}
         </aside>
       )}
 

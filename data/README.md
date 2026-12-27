@@ -8,7 +8,7 @@
 | `places.json` | 149 个地点（其中 16 个为关键地点），事件坐标直接取自此处；新增可选 `founded_year` / `active_from` / `active_to` / `historical_names`，用于年代过滤和历史名称 |
 | `key_places.json` | 16 个关键地点及 `active_from` / `active_to`（当前均为 `null`） |
 | `countries.geojson` | Natural Earth **1:50m** Admin 0 Countries（242 个要素，3,083,490 字节）；既是暖色陆地底色/海岸线底图，也提供可开关的现代参考点线边界（默认关闭） |
-| `territories.geojson` | **134** 个由 Natural Earth 1:50m 现代海岸线/州省轮廓离线裁剪并合并的示意政权/属地/兜底多边形（**25,077,215 字节，约 23.92 MiB；296,400 顶点**），覆盖 1600–2025；全部 `source_status:"seed"`。122 个具体政权/属地（含 Alaska/Hawaii 各5阶段）+ **7 个 `layer_role:"land"` 按洲分组的全陆地兜底**（暖灰褐填充、低对比斜线纹理、fallback 标签）+ 5 个 `layer_role:"internal"` 英国内部区域（fill 0、只作内边界/高层级标签） |
+| `territories.geojson` | **134** 个由 Natural Earth 1:50m 现代海岸线/州省轮廓离线裁剪并合并的示意政权/属地/兜底多边形（**25,100,099 字节，约 23.94 MiB；296,400 顶点**），覆盖 1600–2025；全部 `source_status:"seed"`。122 个具体政权/属地（含 Alaska/Hawaii 各5阶段）+ **7 个 `layer_role:"land"` 按洲分组的全陆地兜底**（暖灰褐填充、低对比斜线纹理、fallback 标签）+ 5 个 `layer_role:"internal"` 英国内部区域（fill 0、只作内边界/高层级标签） |
 
 ## 数据来源与状态
 

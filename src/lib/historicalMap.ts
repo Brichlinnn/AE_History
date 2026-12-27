@@ -10,6 +10,8 @@ export interface TerritoryProperties {
   detail_name_en?: string;
   detail_min_zoom?: number;
   polity_type: string;
+  /** Reader-facing 35–90 character historical summary (generic fallback allowed for undivided land). */
+  overview_zh?: string;
   active_from: string;
   active_to: string | null;
   parent_id: string | null;

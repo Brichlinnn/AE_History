@@ -394,26 +394,31 @@ const definitionsWithEarly = definitions.map((definition) =>
 const internalDefinitions = [
   {
     id: 'england-in-union', name_zh: '英格兰', name_en: 'ENGLAND', polity_type: 'constituent',
+    overview_zh: '1707年与大不列颠王国合并的英格兰，是王国人口、经济与政治重心，保留普通法与议会传统，首府伦敦。',
     active_from: '1707-01-01', active_to: null, parent_id: 'british-isles', label_importance: 4.6,
     min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/England', source_status: 'seed',
   },
   {
     id: 'scotland-in-union', name_zh: '苏格兰', name_en: 'SCOTLAND', polity_type: 'constituent',
+    overview_zh: '1707年与英格兰合并后的苏格兰，保持自身法律、教会与教育体系，首府爱丁堡，是联合王国北部重要组成部分。',
     active_from: '1707-01-01', active_to: null, parent_id: 'british-isles', label_importance: 4.35,
     min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Scotland', source_status: 'seed',
   },
   {
     id: 'wales-in-union', name_zh: '威尔士', name_en: 'WALES', polity_type: 'constituent',
+    overview_zh: '1536年起与英格兰合并的威尔士，拥有独特语言文化，受英格兰法律与行政体系统治，首府加的夫。',
     active_from: '1707-01-01', active_to: null, parent_id: 'british-isles', label_importance: 3.9,
     min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Wales', source_status: 'seed',
   },
   {
     id: 'ireland-in-uk', name_zh: '爱尔兰', name_en: 'IRELAND', polity_type: 'constituent',
+    overview_zh: '1801—1921年并入联合王国的爱尔兰，由伦敦威斯敏斯特直接治理，天主教解放与自治运动持续发展，1922年南部独立。',
     active_from: '1801-01-01', active_to: '1921-12-31', parent_id: 'british-isles', label_importance: 4.15,
     min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Ireland', source_status: 'seed',
   },
   {
     id: 'northern-ireland-in-uk', name_zh: '北爱尔兰', name_en: 'NORTHERN IRELAND', polity_type: 'constituent',
+    overview_zh: '1922年爱尔兰自由邦成立后留在联合王国的北爱尔兰，以贝尔法斯特为首府，自治议会与统一派、民族派冲突长期交织。',
     active_from: '1922-01-01', active_to: null, parent_id: 'british-isles', label_importance: 3.7,
     min_zoom: 5.05, max_zoom: 10.5, source_url: 'https://en.wikipedia.org/wiki/Northern_Ireland', source_status: 'seed',
   },
@@ -644,6 +649,9 @@ function labelCandidates(multi, override, extraAnchors = []) {
 const features = allDefinitions.map((definition) => {
   const rawGeometry = geometries[definition.id];
   if (!rawGeometry) throw new Error(`No geometric source for ${definition.id}`);
+  if (typeof definition.overview_zh !== 'string' || definition.overview_zh.trim().length === 0) {
+    throw new Error(`Missing overview_zh in territory definition: ${definition.id}`);
+  }
   const internal = INTERNAL_IDS.has(definition.id);
   const layerRole = definition.layer_role ?? (internal ? 'internal' : 'territory');
   const land = layerRole === 'land';
@@ -675,6 +683,7 @@ const features = allDefinitions.map((definition) => {
           }
         : {}),
       polity_type: definition.polity_type,
+      overview_zh: definition.overview_zh,
       active_from: definition.active_from,
       active_to: definition.active_to,
       parent_id: definition.parent_id,

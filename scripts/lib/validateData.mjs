@@ -1,4 +1,5 @@
 import { findDuplicateEventPairs, validateRegionalAffiliations } from './eventQuality.mjs';
+import { POLITY_TYPE_ZH, validateTerritoryOverview } from './territoryContent.mjs';
 
 export const EVENT_CATEGORIES = [
   'politics',
@@ -340,6 +341,7 @@ export function validateAtlasData(bundle) {
   let territoryFeatures = 0;
   let territorySeedCount = 0;
   let territoryVertexCount = 0;
+  let territoryOverviewCount = 0;
   if (!territories || territories.type !== 'FeatureCollection' || !Array.isArray(territories.features)) {
     addError('territories.geojson must be a FeatureCollection');
   } else {
@@ -372,6 +374,16 @@ export function validateAtlasData(bundle) {
       ]) {
         if (!isNonEmptyString(properties[field])) addError(`${label} has an invalid ${field}`);
       }
+      if (isNonEmptyString(properties.polity_type) && !Object.hasOwn(POLITY_TYPE_ZH, properties.polity_type)) {
+        addError(`${label} polity_type has no Chinese type mapping: ${properties.polity_type}`);
+      }
+      for (const overviewError of validateTerritoryOverview(properties.overview_zh, {
+        polityType: properties.polity_type,
+        layerRole: properties.layer_role,
+      })) {
+        addError(`${label} ${overviewError}`);
+      }
+      if (isNonEmptyString(properties.overview_zh)) territoryOverviewCount += 1;
       if (properties.parent_id !== null && !isNonEmptyString(properties.parent_id)) {
         addError(`${label} parent_id must be a non-empty string or null`);
       }
@@ -567,7 +579,8 @@ export function validateAtlasData(bundle) {
     countryFeatures: countries?.features?.length ?? 0,
     territoryFeatures,
   territorySeedCount,
-  territoryVertexCount,
+    territoryVertexCount,
+    territoryOverviewCount,
     optionalFieldCoverage: {
       datePrecision: events.filter((event) => event?.date_precision !== undefined).length,
       subcategory: events.filter((event) => isNonEmptyString(event?.subcategory)).length,

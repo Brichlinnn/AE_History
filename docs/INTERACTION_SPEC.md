@@ -136,3 +136,10 @@
 - **按钮指针释放**：Timeline footer 的 `onClick` 冒泡委托对 `event.detail>0` 的指针点击找到触发 button 并立即 `button.blur()`；保留 hover/active/disabled（CSS :active 使事件按钮轻压，白字/金色反馈）与键盘 Tab/Enter 正常焦点环。点击“上一/下一事件”若打开详情面板，DetailPanel 既有行为会把焦点移到其关闭按钮（detail-close）；该按钮不是可编辑输入，因此全局路由仍照常工作；时间轴按钮自身不留焦点。
 - **底栏布局**：删除 `CalendarRange` 导入与当前窗口胶囊 DOM；`Timeline` 不再接收 startDate/endDate（App 仍把窗口起止传给 EventStream/地图筛选）。首行左到右 = 播放按钮 + 日期/锚点/播放状态 + 横排事件按钮（左边框分隔）+ 粒度状态文案（`.timeline-status-meta`），右组 = 速度/聚焦/粒度；第二行 = 1600…2025 轨道（slider 全宽、年份刻度）；第三行 = 跳转年份预设 + 右对齐快捷键提示（≤1340px 隐藏提示，≤1280px 隐藏次要状态 hint/速度后缀，最小 1180×740 窗口验证无重叠/溢出/换行）。快捷键提示文案：Space 动态（播放中「暂停」/自动聚焦「锁定暂停（不恢复）」/用户暂停「播放 / 继续」）、`←/→ 前后一年`、`Shift+←/→ 上一/下一事件`、`WASD 移动地图`、`Esc 关闭面板`。
 - **截图**：`docs/screenshots/29-timeline-v11-footer-1776-day.png`（默认窗口 1776-07-04 日粒度用户暂停，新底栏）、`30-timeline-v11-footer-detail.png`（底栏细节）、`31-timeline-v11-footer-narrow.png`（最小窗口响应式）。
+
+## 9. 历史疆域详情卡片与来源抽屉（v12，2026-12-27）
+
+- 点击历史疆域多边形（地图 click 查询主权 `territories-fill` → 早期原住民示意 `territories-indigenous-fill` → `territories-land-fill` 兜底，主权优先）打开左下角 `territory-note`；点击事件/地点、切换年份或关闭疆域层时按既有逻辑收起。
+- 卡片顶部标签只用「历史政区」（一般政权/属地/构成区域）或「历史疆域」（undivided、indigenous、复合示意）；不显示 `/ SEED`、`source_status`、GeoJSON 技术免责。中文主标题、英文副标、`起–止年 · 中文政体类型`（kingdom→王国、republic→共和国、empire→帝国、province→行省等映射，绝不裸露英文 taxonomy）、简要 `overview_zh` 历史概述（35–90字、1–2句；land fallback 显示精确通用短句27字）。字号：标签11.5px / 中文标题21px / 英文副标12.5px / 年代类型12.5px / 概述14.5px、行高1.6 / 了解更多13.5px；卡片宽度≤356px、bottom64px，不遮挡左下角英国/美国/跨大西洋视角按钮，不溢出地图。
+- 底部按钮「了解更多」（仅当 feature 有合法 `source_url` 时显示，URL直接取数据不新造）在卡片内展开离线来源抽屉 `territory-source-panel`：展示 Natural Earth 1:50m 简化 GeoJSON 示意、非精确边界、`source_status=seed`、来源待核、真实 URL、在浏览器打开来源与收起按钮。Esc 第一下收抽屉、第二下关卡片；×关闭卡片，抽屉收起按钮只收抽屉；主卡片收起状态不含技术/seed词。
+- 数据/校验规则见 `docs/DATA_GUIDE.md` §16：v12全部134 feature必须带 overview_zh 并经 `scripts/lib/territoryContent.mjs` / `validateData.mjs` 校验；卡片与抽屉由 `AtlasMap.tsx` + `territoryCard.ts` 实现，截图32/33，自动化见ACCEPTANCE§29。

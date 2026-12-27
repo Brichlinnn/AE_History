@@ -16,7 +16,8 @@
     "stroke_color": "#b9a17c",
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "land-fallback-asia",
@@ -35,7 +36,8 @@
     "stroke_color": "#b9a17c",
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "land-fallback-europe",
@@ -55,7 +57,8 @@
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
     "source_status": "seed",
-    "no_label": true
+    "no_label": true,
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "land-fallback-north-america",
@@ -75,7 +78,8 @@
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
     "source_status": "seed",
-    "no_label": true
+    "no_label": true,
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "land-fallback-south-america",
@@ -94,7 +98,8 @@
     "stroke_color": "#b9a17c",
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "land-fallback-oceania",
@@ -113,7 +118,8 @@
     "stroke_color": "#b9a17c",
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "land-fallback-antarctica",
@@ -132,7 +138,8 @@
     "stroke_color": "#b9a17c",
     "stroke_opacity": 0,
     "source_url": "https://www.naturalearthdata.com/",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "该时期此区域以示意覆盖显示，暂无更细分的独立政区资料。"
   },
   {
     "id": "spanish-netherlands",
@@ -146,7 +153,8 @@
     "min_zoom": 1.3,
     "color_key": "spanish",
     "source_url": "https://en.wikipedia.org/wiki/Spanish_Netherlands",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "西班牙哈布斯堡王朝统治下的尼德兰南部行省，以布鲁塞尔为中心，宗教战争后仍保持天主教，1713年转归奥地利。"
   },
   {
     "id": "austrian-netherlands",
@@ -160,7 +168,8 @@
     "min_zoom": 1.3,
     "color_key": "austrian",
     "source_url": "https://en.wikipedia.org/wiki/Austrian_Netherlands",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1714年起由奥地利哈布斯堡王朝统治的尼德兰南部领地，首府布鲁塞尔，保留地方三级会议与自治传统，1794年被法国吞并。"
   },
   {
     "id": "french-low-countries",
@@ -174,7 +183,8 @@
     "min_zoom": 1.3,
     "color_key": "french",
     "source_url": "https://en.wikipedia.org/wiki/French_First_Republic",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1795年后法国革命政府将奥地利尼德兰与列日等地并入法国所设的省份，推行法国法律与行政制度，1814年拿破仑战败后脱离。"
   },
   {
     "id": "french-netherlands",
@@ -188,7 +198,8 @@
     "min_zoom": 1.3,
     "color_key": "french",
     "source_url": "https://en.wikipedia.org/wiki/First_French_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1810年荷兰被拿破仑正式并入法兰西帝国后成为帝国的一部分，法国直接统治至1813年撤离。"
   },
   {
     "id": "united-netherlands",
@@ -202,7 +213,8 @@
     "min_zoom": 1.3,
     "color_key": "dutch",
     "source_url": "https://en.wikipedia.org/wiki/United_Kingdom_of_the_Netherlands",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1815年维也纳会议成立的尼德兰联合王国，由威廉一世统治，合并北南两地，1830年比利时革命后南部独立。"
   },
   {
     "id": "netherlands-1831",
@@ -216,7 +228,8 @@
     "min_zoom": 1.3,
     "color_key": "dutch",
     "source_url": "https://en.wikipedia.org/wiki/Netherlands",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1830年比利时革命后分裂的荷兰王国，威廉一世继续统治北部，实行君主立宪，今为欧盟与北约成员。"
   },
   {
     "id": "belgium-1831",
@@ -230,7 +243,8 @@
     "min_zoom": 1.3,
     "color_key": "belgian",
     "source_url": "https://en.wikipedia.org/wiki/Belgium",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1830年比利时革命后宣布独立、1831年由利奥波德一世就任国王的比利时王国，实行议会君主制，首都布鲁塞尔。"
   },
   {
     "id": "belgium-1839",
@@ -244,7 +258,8 @@
     "min_zoom": 1.3,
     "color_key": "belgian",
     "source_url": "https://en.wikipedia.org/wiki/Belgium",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1839年《伦敦条约》确认永久中立的比利时王国，工业化较早，两次世界大战均被德国占领，今为联邦制君主立宪国。"
   },
   {
     "id": "luxembourg-1839",
@@ -258,7 +273,8 @@
     "min_zoom": 1.3,
     "color_key": "independent",
     "source_url": "https://en.wikipedia.org/wiki/Luxembourg",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1839年《伦敦条约》后成为独立大公国的卢森堡，初与荷兰共戴一君，1890年拥有自身王朝，是欧盟创始成员。"
   },
   {
     "id": "switzerland-1600",
@@ -272,7 +288,8 @@
     "min_zoom": 1.3,
     "color_key": "independent",
     "source_url": "https://en.wikipedia.org/wiki/Old_Swiss_Confederacy",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "16—17世纪形成的瑞士邦联及其后联邦，以自治市镇和州为单位，1815年维也纳会议确认永久中立，今为联邦制国家。"
   },
   {
     "id": "sweden-norway-1814",
@@ -286,7 +303,8 @@
     "min_zoom": 1.3,
     "color_key": "swedish",
     "source_url": "https://en.wikipedia.org/wiki/United_Kingdoms_of_Sweden_and_Norway",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1814年《基尔条约》后由瑞典国王与挪威共戴一君的联合王国，挪威保有自身宪法与议会，1905年和平分离。"
   },
   {
     "id": "sweden-1905",
@@ -300,7 +318,8 @@
     "min_zoom": 1.3,
     "color_key": "swedish",
     "source_url": "https://en.wikipedia.org/wiki/Sweden",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1905年与挪威分离后的瑞典王国，实行君主立宪与议会民主，长期奉行中立政策，是北欧人口与工业大国。"
   },
   {
     "id": "norway-1905",
@@ -314,7 +333,8 @@
     "min_zoom": 1.3,
     "color_key": "norwegian",
     "source_url": "https://en.wikipedia.org/wiki/Norway",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1905年脱离瑞典独立后的挪威王国，实行君主立宪，以航运、渔业与北海油气资源著称，是北欧福利国家。"
   },
   {
     "id": "finland-sweden",
@@ -328,7 +348,8 @@
     "min_zoom": 1.3,
     "color_key": "swedish",
     "source_url": "https://en.wikipedia.org/wiki/Finland_under_Swedish_rule",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1600—1808年瑞典王国统治下的芬兰，以图尔库等城市为中心，拥有地方议会与自治传统，1809年转归俄国。"
   },
   {
     "id": "finland-russian-1809",
@@ -342,7 +363,8 @@
     "min_zoom": 1.3,
     "color_key": "russian",
     "source_url": "https://en.wikipedia.org/wiki/Grand_Duchy_of_Finland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1809年《弗雷德里克斯汉姆和约》后成为俄罗斯帝国内自治大公国的芬兰，保留路德宗教会与四级议会，1917年宣布独立。"
   },
   {
     "id": "finland-1917",
@@ -356,7 +378,8 @@
     "min_zoom": 1.3,
     "color_key": "independent",
     "source_url": "https://en.wikipedia.org/wiki/Finland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1917年俄罗斯革命后宣布独立的芬兰共和国，经历内战后实行议会民主制，二战后保持中立，今为北欧福利国家与欧盟成员。"
   },
   {
     "id": "iceland-denmark",
@@ -370,7 +393,8 @@
     "min_zoom": 1.3,
     "color_key": "danish",
     "source_url": "https://en.wikipedia.org/wiki/History_of_Iceland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1600—1943年丹麦统治下的冰岛，以雷克雅未克为聚落中心，保留语言与议会传统，1944年正式宣布独立。"
   },
   {
     "id": "iceland-1944",
@@ -384,7 +408,8 @@
     "min_zoom": 1.3,
     "color_key": "independent",
     "source_url": "https://en.wikipedia.org/wiki/Iceland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1944年脱离丹麦独立的冰岛共和国，实行议会共和制，以渔业、地热能源与旅游为支柱，是北约成员。"
   },
   {
     "id": "greenland-denmark",
@@ -398,7 +423,8 @@
     "min_zoom": 1.3,
     "color_key": "danish",
     "source_url": "https://en.wikipedia.org/wiki/Greenland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "丹麦王国治下的格陵兰，为世界最大岛屿，因纽特人世代居住；1721年起丹麦建立殖民据点，今为高度自治的丹麦属地。"
   },
   {
     "id": "italian-states-1600",
@@ -412,7 +438,8 @@
     "min_zoom": 1.3,
     "color_key": "italian",
     "source_url": "https://en.wikipedia.org/wiki/History_of_Italy",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1600—1796年的意大利半岛诸邦，包括教皇国、威尼斯、热那亚、托斯卡纳、萨伏依与两西西里等，政治上长期分裂。"
   },
   {
     "id": "italian-republics-1797",
@@ -426,7 +453,8 @@
     "min_zoom": 1.3,
     "color_key": "french",
     "source_url": "https://en.wikipedia.org/wiki/Sister_republics",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1797年后拿破仑在意大利建立的法国附庸共和国与直接统治区，包括奇萨尔皮尼、意大利与那不勒斯等共和国，1815年维也纳会议后恢复旧秩序。"
   },
   {
     "id": "italian-states-1815",
@@ -440,7 +468,8 @@
     "min_zoom": 1.3,
     "color_key": "italian",
     "source_url": "https://en.wikipedia.org/wiki/Italian_unification",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1815年维也纳会议后复辟的意大利诸邦，包括撒丁-皮埃蒙特、两西西里、教皇国、托斯卡纳等，1861年基本统一为意大利王国。"
   },
   {
     "id": "kingdom-italy",
@@ -454,7 +483,8 @@
     "min_zoom": 1.3,
     "color_key": "italian",
     "source_url": "https://en.wikipedia.org/wiki/Kingdom_of_Italy",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1861年由撒丁国王维托里奥·埃马努埃莱二世宣告成立的意大利王国，1870年完成统一，经历法西斯统治，1946年公投改制共和国。"
   },
   {
     "id": "italian-republic",
@@ -468,7 +498,8 @@
     "min_zoom": 1.3,
     "color_key": "italian",
     "source_url": "https://en.wikipedia.org/wiki/Italy",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1946年意大利公投废除君主制后成立的意大利共和国，实行议会制，是欧盟与北约创始成员，首都罗马。"
   },
   {
     "id": "holy-roman-empire",
@@ -482,7 +513,8 @@
     "min_zoom": 1.3,
     "color_key": "centralEuropean",
     "source_url": "https://en.wikipedia.org/wiki/Holy_Roman_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "神圣罗马帝国及其高度自治的诸侯领地，帝位长期由哈布斯堡家族世袭，内部邦国林立，1806年在拿破仑压力下解体。"
   },
   {
     "id": "german-confederation",
@@ -496,7 +528,8 @@
     "min_zoom": 1.3,
     "color_key": "centralEuropean",
     "source_url": "https://en.wikipedia.org/wiki/German_Confederation",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1815年维也纳会议成立的德意志邦联，由奥地利主持的松散联合，包含普鲁士等三十余邦国，1866年普奥战争后解体。"
   },
   {
     "id": "russian-empire-western",
@@ -510,7 +543,8 @@
     "min_zoom": 1.3,
     "color_key": "russian",
     "source_url": "https://en.wikipedia.org/wiki/Russian_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1795年第三次瓜分波兰后，俄罗斯帝国取得立陶宛、白俄罗斯与乌克兰西部等地，疆域向西大幅扩张直至1815年维也纳格局。"
   },
   {
     "id": "russian-empire-imperial",
@@ -524,7 +558,8 @@
     "min_zoom": 1.3,
     "color_key": "russian",
     "source_url": "https://en.wikipedia.org/wiki/Russian_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "19世纪至1917年的俄罗斯帝国欧洲部分，以圣彼得堡为首都，农奴制1861年废除后工业化推进，1917年革命后帝制终结。"
   },
   {
     "id": "russian-sfsr",
@@ -538,7 +573,8 @@
     "min_zoom": 1.3,
     "color_key": "russian",
     "source_url": "https://en.wikipedia.org/wiki/Russian_Soviet_Federative_Socialist_Republic",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1918年成立的俄罗斯苏维埃联邦社会主义共和国，布尔什维克领导十月革命后建立苏维埃政权，1922年成为苏联创始加盟共和国。"
   },
   {
     "id": "baltic-states-1918",
@@ -552,7 +588,8 @@
     "min_zoom": 1.3,
     "color_key": "baltic",
     "source_url": "https://en.wikipedia.org/wiki/Baltic_states",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "第一次世界大战末期脱离俄罗斯帝国的爱沙尼亚、拉脱维亚与立陶宛三国，1940年被苏联吞并，1991年恢复独立。"
   },
   {
     "id": "poland-1918",
@@ -566,7 +603,8 @@
     "min_zoom": 1.3,
     "color_key": "polish",
     "source_url": "https://en.wikipedia.org/wiki/Second_Polish_Republic",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1918年第一次世界大战结束后复国的波兰第二共和国，经历波苏战争与议会政治，1939年被纳粹德国与苏联瓜分。"
   },
   {
     "id": "poland-occupation",
@@ -580,7 +618,8 @@
     "min_zoom": 1.3,
     "color_key": "polish",
     "source_url": "https://en.wikipedia.org/wiki/Occupation_of_Poland_(1939%E2%80%931945)",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1939年波兰战役后被纳粹德国与苏联占领的波兰领土，德国在西部与中部设立总督府，战后1945年恢复波兰国家。"
   },
   {
     "id": "poland-1945",
@@ -594,7 +633,8 @@
     "min_zoom": 1.3,
     "color_key": "polish",
     "source_url": "https://en.wikipedia.org/wiki/Poland",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1945年后在苏联影响下重建的波兰人民共和国，1989年东欧剧变后走向民主化，今为波兰共和国，1999年加入北约。"
   },
   {
     "id": "soviet-union-1940",
@@ -608,7 +648,8 @@
     "min_zoom": 1.3,
     "color_key": "russian",
     "source_url": "https://en.wikipedia.org/wiki/Soviet_Union",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1940年苏联兼并波罗的海三国并扩大西部边界后的苏维埃社会主义共和国联盟，1941—1945年经历卫国战争，1991年解体。"
   },
   {
     "id": "post-soviet-states",
@@ -622,7 +663,8 @@
     "min_zoom": 1.3,
     "color_key": "independent",
     "source_url": "https://en.wikipedia.org/wiki/Post-Soviet_states",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1991年苏联解体后出现的俄罗斯、乌克兰、白俄罗斯及高加索、中亚等独立国家，此处以组合示意呈现其共同地理范围。"
   },
   {
     "id": "ottoman-balkans-1600",
@@ -636,7 +678,8 @@
     "min_zoom": 1.3,
     "color_key": "ottoman",
     "source_url": "https://en.wikipedia.org/wiki/Ottoman_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "奥斯曼帝国在巴尔干半岛的欧洲领地，包括希腊、保加利亚、塞尔维亚与匈牙利中部等，由帝国行省与附庸公国组成，17世纪末开始收缩。"
   },
   {
     "id": "greece-1830",
@@ -650,7 +693,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Greece",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1830年《伦敦议定书》承认独立的希腊王国，以雅典为首都，经历巴尔干战争与两次世界大战，1974年成为共和国。"
   },
   {
     "id": "ottoman-balkans-1830",
@@ -664,7 +708,8 @@
     "min_zoom": 1.3,
     "color_key": "ottoman",
     "source_url": "https://en.wikipedia.org/wiki/Ottoman_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1830年希腊独立后奥斯曼帝国在巴尔干的欧洲领地，包括塞尔维亚、保加利亚、波斯尼亚与阿尔巴尼亚等地，1878年柏林会议后大幅缩减。"
   },
   {
     "id": "bulgaria-1878",
@@ -678,7 +723,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Bulgaria",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1878年《圣斯特凡诺条约》与柏林会议后自治的保加利亚公国，1885年统一东鲁米利亚，1908年独立为王国，1946年成为共和国。"
   },
   {
     "id": "romania-1878",
@@ -692,7 +738,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Romania",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1878年柏林会议承认独立的罗马尼亚，由瓦拉几亚与摩尔多瓦联合而成，1881年成为王国，二战后进入社会主义时期，1989年转型。"
   },
   {
     "id": "serbia-1878",
@@ -706,7 +753,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Principality_of_Serbia",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1878年柏林会议承认独立的塞尔维亚公国，1882年成为王国，1912—1913年巴尔干战争扩张，1918年并入南斯拉夫。"
   },
   {
     "id": "montenegro-1878",
@@ -720,7 +768,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Principality_of_Montenegro",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1878年柏林会议承认独立的黑山公国，1910年成为王国，第一次世界大战后并入塞尔维亚人—克罗地亚人—斯洛文尼亚人王国。"
   },
   {
     "id": "ottoman-balkans-late",
@@ -734,7 +783,8 @@
     "min_zoom": 1.3,
     "color_key": "ottoman",
     "source_url": "https://en.wikipedia.org/wiki/Ottoman_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1878年柏林会议后奥斯曼帝国在巴尔干半岛的剩余领地，主要包括马其顿、阿尔巴尼亚与色雷斯部分地区，1912—1913年巴尔干战争后基本丧失。"
   },
   {
     "id": "albania-1912",
@@ -748,7 +798,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Albania",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1912年第一次巴尔干战争期间宣布独立的阿尔巴尼亚，经历王权统治与霍查时期社会主义政权，1991年转型为多党议会共和国。"
   },
   {
     "id": "serbia-1912",
@@ -762,7 +813,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Kingdom_of_Serbia",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1912—1913年巴尔干战争后扩张的塞尔维亚王国，获得科索沃与马其顿北部，1914年一战爆发后与奥匈对抗，1918年建立南斯拉夫。"
   },
   {
     "id": "yugoslavia-1918",
@@ -776,7 +828,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Yugoslavia",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1918年成立的塞尔维亚人—克罗地亚人—斯洛文尼亚人王国，1929年改名南斯拉夫王国，二战后成为社会主义联邦，1991年起解体。"
   },
   {
     "id": "post-yugoslav-states",
@@ -790,7 +843,8 @@
     "min_zoom": 1.3,
     "color_key": "balkan",
     "source_url": "https://en.wikipedia.org/wiki/Western_Balkans",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1991—1992年南斯拉夫解体后形成的斯洛文尼亚、克罗地亚、波黑、塞尔维亚、黑山、马其顿及科索沃等，此处以组合示意呈现。"
   },
   {
     "id": "mexican-north-1821",
@@ -804,7 +858,8 @@
     "min_zoom": 1.3,
     "color_key": "spanish",
     "source_url": "https://en.wikipedia.org/wiki/First_Mexican_Empire",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "1821年墨西哥独立后北部边疆的广大地区，包括得克萨斯、新墨西哥与加利福尼亚等，1846—1848年美墨战争后割让给美国。"
   },
   {
     "id": "pacific-northwest-peoples",
@@ -818,7 +873,8 @@
     "min_zoom": 1.3,
     "color_key": "indigenous",
     "source_url": "https://en.wikipedia.org/wiki/Indigenous_peoples_of_the_Pacific_Northwest_Coast",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "北美太平洋西北地区的原住民诸民族，如奇努克、萨利什与海达等，以渔业、贸易和长屋文化著称；此处为示意范围。"
   },
   {
     "id": "caribbean-colonies",
@@ -832,7 +888,8 @@
     "min_zoom": 1.3,
     "color_key": "caribbean",
     "source_url": "https://en.wikipedia.org/wiki/Caribbean",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "加勒比海诸岛的欧洲殖民地与独立国家组合示意，包括古巴、牙买加、伊斯帕尼奥拉岛及小安的列斯群岛等，宗主国数度更替。"
   },
   {
     "id": "central-america-1600",
@@ -846,7 +903,8 @@
     "min_zoom": 1.3,
     "color_key": "spanish",
     "source_url": "https://en.wikipedia.org/wiki/Central_America",
-    "source_status": "seed"
+    "source_status": "seed",
+    "overview_zh": "中美洲地峡的殖民地与国家组合示意，受西班牙统治后于1821年独立，曾组成中美洲联邦，今包括危地马拉等七国。"
   },
   {
     "id": "alaska-indigenous",
@@ -861,7 +919,8 @@
     "color_key": "pacificIndigenous",
     "source_url": "https://en.wikipedia.org/wiki/Alaska_Natives",
     "source_status": "seed",
-    "keep_tiny": true
+    "keep_tiny": true,
+    "overview_zh": "欧洲人到来前阿拉斯加地区的原住民诸民族，包括阿留申、特林吉特、因纽皮特与尤皮克等，以渔猎、捕鲸和贸易为生。"
   },
   {
     "id": "russian-america",
@@ -879,7 +938,8 @@
     "keep_tiny": true,
     "detail_name_en": "RUSSIAN AMERICA",
     "detail_name_zh": "俄属美洲（示意）",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1741年白令探险后俄国在阿拉斯加建立的殖民地，以毛皮贸易为主，1799年由俄美公司特许经营，1867年售予美国。"
   },
   {
     "id": "alaska-us-district",
@@ -894,7 +954,8 @@
     "color_key": "american",
     "source_url": "https://en.wikipedia.org/wiki/District_of_Alaska",
     "source_status": "seed",
-    "keep_tiny": true
+    "keep_tiny": true,
+    "overview_zh": "1867年美国购得阿拉斯加后设立的阿拉斯加军区与属地管区，由美国陆军管理，1884年设民政地区政府，1912年升格为领地。"
   },
   {
     "id": "alaska-territory",
@@ -912,7 +973,8 @@
     "keep_tiny": true,
     "detail_name_en": "TERRITORY OF ALASKA",
     "detail_name_zh": "阿拉斯加领地",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1912年《阿拉斯加组织法》成立的美国建制领地，首府朱诺，二战期间经历阿留申战役，1959年正式成为美国第49州。"
   },
   {
     "id": "alaska-state",
@@ -930,7 +992,8 @@
     "keep_tiny": true,
     "detail_name_en": "ALASKA · UNITED STATES",
     "detail_name_zh": "阿拉斯加 · 美国",
-    "detail_min_zoom": 5.3
+    "detail_min_zoom": 5.3,
+    "overview_zh": "1959年加入美国联邦的阿拉斯加州，是美国面积最大的州，以石油、天然气、渔业与旅游为经济支柱，首府朱诺。"
   },
   {
     "id": "hawaii-indigenous",
@@ -983,7 +1046,8 @@
     "label_offset": [
       0,
       -38
-    ]
+    ],
+    "overview_zh": "约1000年起波利尼西亚航海者定居的夏威夷群岛，形成多个酋长领地与复杂土地制度，1778年欧洲人到来后逐渐改变。"
   },
   {
     "id": "hawaii-kingdom",
@@ -1039,7 +1103,8 @@
     "label_offset": [
       0,
       -38
-    ]
+    ],
+    "overview_zh": "1795年卡美哈梅哈一世逐步统一夏威夷群岛后建立的夏威夷王国，实行君主制与土地改革，1893年被推翻。"
   },
   {
     "id": "hawaii-republic",
@@ -1095,7 +1160,8 @@
     "label_offset": [
       0,
       -38
-    ]
+    ],
+    "overview_zh": "1893年夏威夷王国被推翻后成立的临时政府与夏威夷共和国，由当地美国商人主导，1898年正式被美国吞并。"
   },
   {
     "id": "hawaii-territory",
@@ -1151,7 +1217,8 @@
     "label_offset": [
       0,
       -38
-    ]
+    ],
+    "overview_zh": "1898年美国吞并夏威夷后设立的夏威夷领地，1900年《组织法》建立领地政府，1941年珍珠港事件后成为重要军事基地。"
   },
   {
     "id": "hawaii-state",
@@ -1207,6 +1274,7 @@
     "label_offset": [
       0,
       -38
-    ]
+    ],
+    "overview_zh": "1959年加入美国联邦的夏威夷州，由主要八座岛屿组成，首府檀香山，以旅游、农业与美军基地为重要经济支柱。"
   }
 ]

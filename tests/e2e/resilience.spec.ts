@@ -58,17 +58,28 @@ test('shows a load-failure screen, logs the failure, and recovers through Retry 
     await expect(page.locator('[data-testid="restart-app-button"]')).toBeVisible();
     await waitForLog(context, /Failed to load atlas data.*E2E simulated data read failure/);
     await page.waitForLoadState('load');
-    await page.waitForTimeout(300);
+    // Let the reload's navigation settle fully before swapping the IPC
+    // handler from the test process; a busy renderer can otherwise have its
+    // execution context replaced while electronApp.evaluate is in flight.
+    await page.waitForTimeout(650);
 
-    await electronApp.evaluate(({ ipcMain }, files) => {
-      ipcMain.removeHandler('history-atlas:read-data');
-      ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
-        if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(files, fileName)) {
-          throw new Error('Unsupported data file');
-        }
-        return (files as Record<string, unknown>)[fileName];
-      });
-    }, dataPayload());
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        await electronApp.evaluate(({ ipcMain }, files) => {
+          ipcMain.removeHandler('history-atlas:read-data');
+          ipcMain.handle('history-atlas:read-data', (_event, fileName: unknown) => {
+            if (typeof fileName !== 'string' || !Object.prototype.hasOwnProperty.call(files, fileName)) {
+              throw new Error('Unsupported data file');
+            }
+            return (files as Record<string, unknown>)[fileName];
+          });
+        }, dataPayload());
+        break;
+      } catch (error) {
+        if (attempt >= 3) throw error;
+        await page.waitForTimeout(350);
+      }
+    }
 
     await page.locator('[data-testid="retry-load-button"]').click();
     await waitForAtlasReady(context);

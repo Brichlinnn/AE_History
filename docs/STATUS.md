@@ -623,6 +623,13 @@
 - **文档截图**：`docs/screenshots/29-timeline-v11-footer-1776-day.png`、`30-timeline-v11-footer-detail.png`、`31-timeline-v11-footer-narrow.png`；INTERACTION_SPEC §8/§1.2/§2/§4、README、DATA_GUIDE保持数据未改、ACCEPTANCE§28已更新。
 - **已知限制/未发布**：DetailPanel打开时既有自动聚焦detail-close（非可编辑，快捷键仍路由全局）；滑块刻意不在Tab序内；未改数据/未data:build/未改历史疆域/相机核心。全部seed示意；未push、未Tag/Release、exe未签名。
 
+## 历史疆域详情卡片、overview_zh 与来源抽屉（v12）· 2026-12-27
+
+- **概述/数据**：134疆域源定义（60+68+5内联；earlyBritish继承）全部新增`overview_zh`，generator强制并写data/territories.geojson；7 land fallback用精确通用短句27字，其余35–70字、1–2句。新增`scripts/lib/territoryContent.mjs`与`src/lib/territoryCard.ts`：29类polity_type中文映射、必填/长度/句数/兜底校验（validateData stats territoryOverviewCount=134）、未知/legacy仅中文兜底。数据134 features/25,100,099 bytes/296,400 vertices；390事件/149地点/16关键地点不变。未手改生成物；`npm run data:build` exit0。
+- **卡片/来源**：AtlasMap疆域卡重做，顶部只历史政区/历史疆域无SEED，中文主标题21/英文副标12.5/年代类型12.5/概述14.5×1.6/了解更多13.5/顶部11.5px，meta中文如1707–1800·王国，主卡去技术免责/seed字；了解更多条件渲染（合法source_url），展开内嵌来源抽屉含简化GeoJSON/非精确边界/source_status=seed/真实URL/打开来源/收起，Esc先收抽屉再关卡、×/关闭按钮逐级；map click含land-fallback/indigenous underlay，兜底区域可开卡显示通用句。
+- **验证/产物**：`verify:data`0（overview134/territory134/122/7；296400；无uncovered/fallbackMisses）、governance0、lint0、**`npm test`最终exit0**（`_tooling/historymap-v12-logs/test-final4.log`）：Vitest **20文件/141用例** + Playwright **41/41**（atlas32+pan2+camera3+resilience4）**5.2m**；build0 Vite4.36s（JS index-Cy2vctB8.js1085.71kB/gzip310.70、CSS index-DvWrggp6.css136.88kB/gzip24.42、HTML0.78），dist:win0 39.7s。Setup **90,319,603 bytes** 12:34:17 SHA-256 `10ae6d2f1d64d1550091c715fd53032e6e851c720dfda4d0610851ad57504161`；portable **89,895,757 bytes** 12:34:18 SHA-256 `157ef926ef2dad6f977c10112736bcb81cd9b3daaa1222cc800946a30d8332b5`；unpacked/installed exe **210,221,568 bytes** 12:34:03/12:34:12 SHA-256 `9e9955c6932c29292be374ec8e160ae231945e557281e7a841cbf1a2d12da5b1`；SHA256SUMS刷新；/S覆盖安装0；verify:packaged双0。installed/portable旧history/pause/focus/time-v8、v10(82检查)、v11(23)、新v12 card(16)全exit0离线无网络错误。截图docs/screenshots/32-territory-card-great-britain-1776.png、33-territory-card-source-drawer.png；DATA_GUIDE§16、ACCEPTANCE§29、README/data README/DATA_PROVENANCE更新。
+- **限制**：数据仍全部seed示意、年粒度；概述为编辑性历史简介非逐条核验；来源URL沿用源定义不新造；主卡技术词只存在了解更多抽屉。既有标签短暂collision/debounce测试竞态只硬化等待条件，不改相机/暂停/自动聚焦/标签算法。未push/未Tag/Release/exe未签名。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

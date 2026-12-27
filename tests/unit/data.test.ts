@@ -60,6 +60,7 @@ describe('bundled atlas dataset', () => {
     expect(result.stats.countryFeatures).toBe(242);
     expect(result.stats.territoryFeatures).toBe(134);
     expect(result.stats.territorySeedCount).toBe(134);
+    expect(result.stats.territoryOverviewCount).toBe(134);
     expect(result.stats.alaskaEventCount).toBe(12);
     expect(result.stats.hawaiiEventCount).toBe(6);
     expect(result.stats.duplicateEventCandidates).toBe(0);
