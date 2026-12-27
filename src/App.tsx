@@ -53,6 +53,7 @@ import {
 } from './lib/mapLayerPreferences';
 import { errorMessage, safeLog } from './lib/telemetry';
 import { resolveGlobalShortcut } from './lib/shortcutRouting';
+import { isAtlasControlTarget } from './lib/keyboardScope';
 import { dateToDayIndex, presetDateForYear } from './lib/time';
 import type { AppInfo, AtlasData, HistoryEvent, Place } from './types/historyAtlas';
 
@@ -682,7 +683,22 @@ export default function App(): JSX.Element {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const eventTarget = event.target instanceof Element ? event.target : null;
+      // The focused element is authoritative (the capture listener may see a
+      // window/body event target); fall back to event.target for synthetic
+      // dispatch and initial focus before activeElement settles.
+      const focusTarget = active && active !== document.body ? active : (eventTarget ?? active);
+      const controlTarget = isAtlasControlTarget(focusTarget);
       if (event.key === 'Escape') {
+        const controlOwnsEscape = Boolean(
+          eventTarget?.closest(
+            '[data-atlas-menu-open="true"], [data-atlas-keyboard-scope="control"][data-atlas-key-dock-open="true"]',
+          ),
+        );
+        // An open SelectMenu or expanded key-dock handles Escape itself and
+        // returns focus before the global detail/about Escape path may run.
+        if (controlTarget && controlOwnsEscape) return;
         if (aboutOpenRef.current) {
           setAboutOpen(false);
           return;
@@ -692,12 +708,9 @@ export default function App(): JSX.Element {
       }
       if (aboutOpenRef.current) return;
       if (loadStatusRef.current !== 'ready') return;
-      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      const eventTarget = event.target instanceof HTMLElement ? event.target : null;
-      // The focused element is authoritative (the capture listener may see a
-      // window/body event target); fall back to event.target for synthetic
-      // dispatch and initial focus before activeElement settles.
-      const focusTarget = active && active !== document.body ? active : (eventTarget ?? active);
+      // Left-panel/search controls own Space, arrows and WASD; do not map
+      // them to playback, year stepping, event navigation or camera movement.
+      if (controlTarget) return;
       const route = resolveGlobalShortcut(event, focusTarget);
       if (route.preventDefault) event.preventDefault();
       switch (route.action) {
@@ -838,7 +851,8 @@ export default function App(): JSX.Element {
           placeById={placeById}
           selectedEventId={selectedEvent?.id ?? null}
           onSelectEvent={handleSelectEvent}
-          onJumpToYear={handleJumpToYear}
+          onNextEvent={() => handleNavigateEvent('next')}
+          canNextEvent={nextEventDate !== null}
           mapLayers={mapLayers}
           onToggleMapLayer={handleToggleMapLayer}
           hasTerritorySnapshot={hasTerritorySnapshot}

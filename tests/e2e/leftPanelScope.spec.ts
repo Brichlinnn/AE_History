@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dateToDayIndex } from '../../src/lib/time';
-import { closeAtlas, currentWindowText, launchAtlas, waitForAtlasReady } from './atlasApp';
+import { chooseSelectOption, closeAtlas, currentWindowText, launchAtlas, waitForAtlasReady } from './atlasApp';
 
 async function seekTimelineToDate(page: Page, date: string): Promise<void> {
   await page.locator('[data-testid="timeline-slider"]').evaluate((element, nextValue) => {
@@ -24,14 +24,13 @@ test('stage2 scope: UK filter drives list, badges, map markers, adjacency and au
   try {
     const root = page.locator('[data-testid="app-root"]');
     const total = page.locator('[data-testid="stream-total"]');
-    const country = page.locator('[data-testid="stream-filter-country"]');
     await page.locator('[data-testid="preset-1776"]').click();
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件');
     await expect(page.locator('.epoch-plaque')).toContainText('5 个事件标记');
     await expect(page.locator('[data-testid="key-place-philadelphia"]')).toHaveAttribute('data-window-event-count', '2');
 
-    await country.selectOption('UK');
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
     await expect(page.locator('h2').first()).toHaveText('筛选结果');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件，筛选后 1 条');
     await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('英国及英属（按年代）');
@@ -70,7 +69,7 @@ test('stage2 scope: UK filter drives list, badges, map markers, adjacency and au
     await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
     await page.locator('[data-testid="play-toggle"]').click();
     await expect(root).toHaveAttribute('data-playback-mode', 'playing');
-    await country.selectOption('US');
+    await chooseSelectOption(page, 'stream-filter-country', 'US');
     await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'idle');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件，筛选后 4 条');
@@ -98,9 +97,14 @@ test('stage2 sort: three modes reorder only the list; default is importance, aut
     await page.locator('[data-testid="preset-1776"]').click();
     const defaultOrder = ['common-sense', 'adam-smith-wealth-of-nations', 'declaration-independence', 'battle-long-island', 'battle-trenton'];
     expect(await visibleEventIds(page)).toEqual(defaultOrder);
-    await expect(sort).toHaveValue('importance-desc');
-    await expect(sort.locator('option')).toHaveText(['重要度优先', '时间升序（最早在前）', '时间降序（最新在前）']);
-    await sort.selectOption('date-asc');
+    await expect(sort).toHaveAttribute('data-value', 'importance-desc');
+    await sort.click();
+    await expect(page.locator('[data-testid="stream-sort-option-importance-desc"]')).toHaveText('重要度优先');
+    await expect(page.locator('[data-testid="stream-sort-option-date-asc"]')).toHaveText('时间升序（最早在前）');
+    await expect(page.locator('[data-testid="stream-sort-option-date-desc"]')).toHaveText('时间降序（最新在前）');
+    await page.keyboard.press('Escape');
+    await expect(sort).toHaveAttribute('aria-expanded', 'false');
+    await chooseSelectOption(page, 'stream-sort', 'date-asc');
     expect(await visibleEventIds(page)).toEqual([
       'common-sense',
       'adam-smith-wealth-of-nations',
@@ -108,7 +112,7 @@ test('stage2 sort: three modes reorder only the list; default is importance, aut
       'battle-long-island',
       'battle-trenton',
     ]);
-    await sort.selectOption('date-desc');
+    await chooseSelectOption(page, 'stream-sort', 'date-desc');
     expect(await visibleEventIds(page)).toEqual([
       'battle-trenton',
       'battle-long-island',
@@ -126,7 +130,7 @@ test('stage2 sort: three modes reorder only the list; default is importance, aut
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Common Sense is published');
     await page.keyboard.press('Escape');
     await page.locator('[data-testid="preset-1776"]').click();
-    await expect(sort).toHaveValue('date-desc');
+    await expect(sort).toHaveAttribute('data-value', 'date-desc');
 
     // Autoplay still pauses on the chronologically first upcoming event, not
     // the first row of the date-desc listing. Changing sort during emphasis
@@ -136,7 +140,7 @@ test('stage2 sort: three modes reorder only the list; default is importance, aut
     await expect(root).toHaveAttribute('data-auto-focus-phase', 'flying', { timeout: 6_000 });
     await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
     await expect(root).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
-    await sort.selectOption('date-asc');
+    await chooseSelectOption(page, 'stream-sort', 'date-asc');
     await expect(root).toHaveAttribute('data-playback-mode', 'autoFocusPaused');
     await expect(root).toHaveAttribute('data-last-focused-event', 'common-sense');
     await expect(root).toHaveAttribute('data-auto-focus-phase', /flying|flashing/);
@@ -145,15 +149,14 @@ test('stage2 sort: three modes reorder only the list; default is importance, aut
     await expect(root).toHaveAttribute('data-playback-mode', 'userPaused');
 
     // Sorting survives filters/clear in the session and is not persisted.
-    const country = page.locator('[data-testid="stream-filter-country"]');
-    await country.selectOption('US');
-    await expect(sort).toHaveValue('date-asc');
+    await chooseSelectOption(page, 'stream-filter-country', 'US');
+    await expect(sort).toHaveAttribute('data-value', 'date-asc');
     await page.locator('[data-testid="stream-filter-clear"]').click();
-    await expect(sort).toHaveValue('date-asc');
+    await expect(sort).toHaveAttribute('data-value', 'date-asc');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForAtlasReady(context);
-    await expect(page.locator('[data-testid="stream-sort"]')).toHaveValue('importance-desc');
-    await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveValue('ALL');
+    await expect(page.locator('[data-testid="stream-sort"]')).toHaveAttribute('data-value', 'importance-desc');
+    await expect(page.locator('[data-testid="stream-filter-country"]')).toHaveAttribute('data-value', 'ALL');
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
   } finally {
@@ -173,17 +176,17 @@ test('stage2 OTHER/empty: ALL includes world-background events and raw-window-em
     await expect(page.locator('[data-testid="stream-item"]')).toContainText('Bering');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 1 条事件');
     await expect(page.locator('.epoch-plaque')).toContainText('1 个事件标记');
-    await country.selectOption('OTHER');
+    await chooseSelectOption(page, 'stream-filter-country', 'OTHER');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('其他（世界背景）');
-    await country.selectOption('UK');
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
     await expect(page.locator('h2').first()).toHaveText('筛选结果');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 1 条事件，筛选后 0 条');
     await expect(page.locator('[data-testid="stream-filter-empty"]')).toBeVisible();
     await expect(page.locator('[data-testid="stream-empty"]')).toHaveCount(0);
-    await expect(page.locator('[data-testid="stream-filter-empty"]')).toContainText('当前时间窗口有 1 条事件');
+    await expect(page.locator('[data-testid="stream-filter-empty"]')).toContainText('此时间窗共 1 条事件');
     await page.locator('[data-testid="stream-filter-clear-empty"]').click();
-    await expect(country).toHaveValue('ALL');
+    await expect(country).toHaveAttribute('data-value', 'ALL');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-item"]')).toContainText('Bering');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 1 条事件');
@@ -194,7 +197,7 @@ test('stage2 OTHER/empty: ALL includes world-background events and raw-window-em
     await expect(page.locator('[data-testid="current-anchor-date"]')).toHaveText('1601-01-01');
     await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
     await expect(page.locator('[data-testid="stream-filter-empty"]')).toHaveCount(0);
-    await country.selectOption('UK');
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 0 条事件，筛选后 0 条');
     await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
     await expect(page.locator('[data-testid="stream-filter-empty"]')).toHaveCount(0);
@@ -213,7 +216,7 @@ test('stage2 manual search: out-of-scope event still opens with a notice and is 
     const country = page.locator('[data-testid="stream-filter-country"]');
     const total = page.locator('[data-testid="stream-total"]');
     await page.locator('[data-testid="preset-1776"]').click();
-    await country.selectOption('UK');
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     const search = page.locator('[data-testid="search-input"]');
     await search.fill('Common Sense is published');
@@ -221,7 +224,7 @@ test('stage2 manual search: out-of-scope event still opens with a notice and is 
     await expect(page.locator('[data-testid="detail-title-en"]')).toHaveText('Common Sense is published');
     await expect(page.locator('[data-testid="event-scope-notice"]')).toBeVisible();
     await expect(page.locator('[data-testid="event-scope-notice"]')).toContainText('不在当前筛选范围');
-    await expect(country).toHaveValue('UK');
+    await expect(country).toHaveAttribute('data-value', 'UK');
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件，筛选后 1 条');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-item"]')).toContainText('The Wealth of Nations published');
@@ -233,7 +236,7 @@ test('stage2 manual search: out-of-scope event still opens with a notice and is 
     await expect(page.locator('[data-testid="stream-filter-summary"]')).toContainText('英国及英属（按年代）');
 
     await page.locator('[data-testid="event-scope-clear-filters"]').click();
-    await expect(country).toHaveValue('ALL');
+    await expect(country).toHaveAttribute('data-value', 'ALL');
     await expect(page.locator('[data-testid="stream-filter-summary"]')).toHaveCount(0);
     await expect(total).toHaveAttribute('aria-label', '当前窗口共 5 条事件');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
@@ -254,8 +257,8 @@ test('stage2 same-day group: importance/category filters shrink the group to sco
     await page.locator('[data-testid="granularity-day"]').click();
     await seekTimelineToDate(page, '1863-11-01');
     await expect(page.locator('[data-testid="current-anchor-date"]')).toHaveText('1863-11-01');
-    await page.locator('[data-testid="stream-filter-category"]').selectOption('politics');
-    await page.locator('[data-testid="stream-filter-importance"]').selectOption('5');
+    await chooseSelectOption(page, 'stream-filter-category', 'politics');
+    await chooseSelectOption(page, 'stream-filter-importance', '5');
     await page.locator('[data-testid="next-event"]').click();
     await expect(page.locator('[data-testid="current-anchor-date"]')).toHaveText('1863-11-19');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);

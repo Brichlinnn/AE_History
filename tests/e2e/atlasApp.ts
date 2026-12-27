@@ -105,6 +105,21 @@ export async function currentWindowText(page: Page): Promise<string> {
   return (await page.locator('[data-testid="stream-window"]').first().innerText()).trim();
 }
 
+/** Select an option from the custom dark SelectMenu (no native select element). */
+export async function chooseSelectOption(page: Page, testId: string, value: string): Promise<void> {
+  const trigger = page.locator(`[data-testid="${testId}"]`);
+  await trigger.click();
+  await page.locator(`[data-testid="${testId}-option-${value}"]`).click();
+  await trigger.blur();
+}
+
+/** Open/close the bottom map-key tray (collapsed by default since stage 3). */
+export async function setKeyDockExpanded(page: Page, expanded: boolean): Promise<void> {
+  const toggle = page.locator('[data-testid="legend-toggle"]');
+  if ((await toggle.getAttribute('aria-expanded')) !== String(expanded)) await toggle.click();
+  await toggle.blur();
+}
+
 export function dataPayload(): Record<string, unknown> {
   return Object.fromEntries(
     DATA_FILES.map((fileName) => [

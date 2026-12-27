@@ -137,7 +137,7 @@ export function SearchBox({
   let flatIndex = 0;
 
   return (
-    <div className="search-box" ref={containerRef}>
+    <div className="search-box" ref={containerRef} data-atlas-keyboard-scope="control">
       <div className={`search-field ${showPopover ? 'is-open' : ''}`}>
         <Search size={17} strokeWidth={1.8} aria-hidden="true" />
         <input

@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MAX_DAY_INDEX, dateToDayIndex } from '../../src/lib/time';
 import {
+  chooseSelectOption,
   closeAtlas,
   currentWindowText,
   dataPayload,
   launchAtlas,
   readMainLog,
+  setKeyDockExpanded,
   waitForAtlasReady,
   waitForLog,
 } from './atlasApp';
@@ -268,9 +270,11 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
     await expect(page.locator('[data-testid="key-place-london"]')).toHaveAttribute('data-window-event-ids', 'john-dryden-death');
     await expect(page.locator('[data-testid="place-count-london"]')).toHaveText('1');
     await expect(page.locator('[data-testid="seed-notice"]')).toContainText('含演示数据，来源待核');
-    await expect(page.locator('[data-testid="legend"]')).toContainText('Natural Earth');
     await expect(page.locator('.runtime-badge')).toContainText('离线运行');
+    await expect(page.locator('[data-testid="legend-toggle"]')).toHaveAttribute('aria-expanded', 'false');
+    await setKeyDockExpanded(page, true);
     await expect(page.locator('[data-testid="legend-toggle"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-testid="legend"]')).toContainText('Natural Earth');
     expect(await page.locator('canvas.maplibregl-canvas').count()).toBe(1);
 
     const bridgeInfo = await page.evaluate(async () => {
@@ -744,6 +748,9 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
 
     // Legend lives in the left panel, collapses/expands, and still contains all legend facts when open.
     const legendToggle = page.locator('[data-testid="legend-toggle"]');
+    await expect(legendToggle).toHaveAttribute('aria-expanded', 'false');
+    await legendToggle.click();
+    await expect(legendToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('[data-testid="legend"]')).toContainText('当前窗口有事件');
     await expect(page.locator('.legend-body')).toHaveCount(1);
     await legendToggle.click();
@@ -751,6 +758,9 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
     await expect(page.locator('.legend-body')).toHaveCount(0);
     await legendToggle.click();
     await expect(page.locator('[data-testid="legend"]')).toContainText('Natural Earth');
+    await legendToggle.click();
+    await expect(legendToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.legend-body')).toHaveCount(0);
 
     await page.locator('[data-testid="preset-1776"]').click();
     await page.locator('[data-testid="stream-item"]').first().click();
@@ -840,7 +850,7 @@ test('keeps the default London key marker clickable, repairs sparse presets, and
       '当前窗口：1700-01-01 至 1700-01-01',
     );
     await expect(page.locator('[data-testid="stream-empty"]')).toBeVisible();
-    await page.locator('[data-testid="stream-empty"] .empty-year-button', { hasText: '1776' }).click();
+    await page.locator('[data-testid="preset-1776"]').click();
     await expect(page.locator('[data-testid="granularity-day"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="stream-window"]').first()).toHaveText(
       '当前窗口：1776-01-01 至 1776-01-01',
@@ -868,20 +878,20 @@ test('keeps the default London key marker clickable, repairs sparse presets, and
     const country = page.locator('[data-testid="stream-filter-country"]');
     const category = page.locator('[data-testid="stream-filter-category"]');
     const importance = page.locator('[data-testid="stream-filter-importance"]');
-    await country.selectOption('UK');
+    await chooseSelectOption(page, 'stream-filter-country', 'UK');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="stream-item"]')).toContainText('The Wealth of Nations');
-    await country.selectOption('US');
+    await chooseSelectOption(page, 'stream-filter-country', 'US');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(4);
-    await category.selectOption('war');
+    await chooseSelectOption(page, 'stream-filter-category', 'war');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(2);
-    await importance.selectOption('5');
+    await chooseSelectOption(page, 'stream-filter-importance', '5');
     await expect(page.locator('[data-testid="stream-filter-empty"]')).toBeVisible();
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(0);
     await page.locator('[data-testid="stream-filter-clear-empty"]').click();
-    await expect(country).toHaveValue('ALL');
-    await expect(category).toHaveValue('ALL');
-    await expect(importance).toHaveValue('ALL');
+    await expect(country).toHaveAttribute('data-value', 'ALL');
+    await expect(category).toHaveAttribute('data-value', 'ALL');
+    await expect(importance).toHaveAttribute('data-value', 'ALL');
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(5);
     expect(context.pageErrors).toEqual([]);
     expect(context.consoleErrors).toEqual([]);
@@ -1948,6 +1958,7 @@ test('1654 renders early Stuart and colonial polities without modern labels or f
     });
     expect(layers.labelZ).toBeLessThan(layers.keyZ);
     expect(layers.labelPointerEvents).toBe('none');
+    await setKeyDockExpanded(page, true);
     await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('简化示意');
     await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('seed');
     await expect(page.locator('[data-testid="map-layer-territories"]')).toHaveAttribute('aria-pressed', 'true');
@@ -2514,6 +2525,7 @@ test('clicking a schematic territory shows its source note; layer switches persi
     await page.locator('[data-testid="territory-note-close"]').click();
     await expect(note).toHaveCount(0);
 
+    await setKeyDockExpanded(page, true);
     const stage = page.locator('[data-testid="map-stage"]');
     await expect(page.locator('[data-testid="map-layer-labels"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-testid="map-layer-labels"]').click();
@@ -3477,13 +3489,20 @@ test('event cards, details, search and stream groups use era-appropriate histori
     expect(await chipOf('[data-testid="stream-item"]')).toContain('英格兰王国');
     expect(await chipOf('[data-testid="stream-item"]')).not.toContain('英国');
     await expect(page.locator('[data-testid="stream-total"]')).toHaveAttribute('aria-label', '当前窗口共 1 条事件');
-    const usOptionBefore = (await page.locator('[data-testid="stream-filter-country"] option[value="US"]').textContent())?.trim();
-    const ukOptionBefore = (await page.locator('[data-testid="stream-filter-country"] option[value="UK"]').textContent())?.trim();
-    expect(usOptionBefore).toBe('美国及英属北美（按年代）');
-    expect(ukOptionBefore).toBe('英国及英属（按年代）');
-    expect((await page.locator('[data-testid="stream-filter-country"] option[value="OTHER"]').textContent())?.trim()).toBe(
-      '其他（世界背景）',
-    );
+    const readCountryOptions = async () => {
+      const trigger = page.locator('[data-testid="stream-filter-country"]');
+      await trigger.click();
+      const read = async (value: string) =>
+        (await page.locator(`[data-testid="stream-filter-country-option-${value}"]`).textContent())?.trim();
+      const result = { us: await read('US'), uk: await read('UK'), other: await read('OTHER') };
+      await page.keyboard.press('Escape');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      return result;
+    };
+    const optionsBefore = await readCountryOptions();
+    expect(optionsBefore.us).toBe('美国及英属北美（按年代）');
+    expect(optionsBefore.uk).toBe('英国及英属（按年代）');
+    expect(optionsBefore.other).toBe('其他（世界背景）');
 
     await page.locator('[data-testid="preset-1630"]').click();
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
@@ -3495,12 +3514,8 @@ test('event cards, details, search and stream groups use era-appropriate histori
     expect(bostonCardChip).not.toContain('US');
     // Filter identities and their labels stay stable across the 1700 → 1630
     // jump; only event/dossier chips change historical names with the era.
-    expect((await page.locator('[data-testid="stream-filter-country"] option[value="US"]').textContent())?.trim()).toBe(
-      usOptionBefore,
-    );
-    expect((await page.locator('[data-testid="stream-filter-country"] option[value="UK"]').textContent())?.trim()).toBe(
-      ukOptionBefore,
-    );
+    const optionsAfter = await readCountryOptions();
+    expect(optionsAfter).toEqual(optionsBefore);
     await bostonCard.click();
     await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
     expect(await chipOf('[data-testid="event-detail"]')).toBe('英属北美BNA');
@@ -3563,6 +3578,7 @@ test('an empty historical snapshot uses a quiet legend note instead of a map ove
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForAtlasReady(context);
     await expect(page.locator('[data-testid="territory-empty-notice"]')).toHaveCount(0);
+    await setKeyDockExpanded(page, true);
     const emptyNote = page.locator('[data-testid="legend"] [data-testid="territory-empty-note"]');
     await expect(emptyNote).toBeVisible();
     await expect(emptyNote).toContainText('当前年份暂无历史疆域快照');

@@ -36,6 +36,7 @@ import {
   wasdKeyFromCode,
   type WasdKeyCode,
 } from '../lib/mapKeyboardPan';
+import { isAtlasControlTarget } from '../lib/keyboardScope';
 import {
   CAMERA_MAX_ZOOM,
   CAMERA_MIN_ZOOM,
@@ -1019,7 +1020,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         if (
           !isCameraControlAllowed({
             locked: interactionLockedRef.current,
-            editable: isEditableTarget(document.activeElement),
+            editable: isEditableTarget(document.activeElement) || isAtlasControlTarget(document.activeElement),
             enabled: true,
             dragging: cameraDraggingRef.current,
           })
@@ -1038,7 +1039,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       const wasEmpty = pressed.size === 0;
       const result = resolveWasdKeyDown(pressed, event.code, {
         locked: interactionLockedRef.current,
-        editable: isEditableTarget(document.activeElement),
+        editable: isEditableTarget(document.activeElement) || isAtlasControlTarget(document.activeElement),
         repeat: event.repeat,
         modified: event.altKey || event.ctrlKey || event.metaKey,
       });
@@ -1079,7 +1080,11 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       if (
         !isCameraControlAllowed({
           locked: interactionLockedRef.current,
-          editable: isEditableTarget(document.activeElement) || isEditableTarget(event.target),
+          editable:
+            isEditableTarget(document.activeElement) ||
+            isEditableTarget(event.target) ||
+            isAtlasControlTarget(document.activeElement) ||
+            isAtlasControlTarget(event.target),
           enabled: true,
           dragging: cameraDraggingRef.current,
         })
@@ -1094,7 +1099,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       if (
         !isCameraControlAllowed({
           locked: interactionLockedRef.current,
-          editable: isEditableTarget(document.activeElement),
+          editable: isEditableTarget(document.activeElement) || isAtlasControlTarget(document.activeElement),
           enabled: true,
           dragging: cameraDraggingRef.current,
         })
@@ -1167,7 +1172,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       syncTargetFromMap();
     };
     const handleFocusIn = (event: FocusEvent) => {
-      if (!isEditableTarget(event.target)) return;
+      if (!isEditableTarget(event.target) && !isAtlasControlTarget(event.target)) return;
       clearKeys();
       if (zoomIsConverged()) stopLoop();
       else updateCameraDataset();

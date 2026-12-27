@@ -1,11 +1,13 @@
 import { ChevronDown, ChevronUp, Layers3 } from 'lucide-react';
-import { useState } from 'react';
-import type { MapLayerKey, MapLayerState } from '../lib/mapLayerPreferences';
+import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { MapLayerKey, MapLayerState } from '../../lib/mapLayerPreferences';
 
-interface LegendProps {
+interface MapKeyDockProps {
   mapLayers: MapLayerState;
   onToggleMapLayer: (key: MapLayerKey) => void;
   hasTerritorySnapshot?: boolean;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 }
 
 const LAYER_OPTIONS: Array<{
@@ -38,27 +40,59 @@ const LAYER_OPTIONS: Array<{
   },
 ];
 
-export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = true }: LegendProps): JSX.Element {
-  const [expanded, setExpanded] = useState(() => window.innerHeight >= 820);
+/**
+ * Bottom map-key dock. The summary is always available; the expanded legend
+ * is an upward overlay with its own scrolling so it never squeezes the event
+ * list (and never changes the list's scroll position).
+ */
+export function MapKeyDock({
+  mapLayers,
+  onToggleMapLayer,
+  hasTerritorySnapshot = true,
+  expanded,
+  onExpandedChange,
+}: MapKeyDockProps): JSX.Element {
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const activeLayers = LAYER_OPTIONS.filter((option) => mapLayers[option.key]).length;
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Escape' || !expanded) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onExpandedChange(false);
+    toggleRef.current?.focus({ preventScroll: true });
+  };
 
   return (
-    <section className={`legend-card ${expanded ? 'is-expanded' : 'is-collapsed'}`} data-testid="legend" aria-label="地图图例">
+    <section
+      className={`legend-card map-key-dock ${expanded ? 'is-expanded' : 'is-collapsed'}`}
+      data-testid="legend"
+      data-atlas-key-dock="true"
+      data-atlas-key-dock-open={expanded ? 'true' : 'false'}
+      aria-label="地图图例与图层"
+      onKeyDown={handleKeyDown}
+    >
       <button
+        ref={toggleRef}
         type="button"
         className="legend-toggle"
         aria-expanded={expanded}
-        onClick={() => setExpanded((value) => !value)}
+        aria-controls="map-key-dock-panel"
+        onClick={() => onExpandedChange(!expanded)}
         data-testid="legend-toggle"
       >
         <span className="legend-toggle-title">
           <Layers3 size={14} strokeWidth={1.8} aria-hidden="true" />
-          图例
+          地图图例与图层
         </span>
-        {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+        <span className="legend-toggle-trailing">
+          <span className="legend-toggle-meta">{activeLayers} / {LAYER_OPTIONS.length} 开启</span>
+          {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+        </span>
       </button>
 
       {expanded && (
-        <div className="legend-body">
+        <div id="map-key-dock-panel" className="legend-body map-key-dock-panel" data-testid="map-key-dock-panel">
           <div className="legend-heading">事件标记 · 按国别</div>
           <div className="legend-countries">
             <span className="legend-country">
@@ -67,7 +101,7 @@ export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = tru
             </span>
             <span className="legend-country">
               <span className="legend-event-dot country-us" aria-hidden="true" />
-              美国（1776 后）
+              美国 / 英属北美（按年代）
             </span>
             <span className="legend-country">
               <span className="legend-event-dot country-both" aria-hidden="true" />
@@ -75,7 +109,7 @@ export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = tru
             </span>
             <span className="legend-country">
               <span className="legend-event-dot country-other" aria-hidden="true" />
-              其他
+              其他（世界背景）
             </span>
           </div>
           <div className="legend-facts">
@@ -100,7 +134,7 @@ export function Legend({ mapLayers, onToggleMapLayer, hasTerritorySnapshot = tru
             </div>
           </div>
           <div className="legend-source">
-        <span>底图：Natural Earth 1:50m · Public Domain</span>
+            <span>底图：Natural Earth 1:50m · Public Domain</span>
             <span>事件来源：Wikipedia 条目链接（来源待核）</span>
           </div>
           <div className="legend-layer-section">

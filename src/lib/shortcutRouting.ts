@@ -1,4 +1,5 @@
 import { isEditableTarget } from './mapKeyboardPan';
+import { isAtlasControlTarget } from './keyboardScope';
 
 export type GlobalShortcutAction =
   | 'play-pause'
@@ -49,7 +50,7 @@ export function resolveGlobalShortcut(
 ): ShortcutResolution {
   // Alt/Ctrl/Meta chords belong to the OS/browser or controls themselves.
   if (event.altKey || event.ctrlKey || event.metaKey) return NONE;
-  if (isEditableTarget(focusTarget)) return NONE;
+  if (isEditableTarget(focusTarget) || isAtlasControlTarget(focusTarget)) return NONE;
 
   const key = event.key;
   const isSpace = event.code === 'Space' || key === ' ' || key === 'Spacebar';

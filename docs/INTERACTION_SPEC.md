@@ -143,3 +143,9 @@
 - 卡片顶部标签只用「历史政区」（一般政权/属地/构成区域）或「历史疆域」（undivided、indigenous、复合示意）；不显示 `/ SEED`、`source_status`、GeoJSON 技术免责。中文主标题、英文副标、`起–止年 · 中文政体类型`（kingdom→王国、republic→共和国、empire→帝国、province→行省等映射，绝不裸露英文 taxonomy）、简要 `overview_zh` 历史概述（35–90字、1–2句；land fallback 显示精确通用短句27字）。字号：标签11.5px / 中文标题21px / 英文副标12.5px / 年代类型12.5px / 概述14.5px、行高1.6 / 了解更多13.5px；卡片宽度≤356px、bottom64px，不遮挡左下角英国/美国/跨大西洋视角按钮，不溢出地图。
 - 底部按钮「了解更多」（仅当 feature 有合法 `source_url` 时显示，URL直接取数据不新造）在卡片内展开离线来源抽屉 `territory-source-panel`：展示 Natural Earth 1:50m 简化 GeoJSON 示意、非精确边界、`source_status=seed`、来源待核、真实 URL、在浏览器打开来源与收起按钮。Esc 第一下收抽屉、第二下关卡片；×关闭卡片，抽屉收起按钮只收抽屉；主卡片收起状态不含技术/seed词。
 - 数据/校验规则见 `docs/DATA_GUIDE.md` §16：v12全部134 feature必须带 overview_zh 并经 `scripts/lib/territoryContent.mjs` / `validateData.mjs` 校验；卡片与抽屉由 `AtlasMap.tsx` + `territoryCard.ts` 实现，截图32/33，自动化见ACCEPTANCE§29。
+
+## 10. 左侧面板最终布局、筛选/排序与键盘所有权（阶段 3，2026-12-27）
+
+- 左侧 = 固定头部（动态标题「时间窗事件／筛选结果」+明显徽章 T 或 T/W + 收起按钮 + 压缩窗口范围）→ 筛选工具条（摘要/清除全部独立行 + 国家整行/类别+重要度两列自定义深色 SelectMenu + 排序 SelectMenu）→ 唯一事件滚动区 → 固定底部「地图图例与图层」摘要栏。自定义下拉 ARIA select-only combobox/listbox，Enter/Space/↑↓/Home/End/Esc/Tab 可用；排序只影响左侧显示且不持久化。
+- 收起为48px窄栏（展开按钮/竖标题/实时计数/filter dot，焦点转移并保留）；分隔条可拖拽、←/→、Home/End、Enter/双击复位，宽度300–400默认334；仅 `uk-us-history-atlas.left-panel.v1` 的 collapsed/width/keyDockExpanded 持久化，筛选/排序/搜索/时间不持久化。底部图例托盘默认收起，展开是向上overlay并独立滚动，不改变事件区高度；Esc只关托盘并还焦点toggle；来源/免责/图层开关在托盘内。空态：W=0仅说明，不再放预设年份按钮；W>0且T=0显示清除筛选 + scoped下一事件（无后续disabled并说明）。
+- 键盘：`keyboardScope.ts` 标记左侧与搜索框为 control scope；App capture 的 `resolveGlobalShortcut` 返回 NONE，AtlasMap 的 +/−/WASD/滚轮/双击/焦点清除也忽略该scope。这些控件上 Space/箭头/Shift箭头/WASD/斜杠只服务自身或吞掉，不播放/换年/导航/移动地图；打开菜单/图例托盘拥有 Esc，搜索文本输入原生行为与 v11 时间轴焦点规则保持。
