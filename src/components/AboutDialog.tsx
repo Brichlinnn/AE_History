@@ -1,4 +1,14 @@
-import { AlertTriangle, BookOpen, Database, ExternalLink, Keyboard, ShieldCheck, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Database,
+  ExternalLink,
+  Info,
+  Keyboard,
+  ShieldCheck,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { AppInfo } from '../types/historyAtlas';
 import { BrandMark } from './BrandMark';
@@ -33,6 +43,15 @@ const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
 ];
 
 const MAGNA_CARTA_URL = 'https://en.wikipedia.org/wiki/Magna_Carta';
+const REPOSITORY_URL = 'https://github.com/Brichlinnn/AE_History';
+const ISSUES_URL = `${REPOSITORY_URL}/issues`;
+const RELEASES_URL = `${REPOSITORY_URL}/releases`;
+const DEFAULT_LOG_PATH = '%APPDATA%\\AngloAmericanHistoryAtlas\\logs\\main.log';
+const PROJECT_LINKS: Array<{ label: string; url: string; testId: string }> = [
+  { label: '仓库', url: REPOSITORY_URL, testId: 'about-repo-link' },
+  { label: '反馈与纠错', url: ISSUES_URL, testId: 'about-issues-link' },
+  { label: '发布页', url: RELEASES_URL, testId: 'about-releases-link' },
+];
 
 export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: AboutDialogProps): JSX.Element | null {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -42,6 +61,11 @@ export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: Abo
   }, [open]);
 
   if (!open) return null;
+
+  const version = appInfo?.version ? `v${appInfo.version.replace(/^v/, '')}` : '读取中…';
+  const openExternal = (url: string) => {
+    void onOpenSource(url);
+  };
 
   return (
     <div
@@ -66,7 +90,7 @@ export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: Abo
                 <span className="eyebrow-line" />
                 COLOPHON · 版本与来源
               </div>
-              <h2 id="about-title">关于这座地图</h2>
+              <h2 id="about-title">关于与来源</h2>
             </div>
           </div>
           <button
@@ -85,92 +109,140 @@ export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: Abo
           <p className="about-lede">
             <strong>英美历史地图</strong>是一部离线运行的桌面历史地图集。它把 1600—2025 年间的英美事件放在同一张
             大西洋视角的地图上：暂停时间，审视一个窗口里的历史切片；点击地点，沿着事件年表继续阅读。
+            离线运行、数据状态与来源说明统一收在这里。
           </p>
 
-          <div className="about-stats" aria-label="数据概况">
-            <div className="about-stat">
-              <span className="about-stat-label">内置事件</span>
-              <strong>{stats.totalEvents}</strong>
-              <span className="about-stat-sub">
-                {stats.earliest ?? '—'} — {stats.latest ?? '—'}
+          <section className="about-section about-software" data-testid="about-software">
+            <h3>
+              <Info size={15} strokeWidth={1.8} aria-hidden="true" />
+              软件与版本
+            </h3>
+            <div className="about-software-row">
+              <strong className="about-software-name">英美历史地图（1600–2025）</strong>
+              <span className="about-version">
+                版本：<strong data-testid="about-version">{version}</strong>
               </span>
             </div>
-            <div className="about-stat">
-              <span className="about-stat-label">地点 / 关键地点</span>
-              <strong>
-                {stats.totalPlaces}
-                <small> / {stats.keyPlaces}</small>
-              </strong>
-              <span className="about-stat-sub">地点全部内置，离线可查</span>
-            </div>
-            <div className={`about-stat ${stats.seedCount > 0 ? 'is-seed' : 'is-verified'}`}>
-              <span className="about-stat-label">演示数据 · 来源待核</span>
-              <strong>{stats.seedCount}</strong>
-              <span className="about-stat-sub">seed 状态条目</span>
-            </div>
-            <div className={`about-stat ${stats.verifiedCount > 0 ? 'is-verified' : ''}`}>
-              <span className="about-stat-label">已核验</span>
-              <strong>{stats.verifiedCount}</strong>
-              <span className="about-stat-sub">verified 状态条目</span>
-            </div>
-          </div>
-
-          <div className="about-callout">
-            {stats.seedCount > 0 ? (
-              <AlertTriangle size={17} strokeWidth={1.8} aria-hidden="true" />
-            ) : (
-              <ShieldCheck size={17} strokeWidth={1.8} aria-hidden="true" />
-            )}
-            <p>
-              {stats.seedCount > 0
-                ? '本安装包含演示数据，来源待核。事件日期、地点与中文表述尚未逐条对照引用的 Wikipedia 条目核验，请把它作为探索线索，而非学术引用依据。'
-                : '本安装中的事件均已标记为已核验；仍建议在引用前核对原始来源。'}
+            <p className="about-version-note">
+              版本号读取自应用 <code>package.json</code>，通过本机应用信息接口取得，不发起网络请求。
             </p>
-          </div>
+            <div className="about-project-links" aria-label="项目与反馈链接">
+              {PROJECT_LINKS.map((link) => (
+                <a
+                  key={link.url}
+                  className="about-project-link"
+                  data-testid={link.testId}
+                  href={link.url}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openExternal(link.url);
+                  }}
+                >
+                  <span className="about-project-link-label">{link.label}</span>
+                  <code>{link.url}</code>
+                  <ExternalLink size={14} strokeWidth={1.8} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>
 
-          <section className="about-section about-background-reading" data-testid="background-reading">
+          <section className="about-section about-offline" data-testid="about-offline">
             <h3>
-              <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-              背景阅读 · 时间轴之外
+              <WifiOff size={15} strokeWidth={1.8} aria-hidden="true" />
+              离线运行说明
             </h3>
             <p>
-              <strong>《大宪章》（1215）</strong>早于本应用 1600–2025 年的主时间轴，因此不伪装成带日期的地图事件；
-              它作为英国宪政传统的前史放在这里阅读。它与时间轴中的《权利请愿书》（1628）及《1689年权利法案》前后相承。
+              应用、地图底图、历史疆域、事件与地点数据均内置，不请求在线瓦片、在线 API 或在线字体；不需要联网即可启动与使用。
             </p>
-            <a
-              className="about-background-link"
-              data-testid="background-magna-carta"
-              href={MAGNA_CARTA_URL}
-              onClick={(event) => {
-                event.preventDefault();
-                void onOpenSource(MAGNA_CARTA_URL);
-              }}
-            >
-              <span>
-                <strong>Magna Carta</strong> · 大宪章（1215）— 公开背景条目
-              </span>
-              <ExternalLink size={15} strokeWidth={1.8} aria-hidden="true" />
-            </a>
+            <p>
+              外部链接仅在用户点击时调用系统默认浏览器打开，不在应用内加载在线页面。运行时网络请求会被主进程拦截。
+            </p>
+          </section>
+
+          <section className="about-section about-data-status" data-testid="about-data">
+            <h3>
+              <Database size={15} strokeWidth={1.8} aria-hidden="true" />
+              数据状态与免责声明
+            </h3>
+            <p>
+              <strong>当前状态：</strong>当前为演示 / 学习数据，事件来源待逐条人工核验。数据标记：
+              <code>seed</code> = 演示 / 待核，<code>verified</code> = 已核验。
+            </p>
+            <div className="about-stats" aria-label="数据概况">
+              <div className="about-stat">
+                <span className="about-stat-label">内置事件</span>
+                <strong>{stats.totalEvents}</strong>
+                <span className="about-stat-sub">
+                  {stats.earliest ?? '—'} — {stats.latest ?? '—'}
+                </span>
+              </div>
+              <div className="about-stat">
+                <span className="about-stat-label">地点 / 关键地点</span>
+                <strong>
+                  {stats.totalPlaces}
+                  <small> / {stats.keyPlaces}</small>
+                </strong>
+                <span className="about-stat-sub">地点全部内置，离线可查</span>
+              </div>
+              <div className={`about-stat ${stats.seedCount > 0 ? 'is-seed' : ''}`}>
+                <span className="about-stat-label">演示数据 · 来源待核</span>
+                <strong>{stats.seedCount}</strong>
+                <span className="about-stat-sub">seed 状态条目</span>
+              </div>
+              <div className={`about-stat ${stats.verifiedCount > 0 ? 'is-verified' : ''}`}>
+                <span className="about-stat-label">已核验</span>
+                <strong>{stats.verifiedCount}</strong>
+                <span className="about-stat-sub">verified 状态条目</span>
+              </div>
+            </div>
+            <p>
+              <strong>历史疆域：</strong>为简化示意，非精确边界；斜线纹理为未细分陆地 / 属地兜底示意。
+            </p>
+            <p>
+              <strong>底图：</strong>Natural Earth 1:50m（Public Domain）。
+            </p>
+            <p>
+              <strong>事件来源：</strong>以 Wikipedia 条目及公开档案外链为主；详情面板保留可点击的史料来源链接。
+            </p>
+          </section>
+
+          <section className="about-section about-ai-feedback" data-testid="about-ai-feedback">
+            <h3>
+              <ShieldCheck size={15} strokeWidth={1.8} aria-hidden="true" />
+              AI 辅助整理声明与反馈
+            </h3>
+            <div className="about-ai-statement" data-testid="about-ai-statement">
+              <AlertTriangle size={17} strokeWidth={1.8} aria-hidden="true" />
+              <p>
+                数据由 AI 辅助整理与初步校验，尚未逐条替代人工史料核验；历史疆域为示意。如发现史实、日期、来源或边界错误，请通过 GitHub Issues 反馈指正。
+              </p>
+            </div>
           </section>
 
           <div className="about-columns">
-            <section className="about-section">
+            <section className="about-section about-background-reading" data-testid="background-reading">
               <h3>
-                <Database size={15} strokeWidth={1.8} aria-hidden="true" />
-                数据与底图
+                <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
+                背景阅读 · 时间轴之外
               </h3>
               <p>
-                <strong>底图：</strong>Natural Earth 1:110m Admin 0 Countries（v5.1.2，公有领域）。仅作现代国界地理参照，
-                不代表历史疆界；历史疆域图层 <code>territories.geojson</code> 目前为空种子。
+                <strong>《大宪章》（1215）</strong>早于本应用 1600–2025 年的主时间轴，因此不伪装成带日期的地图事件；
+                它作为英国宪政传统的前史放在这里阅读。它与时间轴中的《权利请愿书》（1628）及《1689年权利法案》前后相承。
               </p>
-              <p>
-                <strong>事件：</strong>依据公开历史资料整理，每条记录保留英文标题与公开 Wikipedia 条目链接。
-                详情面板的「史料来源」可点击，由系统默认浏览器打开；应用本身不请求来源页面。
-              </p>
-              <p>
-                <strong>离线：</strong>地图样式、边界 GeoJSON、标记、界面与字体均来自安装包或系统本地；
-                没有在线瓦片、在线字体、在线 API、遥测或 API Key。运行时网络请求会被主进程拦截。
-              </p>
+              <a
+                className="about-background-link"
+                data-testid="background-magna-carta"
+                href={MAGNA_CARTA_URL}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openExternal(MAGNA_CARTA_URL);
+                }}
+              >
+                <span>
+                  <strong>Magna Carta</strong> · 大宪章（1215）— 公开背景条目
+                </span>
+                <ExternalLink size={15} strokeWidth={1.8} aria-hidden="true" />
+              </a>
             </section>
 
             <section className="about-section">
@@ -196,20 +268,24 @@ export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: Abo
             </section>
           </div>
 
-          <section className="about-section about-runtime">
+          <section className="about-section about-runtime" data-testid="about-runtime">
             <h3>
-              <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-              本机信息与许可
+              <Info size={15} strokeWidth={1.8} aria-hidden="true" />
+              日志位置与本机信息
             </h3>
+            <p>
+              <strong>默认日志位置：</strong><code>%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log</code>
+              。该日志仅用于排查启动 / 运行问题，不是事件来源。
+            </p>
             <div className="runtime-grid">
-              <span>版本</span>
-              <code>
-                {appInfo ? `${appInfo.version} · Electron ${appInfo.electron} · Chromium ${appInfo.chrome}` : '读取中…'}
-              </code>
+              <span>当前日志</span>
+              <code data-testid="about-log-path">{appInfo?.logPath ?? DEFAULT_LOG_PATH}</code>
               <span>用户数据</span>
               <code>{appInfo?.userDataPath ?? '%APPDATA%\\AngloAmericanHistoryAtlas'}</code>
-              <span>运行日志</span>
-              <code>{appInfo?.logPath ?? '%APPDATA%\\AngloAmericanHistoryAtlas\\logs\\main.log'}</code>
+              <span>运行环境</span>
+              <code>
+                {appInfo ? `Electron ${appInfo.electron} · Chromium ${appInfo.chrome} · Node ${appInfo.node}` : '读取中…'}
+              </code>
             </div>
             <p className="license-line">
               第三方组件：Electron（MIT）、React（MIT）、MapLibre GL JS（BSD-3-Clause）、Lucide（ISC）。
@@ -219,7 +295,7 @@ export function AboutDialog({ open, appInfo, stats, onClose, onOpenSource }: Abo
         </div>
 
         <div className="about-footer">
-          <span>离线典藏 · 1600—2025</span>
+          <span>英美历史地图 · 1600—2025</span>
           <button type="button" className="paper-action-button about-return" onClick={onClose}>
             返回地图
           </button>

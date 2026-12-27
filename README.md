@@ -55,6 +55,8 @@ v19 现代参考边界全局清晰化：[1654–1812 开关对照](docs/screensh
 
 v20 全局搜索并入日期跳转：[1776 年日期建议](docs/screenshots/73-search-date-suggestion-1776.png) · [日粒度建议放大](docs/screenshots/74-search-date-suggestion-day-detail.png) · [1776-07-04 跳转成功](docs/screenshots/75-search-date-jump-day.png) · [1776-07 跳转保留英国筛选/空态](docs/screenshots/76-search-date-jump-month-filtered.png) · [文本搜索兼容](docs/screenshots/77-search-date-text-search.png)
 
+v21 状态提示收口到“关于与来源”：[干净顶栏/全图](docs/screenshots/78-topbar-clean.png) · [关于与来源顶部](docs/screenshots/79-about-sources-top.png) · [数据状态与免责声明](docs/screenshots/80-about-sources-data-ai.png) · [AI 声明与日志](docs/screenshots/81-about-sources-log.png) · [小窗滚动不溢出](docs/screenshots/82-about-sources-small-window.png)
+
 
 
 历史地图视觉验收（v2，实际窗口）：[1756 欧洲居中（15 个目标标签）](docs/screenshots/13-history-1756-europe.png) · [1654 跨大西洋](docs/screenshots/11-history-1654-atlantic.png) · [1654 英国放大](docs/screenshots/12-history-1654-uk.png) · [1776](docs/screenshots/14-history-1776.png) · [1861](docs/screenshots/15-history-1861.png) · [1700 默认](docs/screenshots/10-history-1700-refined.png)。

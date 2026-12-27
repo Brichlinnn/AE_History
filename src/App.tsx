@@ -865,8 +865,6 @@ export default function App(): JSX.Element {
         events={events}
         places={places}
         placeEventCounts={placeEventCounts}
-        seedCount={stats.seedCount}
-        verifiedCount={stats.verifiedCount}
         searchInputRef={searchInputRef}
         onSelectEvent={handleSearchSelectEvent}
         onSelectPlace={handleSelectPlace}
@@ -913,7 +911,6 @@ export default function App(): JSX.Element {
             cameraAbortNonce={cameraAbortNonce}
             mapLayers={mapLayers}
             keyboardPanEnabled={!aboutOpen}
-            seedCount={stats.seedCount}
             displayStartDate={startDate}
             onSelectEvent={handleSelectEvent}
             onSelectPlace={handleSelectPlace}

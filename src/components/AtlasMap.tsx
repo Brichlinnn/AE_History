@@ -94,7 +94,6 @@ interface AtlasMapProps {
   cameraAbortNonce?: number;
   mapLayers: MapLayerState;
   keyboardPanEnabled?: boolean;
-  seedCount: number;
   displayStartDate: string;
   onSelectEvent: (event: HistoryEvent) => void;
   onSelectPlace: (place: Place) => void;
@@ -593,7 +592,6 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
     cameraAbortNonce = 0,
     mapLayers,
     keyboardPanEnabled = true,
-    seedCount,
     displayStartDate,
     onSelectEvent,
     onSelectPlace,
@@ -2217,18 +2215,6 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
           跨大西洋
         </button>
       </div>
-
-      {seedCount > 0 ? (
-        <div className="seed-corner-notice" data-testid="seed-notice" role="note">
-          <AlertTriangle size={13} strokeWidth={2} aria-hidden="true" />
-          <span>含演示数据，来源待核</span>
-        </div>
-      ) : (
-        <div className="seed-corner-notice is-clean" data-testid="seed-notice" role="note">
-          <span className="clean-dot" aria-hidden="true" />
-          <span>全部来源已核验</span>
-        </div>
-      )}
 
       {mapLayers.territories && selectedTerritory && selectedTerritoryModel && (
         <aside className="territory-note" data-testid="territory-note" aria-label="历史疆域详情">

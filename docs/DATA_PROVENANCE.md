@@ -4,6 +4,8 @@
 > 生成器：`scripts/build-data.mjs`
 > 种子源：`scripts/sources/places.mjs`、`events-uk.mjs`、`events-us-early.mjs`、`events-us-modern.mjs`、`events-shared.mjs`
 
+> **现行 UI 口径（v21，2026-12-27）**：顶栏“离线运行/演示数据 N”和地图右下角“含演示数据，来源待核”浮框已删除；软件版本、仓库/Issues/Releases、离线说明、数据状态与免责声明、AI 辅助整理声明和日志位置统一收口在右上角“关于与来源”弹窗。数据源、生成物、seed/verified 统计与核验规则未改变。
+
 ## 1. 统计快照
 
 | 项目 | 数值 |
@@ -70,7 +72,7 @@ US 事件中有 1840 年前后的建国前殖民地事件与部分发生在美�
   《1965 年投票权法》签署日 1965-08-06、1868-06-02 首届 TUC 大会、1963-04-30 布里斯托公交抵制、
   1846-06-26 谷物法正式成为法律、1952-12-05 伦敦烟雾事件、2025-04-27 利物浦提前夺得英超冠军、
   2025-11-04 马姆达尼当选纽约市长。由于来源链接页面本身仍未被直接抓取核对，这些事件仍不标为
-  `verified`，界面统一显示「含演示数据，来源待核」。
+  `verified`，事件详情来源状态仍标为「演示数据 · 来源待核」；v21 起顶栏与地图角标不再重复显示，当前总体状态统一收口在“关于与来源”弹窗（演示 / 学习数据，来源待逐条人工核验；seed=演示/待核，verified=已核验）。
 - 2026-12-26 内容审计补强新增 30 条事件（例如 1807 年英国《废除奴隶贸易法案》、朝鲜战争、柏林墙、
   阿富汗战争、斯托克顿—达灵顿铁路，以及 Edinburgh/Liverpool/Bristol/Oxford/Cambridge/Jamestown、
   Gettysburg 的地点事件）；通用网络搜索对日期做了辅助核对，但 Wikipedia 页面仍未能直接打开，
@@ -115,3 +117,10 @@ npm run verify:data
 - **地点**：`places.mjs`/`placeHistory.mjs` 新增 `kayak-island,kodiak,sitka,juneau,skagway,anchorage,fairbanks,dutch-harbor,prudhoe-bay,valdez,waimea-kauai,honolulu` 12个；已有 `pearl-harbor` 补历史元数据（founded1908）。总地点149（16关键地点不变）。Sitka founded1799/historical New Archangel1799–1867；Kodiak1784；Honolulu1804；Juneau1880；Skagway1897；Valdez1898；Fairbanks1903；Anchorage1914；Dutch Harbor1941；Pearl Harbor1908；Prudhoe Bay1968；Waimea1778；Kayak Island1741。不是永久定居点历史断言，是年代显示门槛；早于美国主权时期的现代城市不显示为美国/英国城市。
 - **v12 疆域概述**：134 features 全部带 `overview_zh`（35–70字，7个land fallback精确27字通用句）；DATA_GUIDE §16 记录中文类型映射与校验；`npm run data:build`重新生成 territories，source_url均沿用源定义未新造链接。
 - **疆域来源**：新增阿拉斯加/Hawaii链全部从同仓库 Natural Earth **1:50m admin-1** `US-AK`（62 polygons，含Aleutians）与 `US-HI`（8 polygons，含Midway）直接经 `keep_tiny:true` 清理，仍为公开领域 Natural Earth 海岸线；阿拉斯加与加拿大育空/BC只采用 NE 的 `US-AK`/`CAN` 分界，未改写精确条约界，示意图仍 seed。`territories.geojson` 最终 **134 features / 25,100,099 bytes (约23.94 MiB) / 296,400 vertices**（122 territory +7 land +5 internal）；全部seed。详见 DATA_GUIDE §15 / ACCEPTANCE §27。
+
+## 7. v21：状态提示、统一来源入口与反馈渠道（2026-12-27）
+
+- **状态提示**：删除顶栏“离线运行”与“演示数据 N / 已核验 N”徽章、地图右下角“含演示数据，来源待核 / 全部来源已核验”浮框，不留隐藏占位；保留唯一右上角“关于与来源”，顶栏搜索保持居中。
+- **现行来源口径（与 UI 一致）**：当前390条事件全部为 `seed`（演示/学习数据、来源待逐条人工核验），`verified` 0 条；历史疆域134 features（122 territory +7 land +5 internal）为简化示意、非精确边界，斜线纹理仅作未细分陆地/属地兜底；底图 Natural Earth 1:50m Public Domain；事件来源以 Wikipedia 条目及公开档案外链为主。详情页仍保留每条来源链接与状态 chip，细节不因顶栏去重而消失。
+- **统一收口内容**：关于与来源弹窗本地读取 `package.json` 版本显示 `v0.1.0`；列仓库/Issues/Releases 三个真实链接；说明应用/底图/疆域/事件/地点全内置，不请求在线瓦片/API/字体；外链只在用户点击时经 shell.openExternal 由系统浏览器打开，应用不加载或内嵌在线页；附 AI 辅助整理与初步校验声明（尚未逐条替代人工史料核验，发现错误请 GitHub Issues 反馈指正）；日志 `%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log` 仅排查启动/运行问题、不是事件来源。主进程白名单只新增项目自身 `github.com/Brichlinnn/AE_History` 路径前缀。
+- **不变项**：未改事件、地点、疆域数据源或 data 生成物；时间轴、自动聚焦、搜索、图层、筛选排序与离线打包逻辑不变。验证见 STATUS v21 / ACCEPTANCE §37。

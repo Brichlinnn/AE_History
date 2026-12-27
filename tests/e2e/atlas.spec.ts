@@ -269,8 +269,9 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
     await expect(page.locator('[data-testid="key-place-london"]')).toHaveClass(/is-active/);
     await expect(page.locator('[data-testid="key-place-london"]')).toHaveAttribute('data-window-event-ids', 'john-dryden-death');
     await expect(page.locator('[data-testid="place-count-london"]')).toHaveText('1');
-    await expect(page.locator('[data-testid="seed-notice"]')).toContainText('含演示数据，来源待核');
-    await expect(page.locator('.runtime-badge')).toContainText('离线运行');
+    await expect(page.locator('[data-testid="seed-notice"]')).toHaveCount(0);
+    await expect(page.locator('.runtime-badge, .source-badge')).toHaveCount(0);
+    await expect(page.locator('[data-testid="map-stage"]')).not.toContainText('含演示数据，来源待核');
     await expect(page.locator('[data-testid="legend-toggle"]')).toHaveAttribute('aria-expanded', 'false');
     await setKeyDockExpanded(page, true);
     await expect(page.locator('[data-testid="legend-toggle"]')).toHaveAttribute('aria-expanded', 'true');
@@ -735,11 +736,11 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
     await page.locator('[data-testid="about-button"]').click();
     const dialog = page.locator('[data-testid="about-dialog"]');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('关于这座地图');
+    await expect(dialog).toContainText('关于与来源');
     await expect(dialog).toContainText('390');
     await expect(dialog).toContainText('149');
     await expect(dialog).toContainText('Natural Earth');
-    await expect(dialog).toContainText('含演示数据');
+    await expect(dialog).toContainText('当前为演示 / 学习数据');
     await expect(dialog).toContainText(context.userDataDir);
     await expect(dialog).toContainText('logs\\main.log');
     await expect(dialog).toContainText('Space');

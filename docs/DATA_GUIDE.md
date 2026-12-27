@@ -4,6 +4,8 @@
 > 适用：`data/events.json`、`data/places.json`、`data/key_places.json`、`data/territories.geojson`、`scripts/sources/*.mjs`
 > 本阶段只做数据治理、来源审查与 schema 兼容升级；不重写 UI，不批量添加事件。UI 只读取旧的基础字段，新增字段均为可选。
 
+> **现行 UI 口径（v21，2026-12-27）**：顶栏已删除“离线运行”“演示数据 N / 已核验”徽章，地图右下角已删除“含演示数据，来源待核”浮框。软件版本、仓库/反馈/发布链接、离线说明、数据状态与免责声明、AI 辅助整理声明及日志位置统一收口到右上角“关于与来源”弹窗；事件详情内的来源状态 chip 仍保留 seed/verified 含义。下文历史章节中的旧徽章、旧图例脚注、旧现代参考线描述仅为当时记录，以本注和文末 §17 的现行口径为准。
+
 ## 1. 总则
 
 1. **真实优先于完整**：不确定的日期、人物、动机、意义、关联关系不要填；可选字段宁愿为 `null` 或空数组。
@@ -107,7 +109,7 @@
 
 ### 4.1 状态定义
 
-- `seed`：可由模型/编辑整理，已有 `source_url`/`source_title`/`source_publisher`，但尚未完成逐条来源核验。界面显示“演示数据 · 来源待核”。
+- `seed`：可由模型/编辑整理，已有 `source_url`/`source_title`/`source_publisher`，但尚未完成逐条来源核验。事件详情来源状态仍显示“演示数据 · 来源待核 / seed 状态条目”；v21 起顶栏与地图角标不再重复显示，总体状态在“关于与来源”的“数据状态与免责声明”统一说明。
 - `verified`：人工打开来源页面逐条核对以下全部项目，且来源等级满足 §2：
   1. 标题（中英文）所指事件与来源一致；
   2. `date_start`/`date_end`/`date_precision` 与来源一致，且没有把签署日/生效日/纪念日混用；
@@ -243,7 +245,7 @@ npm run build
 | `label_lng` / `label_lat` | 可选标签锚点；为避免与关键地点/事件标记碰撞，锚点可在示意区域附近人工偏移（不是精确地理中心） |
 
 - **年份快照解释**：显示与过滤按当前窗口起始年份（`displayStartDate` 的日历年）决定，区间边界以日历年快照近似（如美国 `1776-01-01` 起显示独立阶段；1861–1864 显示 Union/Confederacy 示意，1865 起恢复 United States）。字段虽为 ISO 日期，语义是年粒度示意边界，不是精确到日的历史结论。
-- **现代参考边界**：`countries.geojson` 仍是 Natural Earth 1:110m（公有领域）现代国界，不参与 `territories.geojson` 的 seed 来源计数；历史层开启时以极低不透明度作为参考（并有独立开关）。历史层关闭时现代边界略增强；可同时关闭。不得把现代国界与历史多边形渲染为同一精确边界声明。
+- **现代参考边界（现行 v19/v21）**：`countries.geojson` 是 Natural Earth 1:50m（公有领域，242 features）现代国界，不参与 `territories.geojson` 的 seed 来源计数。默认关闭且关闭时双图层完全隐藏；开启时全时间轴/全区域生效，样式为亮冷色 `#e6f4ff` 虚线（opacity 0.90、dash `[5,4]`、zoom 线宽 1.2–2.8px），下方深色 `#06131d` 光晕（opacity 0.48、宽 3.2–4px）；顺序在历史填充/边界实线之后、DOM 事件标记/关键地点/标签之前，不随历史层开关改变。图例只保留短句“现代参考边界：亮色虚线”，不再重复旧版极淡/长脚注；不得把现代国界与历史多边形渲染为同一精确边界声明。
 
 ### 11.3 动态标签（`src/lib/historicalMap.ts`）
 
@@ -309,7 +311,7 @@ npm run build
 
 - **海陆**：MapLibre background `#091826`（深海军蓝）+ CSS `.map-vignette` 中心微亮/边缘压暗的极淡径向层次；`countries-fill` 是常驻暖石板陆底色 `#2b3837`、`fill-opacity:1`（任何年份、任何历史图层开关都可见）；本地经纬网 line-opacity 0.065。现代参考边界 `countries-outline` 为可选细点线，默认 **不可见**、`line-opacity:0.055`、`line-dasharray:[1.1,3.4]`，不再随历史层开关改变透明度，不抢历史边界。
 - **历史图层**：`territories-fill` paint 使用 feature `fill_color` + `fill_opacity`；`territories-outline` 使用 feature `stroke_color` + `stroke_opacity`，**细实线**（无 `line-dasharray`），line-width 随 zoom `0.5→0.9→1.4`（zoom1.5/4/8）。色调：英国/UK `#b8584e/#ee9d8a`（陶土红），法国 `#42649d`（靛蓝），西班牙 `#ae873e`（赭金），Habsburg `#c09a48`（琥珀），普鲁士/德国 `#58798c`（钢灰蓝），荷兰 `#c98748`（暖沙橙），波兰-立陶宛 `#946c9c`（玫瑰紫），瑞典 `#4b8b9a`（钢青），丹麦-挪威 `#789eab`（冰蓝灰），奥斯曼 `#4f9278`（青绿），早期英属殖民地/加拿大 `#7e9784`，Indigenous `#8e8262` 仅 0.03 填充/0.10 描边。填充透明度 0.20–0.27（原住民例外）。相邻主要政权无大面积重叠；低透明原住民为大平原重叠示意，不作为精确边界。
-- **图例/开关**：三开关默认 `territories:true, labels:true, modernBoundaries:false`；现代参考在 Legend hint 中注明“默认关闭；开启后仅作为极淡细点线现代国界参考”，图例脚注“历史疆域为简化示意（seed，来源待核），非精确边界；现代参考默认关闭。”；底图署名更新为 `Natural Earth 1:50m · Public Domain`。localStorage key 仍 `uk-us-history-atlas.map-layers.v1`，存档中旧用户曾开启的现代参考值仍会按其保存值恢复（不强制覆盖用户设置）；新/无存档默认关。
+- **图例/开关（现行 v17/v18/v19/v21）**：三开关默认 `territories:true, labels:true, modernBoundaries:false`；国家图例与筛选统一短名“英国 / 英属、美国 / 英属北美、英美共有、其他”；保留“圆点大小 · 重要度 1–5”“当年代关键地点 / 当前窗口有事件”、单行短图例“斜线：未细分/属地兜底示意”“现代参考边界：亮色虚线”；图层行用明确开关+开/关文字，底部摘要“图例与图层 2 / 3”。底图 Public Domain、事件来源 Wikipedia/来源待核、seed/非精确边界长脚注不再在图例重复，统一归入“关于与来源”弹窗。localStorage key 仍 `uk-us-history-atlas.map-layers.v1`，旧用户保存值仍恢复。
 - **城市/事件**：普通 city dot 7px 深色核心、小号象牙边；priority 9px；当前窗口有事件 `is-active` 11px 暖金；选中更亮。计数徽章由旧青底金圈改为 14px 深珊瑚红底+浅象牙描边+白字，贴主 marker 右上。关键地点事件仍合并为一个主 marker，不再额外 event dot；London 在 1756 截图是单一金色点+一个红色 `1` 徽章+右侧“伦敦”标签。非优先级城市在 `is-low-zoom`（<4.5）且非 active/selected 时 CSS 隐藏（DOM/ARIA/计数仍在，放大到 4.5+、聚焦 zoom7、active 或 selected 恢复）；标签无事件缓存问题。
 - **标签**：`.map-label-en` 为亮象牙/浅金衬线大写 12px（overview 9px）600 字重、字距、2px 深色描边/光晕；`.map-label-zh` 暖象牙 10px（overview 7.5px）；海洋淡蓝灰斜体、较低 contrast；聚落为深色半透明药丸、有细边与圆角，和政权标签区分；`NEW NETHERLAND` overview 使用 8px 英文单行（中文不显示）避免被纽约/Boston 标记挡住，PLYMOUTH/DUBLIN overview 只显示英文药丸。长政权名 overview `max-width:78px` 自动折行（NEW / NETHERLAND 等），regional 12px 不折行。运行时 `selectMapLabels` 按 `label_importance` 降序；collision 矩形现在只针对 key marker 的**可见 dot / 可见 label 药丸**、event marker、focus pulse、UI overlay、其他已接受标签，并要求完整在 viewport 内；不再用 28px 透明点击热区挡住标签。每 label 先尝试 primary 再尝试 `label_candidates`（按距中心近到远），全部失败才隐藏并在 `data-collision` / `data-collision-attempts` 留原因；`data-anchor-index` 记录最终锚点序号。标签 `z-index:2`、`pointer-events:none`，低于 key marker dot≥5/event6/脉冲10；高 zoom max_zoom=6.5 自动隐藏政权标签；海洋/聚落 base label 也 max_zoom≈6.2。旧的重复 `BASE_MAP_LABELS.new-amsterdam` 已移除，改由合并后的关键地点标签“新阿姆斯特丹”负责；Dublin 药丸 `active_to` 为 1921-12-31，让 1922+ Irish Free State/Ireland 标签不被它挤掉。
 
@@ -476,3 +478,15 @@ npm run build
 - **兜底可点击修复**：地图 click 的 `queryRenderedFeatures` 现含 `territories-fill`/`territories-indigenous-fill`/`territories-land-fill`，因此 land fallback（以及未被主权覆盖的早期原住民示意）也能打开卡片；此前仅主权层可点。未改时间轴/相机/自动聚焦/暂停/事件合并/搜索筛选核心。
 - **测试**：新增 `tests/unit/territoryCard.test.ts` 5例（全134 feature概述校验与常见政区非空；英文type映射与TS/validator词表对齐且不漏英文；必填/35–90/1–2句/兜底例外；主卡模型无技术字；legacy缺失兜底与source URL条件）；`data.test`断言 `territoryOverviewCount=134`；atlas E2E 新增 v12 territory card（1776大不列颠字号/1707–1800·王国/无SEED技术字/了解更多抽屉/Esc两步/关闭按钮；法国、奥属尼德兰、1801联合王国、非洲land fallback锚点点击/不空白/不溢出/不遮挡地区按钮），并更新旧 New France territory-note用例。截图 `docs/screenshots/32-territory-card-great-britain-1776.png`、`33-territory-card-source-drawer.png`。
 - **流程命令**：`npm run data:build` → `npm run verify:data` → `npm run verify:data:governance` → `npm run lint` → `npm test` → `npm run build` → `npm run dist:win`；最终状态见 STATUS v12 与 ACCEPTANCE §29。
+
+## 17. v21：状态提示收口到“关于与来源”、项目反馈与来源口径
+
+- **界面**：顶栏不再渲染“离线运行”“演示数据 N（已核验）”；地图右下角不再渲染“含演示数据，来源待核 / 全部来源已核验”浮框，不保留隐藏占位。只保留右上角“关于与来源”按钮；顶栏三列对称布局使搜索框在默认1466px窗口及1180最小宽度保持居中，右侧只有该按钮。
+- **统一弹窗**：
+  - 软件与版本：英美历史地图（1600–2025）；版本 `v0.1.0` 通过本机应用信息读取自 `package.json`（`app.getVersion()`），不在启动时联网。
+  - 仓库 https://github.com/Brichlinnn/AE_History ；反馈与纠错 https://github.com/Brichlinnn/AE_History/issues ；发布页 https://github.com/Brichlinnn/AE_History/releases 。主进程外链白名单仅额外允许 `github.com/Brichlinnn/AE_History` 路径前缀；仍拒绝其他 GitHub 项目/仿冒域名。三个链接均经 `shell.openExternal` 在系统浏览器打开，应用内不导航、不加载网页。
+  - 离线说明：应用、地图底图、历史疆域、事件与地点数据全部内置，不请求在线瓦片/API/字体；外链只在用户点击时调用系统浏览器。
+  - 数据状态：当前为演示 / 学习数据，事件来源待逐条人工核验；`seed` = 演示/待核（当前390），`verified` = 已核验（当前0）。历史疆域为简化示意、非精确边界；斜线纹理为未细分陆地/属地兜底示意。底图 Natural Earth 1:50m（Public Domain）；事件来源以 Wikipedia 条目及公开档案外链为主。
+  - AI 声明原文：数据由 AI 辅助整理与初步校验，尚未逐条替代人工史料核验；历史疆域为示意。如发现史实、日期、来源或边界错误，请通过 GitHub Issues 反馈指正。不以“AI 审核保证准确”等绝对表述替代人工核验。
+  - 日志：%APPDATA%\AngloAmericanHistoryAtlas\logs\main.log 仅用于排查启动/运行问题，不是事件来源；弹窗同时显示当前本机实际日志路径与用户数据目录。
+- **数据治理不变**：未改任何事件/地点/疆域数据源或生成物；当前 390 seed / 0 verified 的口径不变，不因隐藏顶栏徽章而升级或删除数据状态，详情来源 chip、疆域示意卡与 About 继续如实说明。

@@ -6363,3 +6363,265 @@ kbd {
     animation: none;
   }
 }
+
+/* ─────────────────────────── v21 topbar cleanup & unified About/Sources ─────────────────────────── */
+
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 540px) minmax(0, 1fr);
+  column-gap: 22px;
+}
+
+.topbar .brand {
+  justify-self: start;
+}
+
+.topbar .search-box {
+  justify-self: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.topbar .topbar-actions {
+  justify-self: end;
+  margin-left: 0;
+}
+
+@media (max-width: 1340px) {
+  .topbar {
+    column-gap: 14px;
+  }
+}
+
+.about-software,
+.about-offline,
+.about-data-status,
+.about-ai-feedback {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(37, 55, 61, 0.14);
+}
+
+.about-software-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 2px;
+}
+
+.about-software-name {
+  color: #1d3640;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.about-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border: 1px solid rgba(120, 101, 69, 0.25);
+  border-radius: 999px;
+  color: #675e51;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.about-version strong {
+  color: #7a542e;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.about-section .about-version-note {
+  margin: 0 0 10px;
+  color: #7b7264;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.about-project-links {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.about-project-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid rgba(107, 91, 61, 0.22);
+  border-radius: 6px;
+  background: rgba(255, 253, 247, 0.42);
+  color: #3e4e50;
+  font-size: 12px;
+  line-height: 1.45;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.about-project-link:hover {
+  border-color: rgba(126, 95, 48, 0.6);
+  background: rgba(248, 233, 205, 0.66);
+}
+
+.about-project-link-label {
+  flex: 0 0 70px;
+  color: #334c54;
+  font-weight: 600;
+}
+
+.about-project-link code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: #355f6b;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.about-project-link svg {
+  flex: none;
+  color: #8c6a3f;
+}
+
+.about-data-status .about-stats {
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+
+.about-data-status .about-stat-label {
+  font-size: 10.5px;
+  letter-spacing: 0.035em;
+}
+
+.about-data-status .about-stat-sub {
+  font-size: 10.5px;
+}
+
+.about-ai-statement {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(177, 126, 55, 0.25);
+  border-radius: 7px;
+  background: rgba(201, 152, 81, 0.11);
+  color: #6b5740;
+}
+
+.about-ai-statement svg {
+  flex: none;
+  margin-top: 3px;
+  color: #9c6a30;
+}
+
+.about-section .about-ai-statement p {
+  margin: 0;
+  color: #6b5740;
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.about-columns .about-background-reading {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.about-runtime .runtime-grid {
+  margin-top: 9px;
+}
+
+.about-runtime .runtime-grid code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop {
+    padding: 14px;
+  }
+
+  .about-dialog {
+    max-height: calc(100vh - 28px);
+  }
+
+  .about-header {
+    padding: 16px 18px 13px;
+  }
+
+  .about-brand h2 {
+    font-size: 24px;
+  }
+
+  .about-scroll {
+    padding: 17px 18px 10px;
+  }
+
+  .about-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-columns {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .about-footer {
+    padding: 11px 18px 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .about-software-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .about-software-name {
+    font-size: 18px;
+  }
+
+  .about-project-link {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .about-project-link-label {
+    flex-basis: auto;
+  }
+
+  .about-project-link code {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .about-stat strong {
+    font-size: 24px;
+  }
+}
+
+@media (max-height: 600px) {
+  .modal-backdrop {
+    padding: 14px;
+  }
+
+  .about-dialog {
+    max-height: calc(100vh - 28px);
+  }
+}

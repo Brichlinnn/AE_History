@@ -35,7 +35,11 @@ export function isAllowedExternalUrl(rawUrl: unknown): rawUrl is string {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    return ALLOWED_HOSTS.has(parsed.hostname.toLowerCase());
+    const host = parsed.hostname.toLowerCase();
+    if (ALLOWED_HOSTS.has(host)) return true;
+    // The About/Sources dialog exposes the project's own repository, issues
+    // and releases. Keep GitHub access scoped to that project path.
+    return host === 'github.com' && /^\/Brichlinnn\/AE_History(?:\/|$)/i.test(parsed.pathname);
   } catch {
     return false;
   }

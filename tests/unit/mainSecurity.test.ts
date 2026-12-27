@@ -51,6 +51,12 @@ describe('external source URL allowlist', () => {
     expect(isAllowedExternalUrl('https://en.wikipedia.org/wiki/Boston_Tea_Party')).toBe(true);
     expect(isAllowedExternalUrl('https://www.nps.gov/places/boston.htm')).toBe(true);
     expect(isAllowedExternalUrl('https://www.archives.gov/exhibits')).toBe(true);
+    expect(isAllowedExternalUrl('https://github.com/Brichlinnn/AE_History')).toBe(true);
+    expect(isAllowedExternalUrl('https://github.com/Brichlinnn/AE_History/issues')).toBe(true);
+    expect(isAllowedExternalUrl('https://github.com/Brichlinnn/AE_History/releases')).toBe(true);
+    expect(isAllowedExternalUrl('https://github.com/other/project')).toBe(false);
+    expect(isAllowedExternalUrl('https://github.com/Brichlinnn/AE_History_evil')).toBe(false);
+    expect(isAllowedExternalUrl('https://github.com.evil.example/Brichlinnn/AE_History')).toBe(false);
     expect(isAllowedExternalUrl('javascript:alert(1)')).toBe(false);
     expect(isAllowedExternalUrl('file:///C:/Windows/System32/calc.exe')).toBe(false);
     expect(isAllowedExternalUrl('https://en.wikipedia.org.evil.example/wiki/Test')).toBe(false);

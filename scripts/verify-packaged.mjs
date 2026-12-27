@@ -10,6 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const executablePath = path.resolve(
   process.argv[2] ?? path.join(root, 'release', 'win-unpacked', 'AngloAmericanHistoryAtlas.exe'),
 );
+const expectedVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 if (!fs.existsSync(executablePath)) {
   throw new Error(`Packaged executable not found: ${executablePath}. Run "npm run dist:win" first.`);
 }
@@ -58,7 +59,17 @@ try {
   // 1700's London event is merged into the key-place primary: no separate event dot.
   assert.equal(await page.locator('[data-testid^="event-marker-"]').count(), 0);
   assert.equal((await page.locator('[data-testid="place-count-london"]').innerText()).trim(), '1');
-  assert.match(await page.locator('[data-testid="seed-notice"]').innerText(), /含演示数据，来源待核/);
+  // v21: status badges/corner notice moved into the single About/Sources dialog.
+  assert.equal(await page.locator('[data-testid="seed-notice"], .runtime-badge, .source-badge').count(), 0);
+  assert.doesNotMatch(await page.locator('.topbar').innerText(), /离线运行|演示数据\s*\d/);
+  await page.locator('[data-testid="about-button"]').click();
+  await page.waitForSelector('[data-testid="about-dialog"]');
+  assert.equal((await page.locator('[data-testid="about-version"]').innerText()).trim(), `v${expectedVersion.replace(/^v/, '')}`);
+  assert.match(await page.locator('[data-testid="about-dialog"]').innerText(), /AI 辅助整理声明与反馈/);
+  assert.equal(await page.locator('.about-project-link').count(), 3);
+  assert.equal(await page.locator('[data-testid="about-issues-link"]').getAttribute('href'), 'https://github.com/Brichlinnn/AE_History/issues');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="about-dialog"]', { state: 'detached' });
 
   const runtime = await electronApp.evaluate(({ app }) => ({
     isPackaged: app.isPackaged,

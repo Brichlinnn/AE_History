@@ -1,4 +1,4 @@
-import { AlertTriangle, Info, ShieldCheck, WifiOff } from 'lucide-react';
+import { Info } from 'lucide-react';
 import type { RefObject } from 'react';
 import type { DateJumpTarget } from '../lib/searchDateJump';
 import type { HistoryEvent, Place } from '../types/historyAtlas';
@@ -9,8 +9,6 @@ interface TopBarProps {
   events: HistoryEvent[];
   places: Place[];
   placeEventCounts: Map<string, number>;
-  seedCount: number;
-  verifiedCount: number;
   searchInputRef: RefObject<HTMLInputElement>;
   onSelectEvent: (event: HistoryEvent) => void;
   onSelectPlace: (place: Place) => void;
@@ -22,8 +20,6 @@ export function TopBar({
   events,
   places,
   placeEventCounts,
-  seedCount,
-  verifiedCount,
   searchInputRef,
   onSelectEvent,
   onSelectPlace,
@@ -54,22 +50,6 @@ export function TopBar({
       />
 
       <div className="topbar-actions">
-        <span className="runtime-badge" title="所有地图、史料与字体均来自本地安装包，运行时不加载网络资源">
-          <WifiOff size={13} strokeWidth={1.9} aria-hidden="true" />
-          离线运行
-        </span>
-        {seedCount > 0 ? (
-          <span className="source-badge seed" title="含来源待核的演示数据；详见「关于与来源」">
-            <AlertTriangle size={13} strokeWidth={1.9} aria-hidden="true" />
-            演示数据 {seedCount}
-            {verifiedCount > 0 ? ` · 已核验 ${verifiedCount}` : ''}
-          </span>
-        ) : (
-          <span className="source-badge verified" title="全部来源与日期已核验">
-            <ShieldCheck size={13} strokeWidth={1.9} aria-hidden="true" />
-            已核验 {verifiedCount}
-          </span>
-        )}
         <button
           type="button"
           className="about-button"
