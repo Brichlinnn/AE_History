@@ -47,6 +47,8 @@ v15 标题/摘要清理对比（1807）：[默认全图](docs/screenshots/46-lef
 
 v16 视觉对齐三态（1807）：[默认全图](docs/screenshots/50-left-panel-v16-1807-default.png) · [筛选全图](docs/screenshots/51-left-panel-v16-1807-filtered.png) · [收起全图](docs/screenshots/52-left-panel-v16-1807-collapsed.png) · [默认面板](docs/screenshots/53-left-panel-v16-1807-default-detail.png) · [筛选面板](docs/screenshots/54-left-panel-v16-1807-filtered-detail.png) · [收起面板](docs/screenshots/55-left-panel-v16-1807-collapsed-detail.png)
 
+v17 紧凑图例与图层（1807）：[收起全图](docs/screenshots/56-left-panel-v17-legend-collapsed.png) · [展开全图](docs/screenshots/57-left-panel-v17-legend-expanded.png) · [收起面板](docs/screenshots/58-left-panel-v17-legend-collapsed-detail.png) · [展开面板](docs/screenshots/59-left-panel-v17-legend-expanded-detail.png)
+
 
 
 历史地图视觉验收（v2，实际窗口）：[1756 欧洲居中（15 个目标标签）](docs/screenshots/13-history-1756-europe.png) · [1654 跨大西洋](docs/screenshots/11-history-1654-atlantic.png) · [1654 英国放大](docs/screenshots/12-history-1654-uk.png) · [1776](docs/screenshots/14-history-1776.png) · [1861](docs/screenshots/15-history-1861.png) · [1700 默认](docs/screenshots/10-history-1700-refined.png)。

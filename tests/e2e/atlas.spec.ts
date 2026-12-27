@@ -274,7 +274,7 @@ test('boots offline with the 1700 window, bundled historical territories, era ke
     await expect(page.locator('[data-testid="legend-toggle"]')).toHaveAttribute('aria-expanded', 'false');
     await setKeyDockExpanded(page, true);
     await expect(page.locator('[data-testid="legend-toggle"]')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('[data-testid="legend"]')).toContainText('Natural Earth');
+    await expect(page.locator('[data-testid="legend"]')).toContainText('英国 / 英属');
     expect(await page.locator('canvas.maplibregl-canvas').count()).toBe(1);
 
     const bridgeInfo = await page.evaluate(async () => {
@@ -757,7 +757,7 @@ test('shows About and legend controls, keeps Escape precedence, and opens a Wiki
     await expect(legendToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.legend-body')).toHaveCount(0);
     await legendToggle.click();
-    await expect(page.locator('[data-testid="legend"]')).toContainText('Natural Earth');
+    await expect(page.locator('[data-testid="legend"]')).toContainText('斜线：未细分/属地兜底示意');
     await legendToggle.click();
     await expect(legendToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.legend-body')).toHaveCount(0);
@@ -1959,8 +1959,13 @@ test('1654 renders early Stuart and colonial polities without modern labels or f
     expect(layers.labelZ).toBeLessThan(layers.keyZ);
     expect(layers.labelPointerEvents).toBe('none');
     await setKeyDockExpanded(page, true);
-    await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('简化示意');
-    await expect(page.locator('[data-testid="legend-territory-note"]')).toContainText('seed');
+    await expect(page.locator('[data-testid="legend-countries"]')).toContainText('英国 / 英属');
+    await expect(page.locator('[data-testid="legend-countries"]')).toContainText('美国 / 英属北美');
+    await expect(page.locator('[data-testid="legend-hatch-note"]')).toContainText('斜线：未细分/属地兜底示意');
+    await expect(page.locator('[data-testid="legend-territory-note"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="map-layer-territories-state"]')).toHaveText('开');
+    await expect(page.locator('[data-testid="map-layer-labels-state"]')).toHaveText('开');
+    await expect(page.locator('[data-testid="map-layer-modern-boundaries-state"]')).toHaveText('关');
     await expect(page.locator('[data-testid="map-layer-territories"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="map-layer-labels"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid="map-layer-modern-boundaries"]')).toHaveAttribute('aria-pressed', 'false');
@@ -3500,9 +3505,9 @@ test('event cards, details, search and stream groups use era-appropriate histori
       return result;
     };
     const optionsBefore = await readCountryOptions();
-    expect(optionsBefore.us).toBe('美国及英属北美（按年代）');
-    expect(optionsBefore.uk).toBe('英国及英属（按年代）');
-    expect(optionsBefore.other).toBe('其他（世界背景）');
+    expect(optionsBefore.us).toBe('美国 / 英属北美');
+    expect(optionsBefore.uk).toBe('英国 / 英属');
+    expect(optionsBefore.other).toBe('其他');
 
     await page.locator('[data-testid="preset-1630"]').click();
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);

@@ -25,10 +25,10 @@ export const STREAM_COUNTRY_FILTER_OPTIONS: ReadonlyArray<{
   label: string;
 }> = [
   { value: 'ALL', label: '全部国家 / 地区' },
-  { value: 'UK', label: '英国及英属（按年代）' },
-  { value: 'US', label: '美国及英属北美（按年代）' },
-  { value: 'BOTH', label: '英美共有（跨大西洋）' },
-  { value: 'OTHER', label: '其他（世界背景）' },
+  { value: 'UK', label: '英国 / 英属' },
+  { value: 'US', label: '美国 / 英属北美' },
+  { value: 'BOTH', label: '英美共有' },
+  { value: 'OTHER', label: '其他' },
 ];
 
 export function hasActiveStreamFilters(filters: StreamFilters): boolean {

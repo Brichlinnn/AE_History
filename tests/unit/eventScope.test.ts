@@ -57,9 +57,9 @@ describe('unified left-panel event scope', () => {
     ]);
     expect(selectScopedEvents(events, ALL_STREAM_FILTERS).map((event) => event.id)).toEqual(events.map((event) => event.id));
     expect(selectScopedEvents(events, ALL_STREAM_FILTERS).some((event) => event.country === 'OTHER')).toBe(true);
-    expect(STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === 'UK')?.label).toBe('英国及英属（按年代）');
-    expect(STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === 'US')?.label).toBe('美国及英属北美（按年代）');
-    expect(STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === 'OTHER')?.label).toBe('其他（世界背景）');
+    expect(STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === 'UK')?.label).toBe('英国 / 英属');
+    expect(STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === 'US')?.label).toBe('美国 / 英属北美');
+    expect(STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === 'OTHER')?.label).toBe('其他');
   });
 
   it('applies country/category/importance as AND and intersects the same predicate with the natural window', () => {
@@ -74,9 +74,9 @@ describe('unified left-panel event scope', () => {
     ]);
     expect(hasActiveStreamFilters(ALL_STREAM_FILTERS)).toBe(false);
     expect(hasActiveStreamFilters(filters)).toBe(true);
-    expect(formatStreamFilterSummary(filters)).toBe('英国及英属（按年代） · 战争');
+    expect(formatStreamFilterSummary(filters)).toBe('英国 / 英属 · 战争');
     expect(formatStreamFilterSummary({ country: 'OTHER', category: 'ALL', importance: 5 })).toBe(
-      '其他（世界背景） · 重要度 5',
+      '其他 · 重要度 5',
     );
   });
 

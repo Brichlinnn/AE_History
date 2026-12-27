@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Layers3 } from 'lucide-react';
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { STREAM_COUNTRY_FILTER_OPTIONS } from '../../lib/eventScope';
 import type { MapLayerKey, MapLayerState } from '../../lib/mapLayerPreferences';
 
 interface MapKeyDockProps {
@@ -20,7 +21,7 @@ const LAYER_OPTIONS: Array<{
   {
     key: 'territories',
     label: '历史疆域',
-    hint: '低对比度简化多边形，seed 示意，非精确边界',
+    hint: '显示历史疆域示意面',
     swatch: 'territory',
     testId: 'map-layer-territories',
   },
@@ -34,11 +35,23 @@ const LAYER_OPTIONS: Array<{
   {
     key: 'modernBoundaries',
     label: '现代参考边界',
-    hint: '默认关闭；开启后仅作为极淡细点线现代国界参考',
+    hint: '显示现代国界参考点线',
     swatch: 'modern',
     testId: 'map-layer-modern-boundaries',
   },
 ];
+
+type LegendCountry = 'UK' | 'US' | 'BOTH' | 'OTHER';
+const LEGEND_COUNTRIES: Array<{ code: LegendCountry; swatch: string }> = [
+  { code: 'UK', swatch: 'uk' },
+  { code: 'US', swatch: 'us' },
+  { code: 'BOTH', swatch: 'both' },
+  { code: 'OTHER', swatch: 'other' },
+];
+
+function countryLegendLabel(code: LegendCountry): string {
+  return STREAM_COUNTRY_FILTER_OPTIONS.find((option) => option.value === code)?.label ?? code;
+}
 
 /**
  * Bottom map-key dock. The summary is always available; the expanded legend
@@ -83,34 +96,26 @@ export function MapKeyDock({
       >
         <span className="legend-toggle-title">
           <Layers3 size={14} strokeWidth={1.8} aria-hidden="true" />
-          地图图例与图层
+          图例与图层
         </span>
         <span className="legend-toggle-trailing">
-          <span className="legend-toggle-meta">{activeLayers} / {LAYER_OPTIONS.length} 开启</span>
+          <span className="legend-toggle-meta" aria-label={`已开启 ${activeLayers} / ${LAYER_OPTIONS.length} 个图层`}>
+            {activeLayers} / {LAYER_OPTIONS.length}
+          </span>
           {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
         </span>
       </button>
 
       {expanded && (
         <div id="map-key-dock-panel" className="legend-body map-key-dock-panel" data-testid="map-key-dock-panel">
-          <div className="legend-heading">事件标记 · 按国别</div>
-          <div className="legend-countries">
-            <span className="legend-country">
-              <span className="legend-event-dot country-uk" aria-hidden="true" />
-              英国 / 英属（按年代）
-            </span>
-            <span className="legend-country">
-              <span className="legend-event-dot country-us" aria-hidden="true" />
-              美国 / 英属北美（按年代）
-            </span>
-            <span className="legend-country">
-              <span className="legend-event-dot country-both" aria-hidden="true" />
-              英美共有（跨大西洋）
-            </span>
-            <span className="legend-country">
-              <span className="legend-event-dot country-other" aria-hidden="true" />
-              其他（世界背景）
-            </span>
+          <div className="legend-heading">事件标记</div>
+          <div className="legend-countries" data-testid="legend-countries">
+            {LEGEND_COUNTRIES.map((country) => (
+              <span className="legend-country" key={country.code}>
+                <span className={`legend-event-dot country-${country.swatch}`} aria-hidden="true" />
+                {countryLegendLabel(country.code)}
+              </span>
+            ))}
           </div>
           <div className="legend-facts">
             <div className="legend-importance-row">
@@ -120,7 +125,7 @@ export function MapKeyDock({
                 <span className="size-dot size-3" />
                 <span className="size-dot size-5" />
               </span>
-              <span>1 — 5</span>
+              <span>1–5</span>
             </div>
             <div className="legend-place-rows">
               <span className="legend-place-item">
@@ -132,13 +137,13 @@ export function MapKeyDock({
                 当前窗口有事件
               </span>
             </div>
+            <div className="legend-hatch-row" data-testid="legend-hatch-note">
+              <span className="legend-hatch-swatch" aria-hidden="true" />
+              <span>斜线：未细分/属地兜底示意</span>
+            </div>
           </div>
-          <div className="legend-source">
-            <span>底图：Natural Earth 1:50m · Public Domain</span>
-            <span>事件来源：Wikipedia 条目链接（来源待核）</span>
-          </div>
-          <div className="legend-layer-section">
-            <div className="legend-heading">地图图层 · 可独立关闭</div>
+          <div className="legend-layer-section" data-testid="map-layer-section">
+            <div className="legend-heading">地图图层</div>
             <div className="legend-layer-toggles" role="group" aria-label="地图内容图层">
               {LAYER_OPTIONS.map((option) => (
                 <button
@@ -151,14 +156,16 @@ export function MapKeyDock({
                   onClick={() => onToggleMapLayer(option.key)}
                 >
                   <span className={`legend-layer-swatch legend-layer-swatch-${option.swatch}`} aria-hidden="true" />
-                  <span>{option.label}</span>
-                  <span className="legend-layer-dot" aria-hidden="true" />
+                  <span className="legend-layer-name">{option.label}</span>
+                  <span className="legend-layer-state" data-testid={`${option.testId}-state`}>
+                    {mapLayers[option.key] ? '开' : '关'}
+                  </span>
+                  <span className="legend-layer-switch" aria-hidden="true">
+                    <span className="legend-layer-knob" />
+                  </span>
                 </button>
               ))}
             </div>
-            <p className="legend-layer-note" data-testid="legend-territory-note">
-              历史疆域为简化示意（seed，来源待核），非精确边界；斜线纹理为未细分陆地/属地兜底（示意）；现代参考默认关闭。
-            </p>
             {mapLayers.territories && !hasTerritorySnapshot && (
               <p className="legend-territory-empty" data-testid="territory-empty-note" role="status">
                 当前年份暂无历史疆域快照；底图仍显示陆地与可选现代参考边界。

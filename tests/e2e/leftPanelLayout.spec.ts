@@ -76,9 +76,9 @@ test('stage3 final layout: prominent badge, compact header, no redundant hints, 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(dockPanel).toBeVisible();
-    await expect(dockPanel).toContainText('Natural Earth');
-    await expect(dockPanel).toContainText('简化示意');
-    await expect(dockPanel.locator('[data-testid^="map-layer-"]')).toHaveCount(3);
+    await expect(dockPanel).toContainText('英国 / 英属');
+    await expect(dockPanel).toContainText('斜线：未细分/属地兜底示意');
+    await expect(dockPanel.locator('.legend-layer-toggle')).toHaveCount(3);
     const overlay = await dockPanel.evaluate((el) => {
       const css = getComputedStyle(el);
       const r = el.getBoundingClientRect();
