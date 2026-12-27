@@ -3476,10 +3476,14 @@ test('event cards, details, search and stream groups use era-appropriate histori
     await expect(page.locator('[data-testid="stream-item"]').first()).toContainText('Death of John Dryden');
     expect(await chipOf('[data-testid="stream-item"]')).toContain('英格兰王国');
     expect(await chipOf('[data-testid="stream-item"]')).not.toContain('英国');
-    let streamTotals = (await page.locator('[data-testid="stream-counts"]').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
-    expect(streamTotals).toContain('英格兰 / 苏格兰王国');
-    expect(streamTotals).toContain('英属北美');
-    expect(streamTotals).not.toContain('美国');
+    await expect(page.locator('[data-testid="stream-total"]')).toHaveAttribute('aria-label', '当前窗口共 1 条事件');
+    const usOptionBefore = (await page.locator('[data-testid="stream-filter-country"] option[value="US"]').textContent())?.trim();
+    const ukOptionBefore = (await page.locator('[data-testid="stream-filter-country"] option[value="UK"]').textContent())?.trim();
+    expect(usOptionBefore).toBe('美国及英属北美（按年代）');
+    expect(ukOptionBefore).toBe('英国及英属（按年代）');
+    expect((await page.locator('[data-testid="stream-filter-country"] option[value="OTHER"]').textContent())?.trim()).toBe(
+      '其他（世界背景）',
+    );
 
     await page.locator('[data-testid="preset-1630"]').click();
     await expect(page.locator('[data-testid="stream-item"]')).toHaveCount(1);
@@ -3489,14 +3493,14 @@ test('event cards, details, search and stream groups use era-appropriate histori
     expect(bostonCardChip).toBe('英属北美BNA');
     expect(bostonCardChip).not.toContain('美国');
     expect(bostonCardChip).not.toContain('US');
-    streamTotals = (await page.locator('[data-testid="stream-counts"]').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
-    expect(streamTotals).toContain('英属北美 1');
-    expect(streamTotals).not.toContain('美国');
-    const usOption = await page.locator('[data-testid="stream-filter-country"] option[value="US"]').textContent();
-    const ukOption = await page.locator('[data-testid="stream-filter-country"] option[value="UK"]').textContent();
-    expect(usOption).toContain('英属北美');
-    expect(usOption).not.toContain('美国 US');
-    expect(ukOption).toContain('英格兰 / 苏格兰王国');
+    // Filter identities and their labels stay stable across the 1700 → 1630
+    // jump; only event/dossier chips change historical names with the era.
+    expect((await page.locator('[data-testid="stream-filter-country"] option[value="US"]').textContent())?.trim()).toBe(
+      usOptionBefore,
+    );
+    expect((await page.locator('[data-testid="stream-filter-country"] option[value="UK"]').textContent())?.trim()).toBe(
+      ukOptionBefore,
+    );
     await bostonCard.click();
     await expect(page.locator('[data-testid="event-detail"]')).toBeVisible();
     expect(await chipOf('[data-testid="event-detail"]')).toBe('英属北美BNA');

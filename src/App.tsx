@@ -23,10 +23,20 @@ import {
   ALL_STREAM_FILTERS,
   getPlaceEventCounts,
   selectPlaceEvents,
-  selectStreamEvents,
   selectWindowEvents,
   type StreamFilters,
 } from './lib/filtering';
+import {
+  DEFAULT_STREAM_SORT,
+  getScopedEventDates,
+  hasActiveStreamFilters,
+  nextScopedEventDate,
+  previousScopedEventDate,
+  selectScopedEvents,
+  selectScopedWindowEvents,
+  sortStreamEvents,
+  type StreamSortMode,
+} from './lib/eventScope';
 import {
   getPlaybackMode,
   getPlaybackTogglePlan,
@@ -74,6 +84,7 @@ export default function App(): JSX.Element {
   const [eventFocusEnabled, setEventFocusEnabled] = useState(EVENT_FOCUS_DEFAULT_ENABLED);
   const [mapLayers, setMapLayers] = useState<MapLayerState>(() => loadMapLayerState());
   const [streamFilters, setStreamFilters] = useState<StreamFilters>(() => ({ ...ALL_STREAM_FILTERS }));
+  const [streamSort, setStreamSort] = useState<StreamSortMode>(DEFAULT_STREAM_SORT);
   const [focusPulse, setFocusPulse] = useState<MapFocusPulse | null>(null);
   const [autoFocusPhase, setAutoFocusPhase] = useState<AutoFocusPhase>('idle');
   const [lastFocusedEventId, setLastFocusedEventId] = useState<string | null>(null);
@@ -177,13 +188,21 @@ export default function App(): JSX.Element {
   const placeById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
   const eventById = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   const placeEventCounts = useMemo(() => getPlaceEventCounts(events), [events]);
-  const windowEvents = useMemo(
+  const rawWindowEvents = useMemo(
     () => selectWindowEvents(events, startDate, endDate),
     [events, startDate, endDate],
   );
+  const scopedEvents = useMemo(
+    () => selectScopedEvents(events, streamFilters),
+    [events, streamFilters],
+  );
+  const scopedWindowEvents = useMemo(
+    () => selectScopedWindowEvents(events, streamFilters, startDate, endDate),
+    [events, streamFilters, startDate, endDate],
+  );
   const streamEvents = useMemo(
-    () => selectStreamEvents(events, startDate, endDate),
-    [events, startDate, endDate],
+    () => sortStreamEvents(scopedWindowEvents, streamSort),
+    [scopedWindowEvents, streamSort],
   );
   const stats = useMemo(() => {
     let seedCount = 0;
@@ -198,24 +217,32 @@ export default function App(): JSX.Element {
     }
     return { seedCount, verifiedCount, earliest, latest, totalEvents: events.length };
   }, [events]);
-  const eventDates = useMemo(
-    () => Array.from(new Set(events.map((event) => event.date_start))).sort(),
-    [events],
+  const eventDates = useMemo(() => getScopedEventDates(events, streamFilters), [events, streamFilters]);
+  const previousEventDate = useMemo(
+    () => previousScopedEventDate(eventDates, currentDate),
+    [currentDate, eventDates],
   );
-  const previousEventDate = useMemo(() => {
-    for (let index = eventDates.length - 1; index >= 0; index -= 1) {
-      if (eventDates[index] < currentDate) return eventDates[index];
-    }
-    return null;
-  }, [currentDate, eventDates]);
   const nextEventDate = useMemo(
-    () => eventDates.find((date) => date > currentDate) ?? null,
+    () => nextScopedEventDate(eventDates, currentDate),
     [currentDate, eventDates],
   );
 
   const selectedEvent = selection?.kind === 'event' ? eventById.get(selection.eventId) ?? null : null;
   const selectedPlace = selection?.kind === 'place' ? placeById.get(selection.placeId) ?? null : null;
   const selectedEventPlace = selectedEvent ? placeById.get(selectedEvent.place_id) ?? null : null;
+  const selectedEventInScopedWindow = Boolean(
+    selectedEvent && scopedWindowEvents.some((event) => event.id === selectedEvent.id),
+  );
+  // A manual search/place-dossier selection outside the persistent filters is
+  // allowed to remain visible as one pinned target; it never joins the scope,
+  // counts, autoplay, or adjacent-event navigation.
+  const pinnedEvent = selectedEvent && !selectedEventInScopedWindow ? selectedEvent : null;
+  const streamHasActiveFilters = hasActiveStreamFilters(streamFilters);
+  const selectedEventOutsideActiveFilters = Boolean(
+    selectedEvent &&
+      streamHasActiveFilters &&
+      !scopedEvents.some((event) => event.id === selectedEvent.id),
+  );
   const placeEventsAll = useMemo(
     () => (selectedPlace ? selectPlaceEvents(events, selectedPlace.id) : []),
     [events, selectedPlace],
@@ -249,10 +276,6 @@ export default function App(): JSX.Element {
     setMapLayers((current) => toggleMapLayer(current, key));
   }, []);
 
-  const handleClearStreamFilters = useCallback(() => {
-    setStreamFilters({ ...ALL_STREAM_FILTERS });
-  }, []);
-
   const clearAutoFocusTimer = useCallback(() => {
     if (autoFocusTimerRef.current !== null) {
       window.clearTimeout(autoFocusTimerRef.current);
@@ -278,6 +301,37 @@ export default function App(): JSX.Element {
     setHandledEventCount(0);
     setAutoFocusGroupIds([]);
   }, []);
+
+  const applyStreamFilters = useCallback(
+    (nextFilters: StreamFilters) => {
+      const unchanged =
+        nextFilters.country === streamFilters.country &&
+        nextFilters.category === streamFilters.category &&
+        nextFilters.importance === streamFilters.importance;
+      if (unchanged) return;
+      // Scope changes are an explicit interruption: cancel any flight/flash
+      // and lock playback in the user's hands. Only an explicit Play/Space may
+      // resume under the new scope.
+      cancelAutoFocus();
+      playbackModeRef.current = 'userPaused';
+      pause();
+      setFocusPulse(null);
+      resetHandledEvents();
+      lastScannedDayRef.current = null;
+      const nextVisible = selectScopedWindowEvents(events, nextFilters, startDate, endDate);
+      setSelection((current) =>
+        current?.kind === 'event' && !nextVisible.some((event) => event.id === current.eventId)
+          ? null
+          : current,
+      );
+      setStreamFilters(nextFilters);
+    },
+    [cancelAutoFocus, endDate, events, pause, resetHandledEvents, startDate, streamFilters],
+  );
+
+  const handleClearStreamFilters = useCallback(() => {
+    applyStreamFilters({ ...ALL_STREAM_FILTERS });
+  }, [applyStreamFilters]);
 
   const scheduleAutoFocusStep = useCallback(
     (token: number, delayMs: number, step: () => void) => {
@@ -539,15 +593,15 @@ export default function App(): JSX.Element {
       resetHandledEvents();
       lastScannedDayRef.current = null;
       jumpToDate(targetDate);
-      startManualDateFocus(events.filter((event) => event.date_start === targetDate));
+      startManualDateFocus(scopedEvents.filter((event) => event.date_start === targetDate));
     },
     [
       cancelAutoFocus,
-      events,
       jumpToDate,
       nextEventDate,
       previousEventDate,
       resetHandledEvents,
+      scopedEvents,
       startManualDateFocus,
     ],
   );
@@ -565,7 +619,7 @@ export default function App(): JSX.Element {
       lastScannedDayRef.current = dayIndex;
       return;
     }
-    const group = findTriggeredEventGroup(events, previous, dayIndex, handledEventIdsRef.current);
+    const group = findTriggeredEventGroup(scopedEvents, previous, dayIndex, handledEventIdsRef.current);
     if (group.length === 0) {
       lastScannedDayRef.current = dayIndex;
       return;
@@ -573,7 +627,7 @@ export default function App(): JSX.Element {
     lastScannedDayRef.current = dateToDayIndex(group[0].date_start);
     jumpToDate(group[0].date_start);
     beginAutoFocusGroup(group);
-  }, [beginAutoFocusGroup, dayIndex, eventFocusEnabled, events, jumpToDate, playing]);
+  }, [beginAutoFocusGroup, dayIndex, eventFocusEnabled, jumpToDate, playing, scopedEvents]);
 
   useEffect(() => {
     if (!focusPulse) return;
@@ -773,10 +827,12 @@ export default function App(): JSX.Element {
       <div className="workspace">
         <LeftPanel
           events={streamEvents}
+          rawWindowCount={rawWindowEvents.length}
           filters={streamFilters}
-          onFiltersChange={setStreamFilters}
+          sortMode={streamSort}
+          onSortChange={setStreamSort}
+          onFiltersChange={applyStreamFilters}
           onClearFilters={handleClearStreamFilters}
-          currentDate={currentDate}
           windowStart={startDate}
           windowEnd={endDate}
           placeById={placeById}
@@ -790,7 +846,8 @@ export default function App(): JSX.Element {
         <section className="stage-area" aria-label="地图与详情">
           <AtlasMap
             data={data as AtlasData}
-            windowEvents={windowEvents}
+            windowEvents={scopedWindowEvents}
+            pinnedEvent={pinnedEvent}
             selectedEventId={selectedEvent?.id ?? null}
             selectedPlaceId={selectedPlace?.id ?? null}
             focusTarget={focusTarget}
@@ -819,6 +876,8 @@ export default function App(): JSX.Element {
               onSelectEvent={handleSelectEvent}
               onClose={handleClosePanel}
               onOpenSource={handleOpenSource}
+              eventOutsideScope={selectedEventOutsideActiveFilters}
+              onClearStreamFilters={handleClearStreamFilters}
             />
           )}
         </section>
@@ -835,6 +894,7 @@ export default function App(): JSX.Element {
         eventFocusEnabled={eventFocusEnabled}
         canPreviousEvent={previousEventDate !== null}
         canNextEvent={nextEventDate !== null}
+        eventScopeFiltered={streamHasActiveFilters}
         onTogglePlay={handleTogglePlay}
         onSeek={handleSeek}
         onSpeedChange={setSpeed}

@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_STREAM_FILTERS,
-  compareByImportance,
   eventIntersectsWindow,
   filterStreamEvents,
   getPlaceEventCounts,
   normalizeSearchText,
   searchAtlas,
   selectPlaceEvents,
-  selectStreamEvents,
   selectWindowEvents,
 } from '../../src/lib/filtering';
 import type { HistoryEvent, Place } from '../../src/types/historyAtlas';
@@ -73,14 +71,7 @@ describe('window intersection', () => {
   });
 });
 
-describe('current-country stream', () => {
-  it('excludes OTHER and sorts by importance descending, then date ascending', () => {
-    const stream = selectStreamEvents(events, '1776-01-01', '1776-12-30');
-    expect(stream.map((event) => event.id)).toEqual(['range-spanning', 'later', 'single-edge']);
-    expect(stream.map((event) => event.importance)).toEqual([5, 5, 4]);
-    expect([...stream].sort(compareByImportance).map((event) => event.id)).toEqual(stream.map((event) => event.id));
-  });
-
+describe('stream filter predicates', () => {
   it('filters stream events by country, category and importance', () => {
     const categorizedEvents = events.map((event) =>
       event.id === 'later' ? { ...event, category: 'war' as const } : event,

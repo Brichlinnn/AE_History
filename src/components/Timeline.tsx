@@ -32,6 +32,7 @@ interface TimelineProps {
   eventFocusEnabled: boolean;
   canPreviousEvent: boolean;
   canNextEvent: boolean;
+  eventScopeFiltered?: boolean;
   onTogglePlay: () => void;
   onSeek: (dayIndex: number) => void;
   onSpeedChange: (speed: PlaybackSpeed) => void;
@@ -53,6 +54,7 @@ export function Timeline({
   eventFocusEnabled,
   canPreviousEvent,
   canNextEvent,
+  eventScopeFiltered = false,
   onTogglePlay,
   onSeek,
   onSpeedChange,
@@ -88,10 +90,14 @@ export function Timeline({
   const spaceHint = playing ? '暂停' : autoFocusPaused ? '锁定暂停（不恢复）' : '播放 / 继续';
   const previousTitle = canPreviousEvent
     ? '上一事件（Shift+←）：跳到上一个事件日期、聚焦闪烁并保持暂停'
-    : '没有上一事件（Shift+←）';
+    : eventScopeFiltered
+      ? '当前筛选下没有上一事件（Shift+←）'
+      : '没有上一事件（Shift+←）';
   const nextTitle = canNextEvent
     ? '下一事件（Shift+→）：跳到下一个事件日期、聚焦闪烁并保持暂停'
-    : '没有下一事件（Shift+→）';
+    : eventScopeFiltered
+      ? '当前筛选下没有下一事件（Shift+→）'
+      : '没有下一事件（Shift+→）';
   const sliderRef = useRef<HTMLInputElement>(null);
   const activePointerId = useRef<number | null>(null);
 

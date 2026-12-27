@@ -10,23 +10,10 @@ export function selectWindowEvents(events: HistoryEvent[], windowStart: string, 
   return events.filter((event) => eventIntersectsWindow(event, windowStart, windowEnd));
 }
 
-export function compareByImportance(a: HistoryEvent, b: HistoryEvent): number {
-  if (a.importance !== b.importance) return b.importance - a.importance;
-  if (a.date_start !== b.date_start) return a.date_start < b.date_start ? -1 : 1;
-  return a.title_en.localeCompare(b.title_en);
-}
-
 export function sortChronologically(a: HistoryEvent, b: HistoryEvent): number {
   if (a.date_start !== b.date_start) return a.date_start < b.date_start ? -1 : 1;
   if (a.importance !== b.importance) return b.importance - a.importance;
   return a.id.localeCompare(b.id);
-}
-
-/** Current-window stream: UK + US + BOTH, highest importance first. */
-export function selectStreamEvents(events: HistoryEvent[], windowStart: string, windowEnd: string): HistoryEvent[] {
-  return selectWindowEvents(events, windowStart, windowEnd)
-    .filter((event) => event.country !== 'OTHER')
-    .sort(compareByImportance);
 }
 
 export interface StreamFilters {
@@ -41,13 +28,16 @@ export const ALL_STREAM_FILTERS: StreamFilters = {
   importance: 'ALL',
 };
 
-export function filterStreamEvents(events: HistoryEvent[], filters: StreamFilters): HistoryEvent[] {
-  return events.filter(
-    (event) =>
-      (filters.country === 'ALL' || event.country === filters.country) &&
-      (filters.category === 'ALL' || event.category === filters.category) &&
-      (filters.importance === 'ALL' || event.importance === filters.importance),
+export function eventMatchesStreamFilters(event: HistoryEvent, filters: StreamFilters): boolean {
+  return (
+    (filters.country === 'ALL' || event.country === filters.country) &&
+    (filters.category === 'ALL' || event.category === filters.category) &&
+    (filters.importance === 'ALL' || event.importance === filters.importance)
   );
+}
+
+export function filterStreamEvents(events: readonly HistoryEvent[], filters: StreamFilters): HistoryEvent[] {
+  return events.filter((event) => eventMatchesStreamFilters(event, filters));
 }
 
 export function selectPlaceEvents(

@@ -645,6 +645,15 @@
 - 状态：`streamFilters` 从 EventStream 本地提升到 `App`（初值 `ALL_STREAM_FILTERS`，传 `filters/onFiltersChange/onClearFilters`）；App 新增 `handleClearStreamFilters`。本阶段 App 仍以旧 `selectStreamEvents` 计算列表基础，`LeftPanel` 内过滤仍只影响列表；自动聚焦/上一/下一/地图/空态语义完全未接新作用域；未加排序/新下拉/OTHER/收起/焦点隔离。
 - 验证（`_tooling/left-panel-logs`）：`npm run lint` exit0；`npm run build` exit0（stage1-build.log）；**`npm test` exit0**（stage1-test.log）：Vitest **20文件/141用例** + Playwright **41/41**（5.4m）全绿，证明拆分无行为回归。仅工作区新增本方案文档及上述组件/App STATUS；不涉及数据/生成物。
 
+## 左侧 UI 改造阶段 2：统一事件作用域 + 排序 + 计数（2026-12-27）
+
+- **纯作用域模块**：新增 `src/lib/eventScope.ts`：`selectScopedEvents(S)` / `selectScopedWindowEvents(T)` / `sortStreamEvents` / `getScopedEventDates` / `previousScopedEventDate` / `nextScopedEventDate` / `classifyStreamEmpty` / `hasActiveStreamFilters` / `formatStreamFilterSummary`；`filtering.ts` 提取 `eventMatchesStreamFilters` 并移除旧“排除 OTHER、固定重要度排序”的 `selectStreamEvents/compareByImportance`。
+- **App 单一事实**：`streamFilters`、`streamSort`（默认 `DEFAULT_STREAM_SORT='importance-desc'`，不持久化）；`rawWindowEvents=W`（含OTHER）；`scopedEvents=S`（全时间轴符合筛选）；`scopedWindowEvents=T`（W∩筛选）；`streamEvents=sort(T,sortMode)`（只用于左侧显示）。左侧列表/总徽章 `T/W`、地图事件标记/关键地点窗口事件计数/epoch-plaque 计数用 T；播放自动聚焦 effect与上一/下一候选日期、`handleNavigateEvent` 的同日组用 S。同日 fitBounds/闪烁/主事件仅 scoped 成员；上一/下一按钮 tooltip 在筛选态明确“当前筛选下没有上一/下一事件”。
+- **筛选/排序契约**：筛选或清除时取消自动聚焦、清 focusPulse/handled/上次扫描日、显式锁定 `userPaused`，不跳时间/窗口/粒度/速度，不自动续播；若选中事件不在新 T 则取消选中/关详情（仍在新 T 保留），地点档案/疆域不强关。排序只改列表 DOM 顺序，不暂停、不取消聚焦、不重置 handled，不影响自动聚焦行进/同日主事件/导航；刷新回重要度优先、筛选保留到会话结束。`ALL` 包含 UK/US/BOTH/OTHER，新增 `OTHER`（其他·世界背景）选项；筛选值用稳定宏观标签（英国及英属按年代/美国及英属北美按年代/英美共有/其他），卡片/详情历史政区标签仍按年代。
+- **搜索手动旁路**：TopBar 搜索仍查全量 E，不改筛选；搜索到范围外事件仍跳日期、暂停 userPaused、打开详情，并由 App 传 `pinnedEvent` 给 AtlasMap 仅临时渲染/聚焦该标记（epoch-plaque 仍只算 T），DetailPanel 显示“此事件不在当前筛选范围 · 已手动定位”及“清除筛选”按钮（清筛选后若事件在窗口 T 仍保留详情）；不进入自动播放序列。
+- **阶段 2 UI（原生控件/过渡样式，阶段 3 会替换最终布局/自定义下拉）**：Header 标题无筛选“时间窗事件”、有筛选“筛选结果”；总计数改为明显徽章（无筛选大数字+条；筛选 `T / W`，aria-label 完整）；移除动态三组小计数；StreamFilterBar 新增稳定标签的国家/类别/重要度原生 select、`已筛选：…`摘要、原生排序 select（重要度优先/时间升序/时间降序）；删除旧排序提示语与“地图仅显示…”脚注；空态以 `W=0` 与 `T=0` 区分（旧预设年份按钮/清除按钮待阶段3改造）；styles追加徽章、摘要、排序行、详情范围外提示样式。未改时间/相机公式、数据/概述/生成物，未做自定义深色下拉/折叠/调宽/最终视觉。
+- **验证（`_tooling/left-panel-logs`）**：`npm run lint` exit0；`npm run build` exit0（Vite3.40s，JS `index-DN7aSRiQ.js`1,087.47kB/gzip311.58、CSS `index-BzUi-NwT.css`138.48kB/gzip24.72）；**最终 `npm test` exit0**（`stage2-test-final2.log`）：Vitest **21文件/145用例** + Playwright **46/46**（原41 + 新 `tests/e2e/leftPanelScope.spec.ts` 5条），**5.8m**。新增单测 `tests/unit/eventScope.test.ts`（ALL含OTHER/稳定标签、AND谓词/窗口交集、三排序比较/不改输入、scoped相邻日期同日一组、两种空态）；新增 E2E 5条覆盖：UK筛选列表/徽章/地图/相邻导航/自动聚焦跳过美国事件/筛选中止锁定 userPaused/选中清除；三排序与默认/刷新重置/排序不打断聚焦；OTHER窗口与真空vs筛选空；搜索范围外提示/临时固定/清除筛选；1863-11-19 同日组筛选后仅scoped成员。既有 historical affiliation E2E按稳定标签/移除小组计数有意更新；过滤旧单测迁移到新scope契约。阶段1提交 `cddea4a`；阶段2尚未提交前工作区已核对无 data 变更。
+
 ## 最终阶段清单
 - [x] 阶段 1：工程骨架、Electron 安全壳、日志与单实例
 - [x] 阶段 2：离线底图、地点与事件数据

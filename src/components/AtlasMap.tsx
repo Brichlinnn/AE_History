@@ -82,6 +82,8 @@ interface MapCameraControllerHandle {
 interface AtlasMapProps {
   data: AtlasData;
   windowEvents: HistoryEvent[];
+  /** One manual search/dossier target outside the scoped window, pinned only for display/focus. */
+  pinnedEvent?: HistoryEvent | null;
   selectedEventId: string | null;
   selectedPlaceId: string | null;
   focusTarget: MapFocusTarget | null;
@@ -547,6 +549,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
   const {
     data,
     windowEvents,
+    pinnedEvent = null,
     selectedEventId,
     selectedPlaceId,
     focusTarget,
@@ -623,9 +626,16 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
       ),
     [territoryCollection],
   );
+  const markerEvents = useMemo(
+    () =>
+      pinnedEvent && !windowEvents.some((event) => event.id === pinnedEvent.id)
+        ? [...windowEvents, pinnedEvent]
+        : windowEvents,
+    [pinnedEvent, windowEvents],
+  );
   const markerModel = useMemo(
-    () => buildWindowMarkerModel(windowEvents, data.places, { activeKeyPlaceIds: visibleKeyPlaceIds }),
-    [windowEvents, data.places, visibleKeyPlaceIds],
+    () => buildWindowMarkerModel(markerEvents, data.places, { activeKeyPlaceIds: visibleKeyPlaceIds }),
+    [markerEvents, data.places, visibleKeyPlaceIds],
   );
   const selectedEventTarget = selectedEventId ? markerModel.eventTargets[selectedEventId] ?? null : null;
   const selectedKeyPlaceId =
@@ -639,7 +649,7 @@ export function AtlasMap(props: AtlasMapProps): JSX.Element {
         : null;
   const selectedEventMarkerIdRef = useRef<string | null>(selectedEventMarkerId);
   selectedEventMarkerIdRef.current = selectedEventMarkerId;
-  const windowSignature = windowEvents.map((event) => event.id).join('|');
+  const windowSignature = markerEvents.map((event) => event.id).join('|');
   const selectedTerritory = selectedTerritoryId
     ? activeTerritories.find((feature) => feature.properties.id === selectedTerritoryId) ?? null
     : null;

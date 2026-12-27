@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { filterStreamEvents, type StreamFilters } from '../../lib/filtering';
+import type { StreamFilters } from '../../lib/filtering';
+import { classifyStreamEmpty, type StreamSortMode } from '../../lib/eventScope';
 import type { MapLayerKey, MapLayerState } from '../../lib/mapLayerPreferences';
 import type { HistoryEvent, Place } from '../../types/historyAtlas';
 import { Legend } from '../Legend';
@@ -10,10 +10,12 @@ import { StreamFilterBar } from './StreamFilterBar';
 
 export interface LeftPanelProps {
   events: HistoryEvent[];
+  rawWindowCount: number;
   filters: StreamFilters;
+  sortMode: StreamSortMode;
+  onSortChange: (sortMode: StreamSortMode) => void;
   onFiltersChange: (filters: StreamFilters) => void;
   onClearFilters: () => void;
-  currentDate: string;
   windowStart: string;
   windowEnd: string;
   placeById: Map<string, Place>;
@@ -27,10 +29,12 @@ export interface LeftPanelProps {
 
 export function LeftPanel({
   events,
+  rawWindowCount,
   filters,
+  sortMode,
+  onSortChange,
   onFiltersChange,
   onClearFilters,
-  currentDate,
   windowStart,
   windowEnd,
   placeById,
@@ -41,44 +45,40 @@ export function LeftPanel({
   onToggleMapLayer,
   hasTerritorySnapshot = true,
 }: LeftPanelProps): JSX.Element {
-  const filteredEvents = useMemo(() => filterStreamEvents(events, filters), [events, filters]);
-  const ukCount = filteredEvents.filter((event) => event.country === 'UK').length;
-  const usCount = filteredEvents.filter((event) => event.country === 'US').length;
-  const bothCount = filteredEvents.filter((event) => event.country === 'BOTH').length;
+  const emptyKind = classifyStreamEmpty(rawWindowCount, events.length);
 
   return (
     <aside className="stream-panel" aria-label="当前国家事件流">
       <div className="stream-header">
         <LeftPanelHeader
-          currentDate={currentDate}
           windowStart={windowStart}
           windowEnd={windowEnd}
-          filteredCount={filteredEvents.length}
-          ukCount={ukCount}
-          usCount={usCount}
-          bothCount={bothCount}
+          filteredCount={events.length}
+          totalCount={rawWindowCount}
+          hasActiveFilters={filters.country !== 'ALL' || filters.category !== 'ALL' || filters.importance !== 'ALL'}
         />
         <StreamFilterBar
           filters={filters}
-          currentDate={currentDate}
+          sortMode={sortMode}
+          onSortChange={onSortChange}
           onFiltersChange={onFiltersChange}
           onClearFilters={onClearFilters}
         />
       </div>
 
       <div className="stream-scroll">
-        {events.length === 0 ? (
+        {emptyKind === 'window-empty' ? (
           <StreamEmptyState kind="window" onJumpToYear={onJumpToYear} />
-        ) : filteredEvents.length === 0 ? (
+        ) : emptyKind === 'filter-empty' ? (
           <StreamEmptyState
             kind="filter"
-            baseCount={events.length}
+            baseCount={rawWindowCount}
             onJumpToYear={onJumpToYear}
             onClearFilters={onClearFilters}
           />
         ) : (
           <EventList
-            events={filteredEvents}
+            events={events}
             placeById={placeById}
             selectedEventId={selectedEventId}
             onSelectEvent={onSelectEvent}

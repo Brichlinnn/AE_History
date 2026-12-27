@@ -32,6 +32,8 @@ interface DetailPanelProps {
   onSelectEvent: (event: HistoryEvent) => void;
   onClose: () => void;
   onOpenSource: (url: string) => Promise<boolean>;
+  eventOutsideScope?: boolean;
+  onClearStreamFilters?: () => void;
 }
 
 function durationText(event: HistoryEvent): string {
@@ -54,6 +56,8 @@ export function DetailPanel({
   onSelectEvent,
   onClose,
   onOpenSource,
+  eventOutsideScope = false,
+  onClearStreamFilters,
 }: DetailPanelProps): JSX.Element | null {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [sourceState, setSourceState] = useState<'idle' | 'opening' | 'failed'>('idle');
@@ -106,6 +110,16 @@ export function DetailPanel({
       </div>
 
       <div className="detail-scroll">
+        {selectedEvent && eventOutsideScope && (
+          <div className="detail-scope-notice" data-testid="event-scope-notice" role="status">
+            <span>此事件不在当前筛选范围 · 已手动定位</span>
+            {onClearStreamFilters && (
+              <button type="button" data-testid="event-scope-clear-filters" onClick={onClearStreamFilters}>
+                清除筛选
+              </button>
+            )}
+          </div>
+        )}
         {selectedEvent ? (
           <article className="detail-content" data-testid="event-detail">
             <div className="detail-tags">

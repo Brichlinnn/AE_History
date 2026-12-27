@@ -1,33 +1,42 @@
-import { ListFilter } from 'lucide-react';
 import { CATEGORY_LABELS, importanceLabel } from '../../lib/format';
 import type { StreamFilters } from '../../lib/filtering';
-import { getHistoricalGroupMeta } from '../../lib/historicalAffiliation';
+import {
+  STREAM_COUNTRY_FILTER_OPTIONS,
+  STREAM_SORT_OPTIONS,
+  formatStreamFilterSummary,
+  hasActiveStreamFilters,
+  type StreamSortMode,
+} from '../../lib/eventScope';
 import type { EventCategory, HistoryEvent } from '../../types/historyAtlas';
 
 const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS) as Array<[EventCategory, string]>;
 
 interface StreamFilterBarProps {
   filters: StreamFilters;
-  currentDate: string;
+  sortMode: StreamSortMode;
+  onSortChange: (sortMode: StreamSortMode) => void;
   onFiltersChange: (filters: StreamFilters) => void;
   onClearFilters: () => void;
 }
 
 export function StreamFilterBar({
   filters,
-  currentDate,
+  sortMode,
+  onSortChange,
   onFiltersChange,
   onClearFilters,
 }: StreamFilterBarProps): JSX.Element {
-  const ukMeta = getHistoricalGroupMeta('UK', currentDate);
-  const usMeta = getHistoricalGroupMeta('US', currentDate);
-  const bothMeta = getHistoricalGroupMeta('BOTH', currentDate);
-  const hasActiveFilters =
-    filters.country !== 'ALL' || filters.category !== 'ALL' || filters.importance !== 'ALL';
+  const hasActiveFilters = hasActiveStreamFilters(filters);
+  const summary = formatStreamFilterSummary(filters);
 
   return (
     <>
-      <div className="stream-filters" data-testid="stream-filters" role="group" aria-label="筛选当前国家事件流">
+      {hasActiveFilters && (
+        <div className="stream-filter-summary" data-testid="stream-filter-summary">
+          已筛选：{summary}
+        </div>
+      )}
+      <div className="stream-filters" data-testid="stream-filters" role="group" aria-label="筛选当前事件流">
         <label className="stream-filter">
           <span>国家</span>
           <select
@@ -41,10 +50,11 @@ export function StreamFilterBar({
               })
             }
           >
-            <option value="ALL">全部</option>
-            <option value="UK">{ukMeta.label}（{ukMeta.shortEn}）</option>
-            <option value="US">{usMeta.label}（{usMeta.shortEn}）</option>
-            <option value="BOTH">{bothMeta.label}（{bothMeta.shortEn}）</option>
+            {STREAM_COUNTRY_FILTER_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="stream-filter">
@@ -103,9 +113,22 @@ export function StreamFilterBar({
           </button>
         )}
       </div>
-      <div className="stream-sort-note">
-        <ListFilter size={12} strokeWidth={1.9} aria-hidden="true" />
-        按重要度排序 · 点击条目飞往地点并打开详情
+      <div className="stream-sort-row">
+        <label className="stream-filter stream-sort-control">
+          <span>排序</span>
+          <select
+            data-testid="stream-sort"
+            aria-label="事件排序"
+            value={sortMode}
+            onChange={(event) => onSortChange(event.target.value as StreamSortMode)}
+          >
+            {STREAM_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
     </>
   );
